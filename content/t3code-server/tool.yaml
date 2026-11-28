@@ -8,12 +8,12 @@ release-unit: t3code-server
 owner: wyrd-company/devcontainers
 licence: MIT
 release:
-  version: 2.2.0
-  date: 2026-10-31T20:38:08.000Z
+  version: 2.2.1
+  date: 2026-11-28T23:46:39.000Z
   notes: |-
-    ### Features
+    ### Fixes
 
-    - When the Ansible Feature is installed, the services of this Feature start after its `ansible-setup` oneshot succeeds. Without Ansible, startup does not change. The Feature adds the Ansible Feature to `installsAfter`.
+    - Allow the T3 Code service to restart after native updates write launcher state in protocol 4.
 name: T3 Code Server
 description: Installs upstream T3 Code, runs its native update launcher under s6-overlay, and supports client-driven updates plus local maintenance with t3code-server-update.
-version: 2.2.0
+version: 2.2.1
