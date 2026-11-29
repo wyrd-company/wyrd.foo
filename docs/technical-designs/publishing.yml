@@ -668,6 +668,17 @@ proposed-design:
     `failed`) and `commit`, the wyrd.foo commit it pushed (empty unless the
     outcome is `published`).
 
+    Before a repository's first publication, verify that its caller can read
+    both publisher secrets. Run `task validate:repo` from the wyrd.foo
+    revision the caller pins, against the tool ref it will publish. The
+    publisher at that revision decides the schema. To rerun an authorized
+    publication, dispatch the caller for the intended tool ref.
+
+
+    When the publisher reports `published`, use its output commit to follow
+    the site deployment. At `/docs/<product>/<page>/`, read content unique
+    to the intended release before declaring it live. The form without the
+    trailing slash may redirect.
     The reusable workflow:
 
     1. fails a run with `feature: true` on any event but `workflow_dispatch`,
