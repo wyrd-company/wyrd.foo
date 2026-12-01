@@ -8,12 +8,12 @@ release-unit: t3code-server
 owner: wyrd-company/devcontainers
 licence: MIT
 release:
-  version: 2.2.1
-  date: 2026-11-28T23:46:39.000Z
+  version: 2.3.0
+  date: 2026-12-01T05:39:52.000Z
   notes: |-
-    ### Fixes
+    ### Features
 
-    - Allow the T3 Code service to restart after native updates write launcher state in protocol 4.
+    - Install the libraries and fonts T3's headless browser needs (`browserDependencies`, on by default), and let the service user run `sudo t3 browser setup`, which runs a root-owned script instead of the user-writable T3 runtime. Chrome's sandbox also needs a host seccomp profile that allows user namespaces; see the README.
 name: T3 Code Server
-description: Installs upstream T3 Code, runs its native update launcher under s6-overlay, and supports client-driven updates plus local maintenance with t3code-server-update.
-version: 2.2.1
+description: Installs upstream T3 Code and its browser's libraries and fonts, runs its native update launcher under s6-overlay, and supports client-driven updates plus local maintenance with t3code-server-update.
+version: 2.3.0

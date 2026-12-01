@@ -1,0 +1,21 @@
+kinds:
+  - kind: devcontainer-feature
+    ref: ghcr.io/wyrd-company/devcontainers/homebrew:1
+source: src/features/homebrew
+category: Dev Containers
+logo: logo.svg
+release-unit: homebrew
+owner: wyrd-company/devcontainers
+licence: MIT
+release:
+  version: 1.0.0
+  date: 2026-12-01T05:39:52.000Z
+  notes: |-
+    Graduates from `0.x` to `1.0.0`.
+
+    ### Breaking
+
+    - Adds the Homebrew Feature. It installs Homebrew in `/home/linuxbrew/.linuxbrew` for the Dev Container user, as `meaningful-ooo/devcontainer-features/homebrew` does, but does not clone homebrew/core: Homebrew installs formulae from its JSON API, which saves the image over a gigabyte and minutes of build time.
+name: Homebrew
+description: Installs Homebrew for the Dev Container user without cloning homebrew/core; formulae come from Homebrew's JSON API.
+version: 1.0.0
