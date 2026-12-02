@@ -181,6 +181,67 @@ describe("repository licence", () => {
         const notices = Array.from({ length: 200 }, () => line("2026", "Example Foundation"));
         assert.equal((await detect(withNotices(text, notices))).licence, id);
       });
+      it(`treats only LF and CRLF as line breaks between and inside ${id} notices`, async () => {
+        const separators = ["\r", "\u2028", "\u2029", "\u0085", "\v", "\f"];
+        const first = line("2021-2023", "Example Foundation");
+        const second = line("2026", "Wyrd Company");
+        const gap = second.indexOf(" ") + 1; // after "Copyright", before the rest of the prefix
+        for (const sep of separators) {
+          const variants = [
+            [`${first}${sep}${second}`], // a break in place of the newline
+            [first, `${sep}${second}`], // a break at the start of the second notice
+            [`${first}${sep}`, second], // a break at the end of the first notice
+            [first, `${second}${sep}`, line("2027", "Alex Smith")], // and at the end of a middle notice
+            [first, `${second.slice(0, gap - 1)}${sep}${second.slice(gap)}`], // a break inside the prefix
+            [first, `${second.slice(0, second.indexOf("2026") - 1)}${sep}${second.slice(second.indexOf("2026"))}`], // before the year
+            [first, `${second.slice(0, second.indexOf("Wyrd") - 1)}${sep}Wyrd Company`], // before the holder
+            [first, sep, second], // a line that holds only the break
+          ];
+          for (const lines of variants) {
+            for (const eol of ["\n", "\r\n"]) {
+              // In an LF file, a "\r" ending a line before the "\n" is a CRLF: a valid break.
+              if (eol === "\n" && lines.slice(0, -1).some((line) => line.endsWith("\r"))) continue;
+              for (const declaration of ["", `SPDX-License-Identifier: ${id}\n`]) {
+                const source = (declaration + text.replace(/^Copyright[^\n]*/m, lines.join("\n"))).replaceAll("\n", eol);
+                const result = await detect(source);
+                assert.equal(result.licence, undefined, JSON.stringify(lines));
+                assert.equal(result.findings.length, 1);
+                assert.equal(result.findings[0].severity, "warning");
+              }
+            }
+          }
+        }
+      });
+      it(`matches long space padding in ${id} in linear time`, async () => {
+        const first = line("2021-2023", "Example Foundation");
+        const second = line("2026", "Wyrd Company");
+        const pad = (count: number) => " ".repeat(count);
+        for (const count of [4000, 16000, 64000]) {
+          const variants = [
+            [first + pad(count), second], // after the first holder
+            [first, second + pad(count)],
+            [first.replace("Copyright", `Copyright${pad(count)}`), second], // inside the prefix
+            [first.replace("2021", `${pad(count)}2021`), second],
+            [first.replace("Example", `${pad(count)}Example`), second],
+            [`${pad(count)}${first}`, `${pad(count)}${second}`],
+            [first, second, `${pad(count)}x`], // a third line that is not a notice
+          ];
+          for (const lines of variants) {
+            const bodies = [
+              text.replace(/^Copyright[^\n]*/m, lines.join("\r\n")), // valid or not, it must be quick
+              text.replace(/^Copyright[^\n]*/m, lines.join("\n")).replace(/software/i, `$&${pad(count)}and more`), // malformed body
+              pad(count) + text.replace(/^Copyright[^\n]*/m, lines.join("\n")),
+              text.replace(/^Copyright[^\n]*/m, lines.join("\n")) + pad(count) + "tail",
+            ];
+            for (const body of bodies) {
+              const started = performance.now();
+              await detect(body);
+              const elapsed = performance.now() - started;
+              assert.ok(elapsed < 50, `${count} spaces took ${elapsed.toFixed(1)} ms: ${JSON.stringify(lines.map((l) => l.slice(0, 40)))}`);
+            }
+          }
+        }
+      });
       it(`keeps notices out of the rest of the ${id} text`, async () => {
         const second = line("2026", "Wyrd Company");
         // A notice repeated away from the notice position is added text.
