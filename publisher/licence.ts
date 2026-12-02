@@ -18,16 +18,29 @@ const year = String.raw`\d{4}(?:[-–]\d{4})?(?:, \d{4}(?:[-–]\d{4})?)*`;
 const nameToken = String.raw`(?:[\p{Lu}][\p{L}\p{M}'’–-]*|contributors|and|of|the|&)`;
 const holderName = new RegExp(`^${nameToken}(?:[ \t]+${nameToken})*$`, "u");
 const terms = /\b(?:no|not|only|use|commercial|noncommercial|prohibit\w*|restrict\w*|permission\w*|condition\w*|licen[cs]\w*|must|shall|may|require\w*|except\w*|subject|allow\w*|permit\w*|forbid\w*)\b/i;
+// A repository that keeps an earlier author's notice (a fork or derived work,
+// as the MIT and Apache terms require) carries several notices. They are
+// accepted only as consecutive lines, each held to the single-notice rule. A
+// blank line, or any other text between two notices, ends the run and the
+// licence warns: a blank line is where an added paragraph would sit.
 const matches = (source: string, canonical: string): boolean => {
   const yearSlot = canonical === mit.licenseText ? "<year>" : "[yyyy]";
   const holderSlot = canonical === mit.licenseText ? "<copyright holders>" : "[name of copyright owner]";
   const [before, rest] = canonical.split(yearSlot);
   const [between, after] = rest.split(holderSlot);
-  const pattern = new RegExp(`^${literal(before)}(?:${literal(yearSlot)}|${year})${literal(between)}(${literal(holderSlot)}|[^\\r\\n]+?)${literal(after)}$`, "u");
+  // The notice is the canonical line that holds the two slots; what precedes it is fixed text.
+  const lead = before.slice(before.lastIndexOf("Copyright"));
+  const head = before.slice(0, before.length - lead.length);
+  const notice = `${literal(lead)}(?:${literal(yearSlot)}|${year})${literal(between)}(?:${literal(holderSlot)}|[^\\r\\n]+?)`;
+  const pattern = new RegExp(`^${literal(head)}(${notice}(?:[ \\t]*\\r?\\n[ \\t]*${notice})*)${literal(after)}$`, "u");
   const match = pattern.exec(source.trim());
   if (match === null) return false;
-  const holder = match[1];
-  return holder === holderSlot || (holderName.test(holder) && !terms.test(holder));
+  const one = new RegExp(`^${literal(lead)}(?:${literal(yearSlot)}|${year})${literal(between)}(${literal(holderSlot)}|[^\\r\\n]+?)\\s*$`, "u");
+  const notices = match[1].split(new RegExp(`\\r?\\n[ \\t]*(?=${literal(lead)})`, "u"));
+  return notices.every((line) => {
+    const holder = one.exec(line.trim())?.[1];
+    return holder !== undefined && (holder === holderSlot || (holderName.test(holder) && !terms.test(holder)));
+  });
 };
 const known = [["MIT", mit.licenseText], ["Apache-2.0", apache.licenseText]] as const;
 

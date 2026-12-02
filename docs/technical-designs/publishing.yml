@@ -237,7 +237,11 @@ proposed-design:
     capitalized name words (Unicode letters, apostrophes and hyphens), with
     `contributors`, `and`, `of`, `the` and `&` as connecting or suffix words.
     Words indicating terms, such as `No`, `Commercial`, `Use` and `Prohibited`,
-    are excluded. Literal template placeholders are also accepted. This is
+    are excluded. Literal template placeholders are also accepted. A repo
+    that keeps earlier notices (a fork or derived work) can carry several
+    notice lines in the copyright slot. They must be consecutive lines, and
+    each is checked as a single notice is: the same year pattern and holder
+    rule. A blank line or other text between notices warns and omits. This is
     conservative name matching, not general licence recognition or legal analysis;
     unusual names, punctuation and free-form notices can warn and omit.
     No copyright line or substantive permission, condition or restriction text

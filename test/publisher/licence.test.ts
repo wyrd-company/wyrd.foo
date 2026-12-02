@@ -80,6 +80,83 @@ describe("repository licence", () => {
       }
     }
   });
+  describe("several copyright notices", () => {
+    // A fork or derived work keeps the earlier notice (MIT and Apache require it).
+    const forms = [
+      { id: "MIT", text: mit.licenseText, line: (year: string, holder: string) => `Copyright (c) ${year} ${holder}` },
+      { id: "Apache-2.0", text: apache.licenseText, line: (year: string, holder: string) => `Copyright ${year} ${holder}` },
+    ];
+    const withNotices = (text: string, notices: string[], separator = "\n") => text.replace(/^Copyright[^\n]*/m, notices.join(separator));
+    for (const { id, text, line } of forms) {
+      it(`accepts two and three consecutive notices in ${id}`, async () => {
+        const sets = [
+          [line("2021-2023", "Charmbracelet Inc"), line("2026", "Wyrd Company")],
+          [line("2021-2023", "Example Foundation"), line("2024", "Alex Smith"), line("2026", "Wyrd Company")],
+          [line("2020, 2022-2026", "Example contributors"), line("2026", "Example & Sons")],
+        ];
+        for (const notices of sets) {
+          for (const separator of ["\n", "\r\n", "\n  ", " \n"]) {
+            for (const declaration of ["", `SPDX-License-Identifier: ${id}\n`]) {
+              const result = await detect(declaration + withNotices(text, notices, separator));
+              assert.equal(result.licence, id, notices.join("|"));
+              assert.deepEqual(result.findings, []);
+            }
+          }
+        }
+      });
+      it(`still holds every notice in ${id} to the single-notice rule`, async () => {
+        const good = line("2021-2023", "Example Foundation");
+        const bad = [
+          line("2026", "Wyrd Company No Commercial Use"),
+          line("2026", "Wyrd Company, Inc"), // punctuation outside the name rule
+          line("2026", "Commercial use is prohibited"),
+          line("2026", "Example contributors Commercial use is prohibited."),
+          line("20x6", "Wyrd Company"),
+          line("2026", "wyrd company"),
+          "Copyright holders prohibit commercial use of this software.",
+          "Copyright (c) Wyrd Company",
+          "Copyright",
+        ];
+        for (const notice of bad) {
+          for (const notices of [[good, notice], [notice, good], [good, line("2024", "Alex Smith"), notice]]) {
+            for (const declaration of ["", `SPDX-License-Identifier: ${id}\n`]) {
+              const source = declaration + withNotices(text, notices);
+              const result = await detect(source);
+              assert.equal(result.licence, undefined, source);
+              assert.equal(result.findings.length, 1);
+              assert.equal(result.findings[0].severity, "warning");
+            }
+          }
+        }
+      });
+      it(`warns when notices in ${id} are separated by a blank line or other text`, async () => {
+        const [first, second] = [line("2021-2023", "Example Foundation"), line("2026", "Wyrd Company")];
+        for (const separator of ["\n\n", "\r\n\r\n", "\n \n", "\nPortions of this software were written elsewhere.\n", "\nUse is subject to the terms below.\n"]) {
+          const source = withNotices(text, [first, second], separator);
+          const result = await detect(source);
+          assert.equal(result.licence, undefined, source);
+          assert.equal(result.findings.length, 1);
+          assert.equal(result.findings[0].severity, "warning");
+        }
+      });
+      it(`keeps notices out of the rest of the ${id} text`, async () => {
+        const second = line("2026", "Wyrd Company");
+        // A notice repeated away from the notice position is added text.
+        const source = `${text}\n${second}`;
+        for (const body of [source, text.replace(/software/i, `$&\n${second}`), `${second}\n\n${text}`]) {
+          const result = await detect(body);
+          assert.equal(result.licence, undefined, body);
+          assert.equal(result.findings.length, 1);
+        }
+      });
+    }
+    it("reads a fork's two-notice MIT LICENSE, while a comma in a holder still warns", async () => {
+      const source = (holder: string) => withNotices(mit.licenseText, [`Copyright (c) 2021-2023 ${holder}`, "Copyright (c) 2026 Wyrd Company"]);
+      assert.equal((await detect(source("Charmbracelet"))).licence, "MIT");
+      // The holder-name rule is unchanged: "Inc" after a comma is punctuation it does not accept.
+      assert.equal((await detect(source("Charmbracelet, Inc"))).licence, undefined);
+    });
+  });
   it("checks declared licences against all accompanying terms", async () => {
     for (const [id, text, other] of [["MIT", mit.licenseText, "Apache-2.0"], ["Apache-2.0", apache.licenseText, "MIT"]]) {
       const notice = text.match(/^Copyright[^\n]*/m)![0];
