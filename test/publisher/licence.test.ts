@@ -108,7 +108,7 @@ describe("repository licence", () => {
         const good = line("2021-2023", "Example Foundation");
         const bad = [
           line("2026", "Wyrd Company No Commercial Use"),
-          line("2026", "Wyrd Company, Inc"), // punctuation outside the name rule
+          line("2026", "Wyrd Company, Corp"), // a comma suffix outside the closed list
           line("2026", "Commercial use is prohibited"),
           line("2026", "Example contributors Commercial use is prohibited."),
           line("20x6", "Wyrd Company"),
@@ -150,12 +150,32 @@ describe("repository licence", () => {
         }
       });
     }
-    it("reads a fork's two-notice MIT LICENSE, while a comma in a holder still warns", async () => {
-      const source = (holder: string) => withNotices(mit.licenseText, [`Copyright (c) 2021-2023 ${holder}`, "Copyright (c) 2026 Wyrd Company"]);
-      assert.equal((await detect(source("Charmbracelet"))).licence, "MIT");
-      // The holder-name rule is unchanged: "Inc" after a comma is punctuation it does not accept.
-      assert.equal((await detect(source("Charmbracelet, Inc"))).licence, undefined);
+    it("reads Gelato's LICENSE (two notices, one with a corporate suffix) as MIT", async () => {
+      const source = `MIT License\n\nCopyright (c) 2021-2023 Charmbracelet, Inc\nCopyright (c) 2026 Wyrd Company\n\n${mit.licenseText.split("\n\n").slice(2).join("\n\n")}`;
+      const result = await detect(source);
+      assert.equal(result.licence, "MIT");
+      assert.deepEqual(result.findings, []);
     });
+    for (const { id, text, line } of forms) {
+      it(`accepts only the listed corporate suffixes after a comma in ${id}`, async () => {
+        for (const suffix of ["Inc", "Inc.", "LLC", "Ltd", "Ltd.", "GmbH", "S.A."]) {
+          for (const notices of [[line("2026", `Example, ${suffix}`)], [line("2021", `Example Foundation, ${suffix}`), line("2026", "Wyrd Company")], [line("2026", "Wyrd Company"), line("2021", `Example, ${suffix}`)]]) {
+            const result = await detect(withNotices(text, notices));
+            assert.equal(result.licence, id, notices.join("|"));
+            assert.deepEqual(result.findings, []);
+          }
+        }
+        for (const tail of ["Corp", "Co", "inc", "llc", "Inc..", "S.A", "Inc, LLC", "Inc and others", "Inc No Commercial Use", "Inc. All rights reserved", "Ltd; use prohibited", "Commercial use is prohibited", "Inc 2026"]) {
+          for (const holder of [`Example, ${tail}`, `Example,${tail}`, `Example , Inc`, `, Inc`]) {
+            const source = withNotices(text, [line("2026", holder)]);
+            const result = await detect(source);
+            assert.equal(result.licence, undefined, source);
+            assert.equal(result.findings.length, 1);
+            assert.equal(result.findings[0].severity, "warning");
+          }
+        }
+      });
+    }
   });
   it("checks declared licences against all accompanying terms", async () => {
     for (const [id, text, other] of [["MIT", mit.licenseText, "Apache-2.0"], ["Apache-2.0", apache.licenseText, "MIT"]]) {

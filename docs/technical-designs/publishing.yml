@@ -236,6 +236,9 @@ proposed-design:
     replace the canonical year slot. The holder slot accepts a single line of
     capitalized name words (Unicode letters, apostrophes and hyphens), with
     `contributors`, `and`, `of`, `the` and `&` as connecting or suffix words.
+    A holder can end in one corporate suffix after a comma, from a closed list:
+    `, Inc`, `, Inc.`, `, LLC`, `, Ltd`, `, Ltd.`, `, GmbH` and `, S.A.`. Any
+    other text after a comma is refused.
     Words indicating terms, such as `No`, `Commercial`, `Use` and `Prohibited`,
     are excluded. Literal template placeholders are also accepted. A repo
     that keeps earlier notices (a fork or derived work) can carry several

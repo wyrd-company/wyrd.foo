@@ -17,6 +17,9 @@ const year = String.raw`\d{4}(?:[-–]\d{4})?(?:, \d{4}(?:[-–]\d{4})?)*`;
 // These are identifiers, not a free-form sentence slot. Unusual notices warn.
 const nameToken = String.raw`(?:[\p{Lu}][\p{L}\p{M}'’–-]*|contributors|and|of|the|&)`;
 const holderName = new RegExp(`^${nameToken}(?:[ \t]+${nameToken})*$`, "u");
+// A corporate suffix after a comma is the one punctuation a holder may carry.
+// The list is closed: any other text after the comma is refused.
+const corporateSuffix = /,[ \t]+(?:Inc\.?|LLC|Ltd\.?|GmbH|S\.A\.)$/u;
 const terms = /\b(?:no|not|only|use|commercial|noncommercial|prohibit\w*|restrict\w*|permission\w*|condition\w*|licen[cs]\w*|must|shall|may|require\w*|except\w*|subject|allow\w*|permit\w*|forbid\w*)\b/i;
 // A repository that keeps an earlier author's notice (a fork or derived work,
 // as the MIT and Apache terms require) carries several notices. They are
@@ -39,7 +42,9 @@ const matches = (source: string, canonical: string): boolean => {
   const notices = match[1].split(new RegExp(`\\r?\\n[ \\t]*(?=${literal(lead)})`, "u"));
   return notices.every((line) => {
     const holder = one.exec(line.trim())?.[1];
-    return holder !== undefined && (holder === holderSlot || (holderName.test(holder) && !terms.test(holder)));
+    if (holder === undefined) return false;
+    const name = holder.replace(corporateSuffix, "");
+    return holder === holderSlot || (holderName.test(name) && !terms.test(name));
   });
 };
 const known = [["MIT", mit.licenseText], ["Apache-2.0", apache.licenseText]] as const;
