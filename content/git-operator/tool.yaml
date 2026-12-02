@@ -26,6 +26,12 @@ highlights:
   - Asks the agent to have the user register an operator before the thread's first commit, push or fetch.
   - Passes a thread's operator to the threads it starts through `git operator set --from`, never through message text.
   - Prints nothing outside T3 Code threads, or where the workspace git shim is not installed.
+nav:
+  - section: How-to guides
+    groups:
+      - group: Setup
+        pages:
+          - getting-started
 release-unit: git-operator
 owner: wyrd-company/agent-marketplace
 licence: MIT
