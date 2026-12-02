@@ -21,31 +21,40 @@ const holderName = new RegExp(`^${nameToken}(?:[ \t]+${nameToken})*$`, "u");
 // The list is closed: any other text after the comma is refused.
 const corporateSuffix = /,[ \t]+(?:Inc\.?|LLC|Ltd\.?|GmbH|S\.A\.)$/u;
 const terms = /\b(?:no|not|only|use|commercial|noncommercial|prohibit\w*|restrict\w*|permission\w*|condition\w*|licen[cs]\w*|must|shall|may|require\w*|except\w*|subject|allow\w*|permit\w*|forbid\w*)\b/i;
+const holderOk = (holder: string, holderSlot: string) => {
+  const name = holder.replace(corporateSuffix, "");
+  return holder === holderSlot || (holderName.test(name) && !terms.test(name));
+};
 // A repository that keeps an earlier author's notice (a fork or derived work,
 // as the MIT and Apache terms require) carries several notices. They are
-// accepted only as consecutive lines, each held to the single-notice rule. A
-// blank line, or any other text between two notices, ends the run and the
-// licence warns: a blank line is where an added paragraph would sit.
+// accepted only when each sits on its own physical line of the file, directly
+// after the previous one, and each is held to the single-notice rule. A blank
+// line, an SPDX declaration or any other text between two notices ends the
+// run and the licence warns: that gap is where an added paragraph would sit.
+// A lone notice is matched as it always was; a run is checked line by line,
+// then replaced by the canonical notice so the rest is matched literally.
+// Nothing here repeats a group, so matching stays linear in the file size.
 const matches = (source: string, canonical: string): boolean => {
   const yearSlot = canonical === mit.licenseText ? "<year>" : "[yyyy]";
   const holderSlot = canonical === mit.licenseText ? "<copyright holders>" : "[name of copyright owner]";
   const [before, rest] = canonical.split(yearSlot);
   const [between, after] = rest.split(holderSlot);
-  // The notice is the canonical line that holds the two slots; what precedes it is fixed text.
+  const pattern = new RegExp(`^${literal(before)}(?:${literal(yearSlot)}|${year})${literal(between)}(${literal(holderSlot)}|[^\\r\\n]+?)${literal(after)}$`, "u");
+  const text = source.trim();
+  const lone = pattern.exec(text);
+  if (lone !== null && holderOk(lone[1], holderSlot)) return true;
+
   const lead = before.slice(before.lastIndexOf("Copyright"));
-  const head = before.slice(0, before.length - lead.length);
-  const notice = `${literal(lead)}(?:${literal(yearSlot)}|${year})${literal(between)}(?:${literal(holderSlot)}|[^\\r\\n]+?)`;
-  const pattern = new RegExp(`^${literal(head)}(${notice}(?:[ \\t]*\\r?\\n[ \\t]*${notice})*)${literal(after)}$`, "u");
-  const match = pattern.exec(source.trim());
-  if (match === null) return false;
-  const one = new RegExp(`^${literal(lead)}(?:${literal(yearSlot)}|${year})${literal(between)}(${literal(holderSlot)}|[^\\r\\n]+?)\\s*$`, "u");
-  const notices = match[1].split(new RegExp(`\\r?\\n[ \\t]*(?=${literal(lead)})`, "u"));
-  return notices.every((line) => {
-    const holder = one.exec(line.trim())?.[1];
-    if (holder === undefined) return false;
-    const name = holder.replace(corporateSuffix, "");
-    return holder === holderSlot || (holderName.test(name) && !terms.test(name));
-  });
+  const noticeLine = new RegExp(`^${literal(lead)}(?:${literal(yearSlot)}|${year})[ \\t]+(\\S.*)$`, "u");
+  const lines = text.split(/\r?\n/);
+  const holders = lines.map((line) => noticeLine.exec(line.trim())?.[1]);
+  const first = holders.findIndex((holder) => holder !== undefined);
+  if (first === -1) return false;
+  let end = first;
+  while (end < lines.length && holders[end] !== undefined) end++;
+  if (!holders.slice(first, end).every((holder) => holderOk(holder!, holderSlot))) return false;
+  const canonicalNotice = `${lead}${yearSlot}${between}${holderSlot}`;
+  return pattern.test([...lines.slice(0, first), canonicalNotice, ...lines.slice(end)].join("\n"));
 };
 const known = [["MIT", mit.licenseText], ["Apache-2.0", apache.licenseText]] as const;
 
@@ -65,7 +74,9 @@ export async function repoLicence(files: RepoFiles, findings: Findings): Promise
     const match = declarationLine.exec(line);
     return match ? [match[1].trim()] : [];
   });
-  const body = lines.filter((line) => !declarationLine.test(line)).join("\n");
+  // A declaration line becomes an empty line, not nothing, so it cannot make two
+  // notices on either side of it look adjacent.
+  const body = lines.map((line) => (declarationLine.test(line) ? "" : line)).join("\n");
   if (declarations.length > 0) {
     const unique = [...new Set(declarations)];
     if (unique.length === 1 && licenceSchema.safeParse(unique[0]).success) {

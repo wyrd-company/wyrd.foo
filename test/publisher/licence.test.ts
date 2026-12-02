@@ -139,6 +139,48 @@ describe("repository licence", () => {
           assert.equal(result.findings[0].severity, "warning");
         }
       });
+      it(`needs each ${id} notice on one physical line, directly after the previous one`, async () => {
+        const first = line("2021-2023", "Example Foundation");
+        const second = line("2026", "Wyrd Company");
+        const [yearPart, holderPart] = [second.slice(0, second.indexOf("2026") + 4), "Wyrd Company"];
+        const variants = [
+          [first, yearPart, "", holderPart], // the second notice is split by a blank line
+          [first, yearPart, holderPart], // or by a bare line break
+          [first, `SPDX-License-Identifier: ${id}`, second], // an SPDX declaration between notices
+          [first, "", second], // a blank line between notices
+        ];
+        for (const eol of ["\n", "\r\n"]) {
+          for (const lines of variants) {
+            for (const declaration of ["", `SPDX-License-Identifier: ${id}\n`]) {
+              const source = (declaration + text.replace(/^Copyright[^\n]*/m, lines.join("\n"))).replaceAll("\n", eol);
+              const result = await detect(source);
+              assert.equal(result.licence, undefined, JSON.stringify(source.slice(0, 400)));
+              assert.equal(result.findings.length, 1);
+              assert.equal(result.findings[0].severity, "warning");
+            }
+          }
+        }
+      });
+      it(`rejects a malformed ${id} text after many notices in linear time`, async () => {
+        for (const count of [10, 50, 200]) {
+          const notices = Array.from({ length: count }, (_, index) => line(String(2000 + (index % 26)), "Example Foundation") + "   ");
+          const bodies = [
+            withNotices(text, notices).replace(/software/i, "$& and then some"), // malformed text after the run
+            withNotices(text, notices) + "\nAdditional restrictions apply.",
+            withNotices(text, notices).replace(/\n\n/, "\n\nAn extra paragraph.\n\n"),
+          ];
+          for (const body of bodies) {
+            const started = performance.now();
+            const result = await detect(body);
+            const elapsed = performance.now() - started;
+            assert.equal(result.licence, undefined);
+            assert.ok(elapsed < 50, `${count} notices took ${elapsed.toFixed(1)} ms`);
+          }
+        }
+        // and a long valid run still matches
+        const notices = Array.from({ length: 200 }, () => line("2026", "Example Foundation"));
+        assert.equal((await detect(withNotices(text, notices))).licence, id);
+      });
       it(`keeps notices out of the rest of the ${id} text`, async () => {
         const second = line("2026", "Wyrd Company");
         // A notice repeated away from the notice position is added text.
