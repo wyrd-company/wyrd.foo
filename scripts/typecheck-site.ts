@@ -1,6 +1,7 @@
 // Sync Astro types, then run @astrojs/check with its own TypeScript 6.
 // Astro 7's CLI rejects the project's TypeScript 7 before loading the checker.
-// The schema check keeps TypeScript 7; .pnpmfile.cjs gives the checker its API.
+// The schema check keeps TypeScript 7. pnpm-workspace.yaml gives the checker
+// and its language server their own TypeScript dependency.
 // A successful exit counts only when the checker reports checked files.
 
 import { spawn } from "node:child_process";

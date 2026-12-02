@@ -1,3 +1,16 @@
+overrides:
+  # Match the checker's semver peer range. The npm: dependency below
+  # survives this override and supplies the TypeScript 6 API.
+  "@astrojs/check>typescript@*": "-"
+
+packageExtensions:
+  "@astrojs/check":
+    dependencies:
+      typescript: npm:typescript@^6.0.0
+  "@astrojs/language-server":
+    dependencies:
+      typescript: ^6.0.0
+
 allowBuilds:
   esbuild: true
   sharp: true

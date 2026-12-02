@@ -187,7 +187,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-mWzRBxz4/L7L0NDQDuNNxDOZSmZjO4nYxNd+vlIXlgg=
+overrides:
+  '@astrojs/check>typescript@*': '-'
+
+packageExtensionsChecksum: sha256-Tp843hBXgUDizAu5Fiou5eJTL6wVeXs7jYU6SB6d+L4=
 
 importers:
 
