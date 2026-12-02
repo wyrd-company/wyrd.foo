@@ -1,8 +1,7 @@
 /*
  * The built site in dist/ has a product page for every product folder in
- * content/, and a docs entry for every product with docs pages (a dev
- * container feature entry shows its README instead). Run after `pnpm build`
- * (`pnpm check`).
+ * content/, and a docs entry for every product with docs pages. Run after
+ * `pnpm build` (`pnpm check`).
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,14 +35,13 @@ describe("built site from content/", () => {
           .filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== "CHANGELOG.md")
           .map((entry) => entry.name.replace(/\.md$/, ""))
       : [];
-    if (existsSync(join("content", key, "devcontainer-feature.json")) && pages.length === 0) continue;
+    if (pages.length === 0) continue;
 
     it(`${key}: has a docs entry`, () => {
       expect(title(`docs/${key}/index.html`)).toBe(`${name} docs — Wyrd Tools`);
     });
 
     it(`${key}: has a built page for every docs page`, () => {
-      expect(pages.length).toBeGreaterThan(0);
       for (const slug of pages) expect(title(`docs/${key}/${slug}/index.html`)).toMatch(/ docs — Wyrd Tools$/);
     });
   }

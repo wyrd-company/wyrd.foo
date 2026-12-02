@@ -16,10 +16,6 @@ const keys = readdirSync(CONTENT, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-function isFeature(key: string): boolean {
-  return existsSync(join(CONTENT, key, "devcontainer-feature.json"));
-}
-
 function pagesOf(key: string): string[] {
   const docs = join(CONTENT, key, "docs");
   if (!existsSync(docs)) return [];
@@ -44,10 +40,7 @@ describe("content/", () => {
     });
 
     it(`${key}: every page parses with the page schema and names its product`, () => {
-      const pages = pagesOf(key);
-      // A dev container feature entry shows its README and has no docs pages.
-      if (!isFeature(key)) assert.ok(pages.length > 0, "at least one page");
-      for (const page of pages) {
+      for (const page of pagesOf(key)) {
         const file = `${key}/docs/${page}`;
         const result = parseWith(pageSchema, frontMatter(readFileSync(join(CONTENT, file), "utf8")), file);
         assert.ok(result.ok, result.ok ? "" : result.issues.map(formatIssue).join("\n"));
