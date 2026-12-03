@@ -1,0 +1,104 @@
+name: Gelato
+version: 0.1.0
+docs-version: 0.1.0
+tagline: A self-hosted Git server that trusts OpenBao-signed SSH certificates and takes admin commands over NATS.
+blurb: A Git server forked from Soft Serve for teams that issue SSH certificates with OpenBao. The principals in each certificate decide who may read, write or administer which repositories, so people need no account on the server. Other services manage repositories with signed admin commands over NATS and follow every change through repository events.
+status: preview
+category: Git & Review
+kinds:
+  - kind: app
+    install:
+      - command: docker pull ghcr.io/wyrd-company/gelato:latest
+        method: docker
+highlights:
+  - Signs people in with OpenBao-signed SSH certificates, and refuses plain keys and passwords.
+  - Grants read, write or admin access to all repositories or to one, from the certificate's principals.
+  - Serves Git over SSH, HTTP and the Git daemon, with Git LFS and a terminal interface for browsing.
+  - Creates, renames, branches and tags repositories on signed admin commands over NATS.
+  - Publishes a repository event over NATS for each new repository, branch, tag, rename, remote push and mirror pull.
+  - Keeps mirrors of other Git servers up to date, and can push changes back to an imported repository's remote.
+media:
+  - src: assets/demo.gif
+    caption: Gelato refuses a plain SSH key, OpenBao signs the key, and the certificate opens Gelato's terminal interface.
+    alt: A terminal session in which ssh to Gelato is denied, bao signs the key for read access, and ssh then opens the repository list, a README, a file and its commit history.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - push-your-first-repository
+      - group: How-to guides
+        pages:
+          - browse-repositories
+          - clone-over-http-or-git-daemon
+          - store-large-files-with-git-lfs
+  - section: Administration
+    groups:
+      - group: How-to guides
+        pages:
+          - run-gelato-with-openbao
+          - mirror-a-repository
+          - push-changes-back-to-a-remote
+          - run-your-own-hooks
+      - group: Explanation
+        pages:
+          - certificate-principals
+          - remote-checks
+  - section: Developers
+    groups:
+      - group: How-to guides
+        pages:
+          - send-admin-commands
+          - subscribe-to-repository-events
+      - group: Explanation
+        pages:
+          - admin-commands-and-events
+  - section: References
+    groups:
+      - group: Commands
+        pages:
+          - command-line-reference
+          - ssh-command-reference
+      - group: Configuration
+        pages:
+          - configuration-reference
+      - group: Messages
+        pages:
+          - nats-message-reference
+logo: assets/logo.svg
+logo-dark: assets/logo-dark.svg
+favicon: assets/favicon.svg
+social-image: assets/social-image.png
+release-unit: gelato
+owner: wyrd-company/gelato
+docs-path: docs/user
+release:
+  version: 0.1.0
+  date: 2026-12-03T01:35:37.000Z
+  url: https://github.com/wyrd-company/gelato/releases/tag/gelato%400.1.0
+  notes: |
+    
+    ### Breaking
+
+    - The first release of Gelato provides a self-hosted Git server based on Charm Soft Serve. Pull `ghcr.io/wyrd-company/gelato:0.1.0` and follow [the OpenBao setup guide](https://wyrd.foo/docs/gelato/run-gelato-with-openbao/) to start a server. Building from source requires Go 1.27.4 or later.
+      
+      **Git access.** Serve repositories over SSH, HTTP or the Git daemon, and browse files and history in the terminal. OpenBao-signed SSH certificates identify users and grant read, write or admin access globally or by repository. Creating or importing a repository requires sign-in and write access to its path. Repository-specific read, write and admin grants match the stored path exactly, including letter case. A `repo:<path>:none` or `repo:<path>:no-access` principal matches regardless of letter case and sets aside global read and write grants for that repository. A server-administrator principal such as `access-level:admin` still grants admin access. When managing collaborators, you can grant up to your own access level on the repository. Server administrators can grant any level. Managing webhooks requires repository admin access. [Push your first repository](https://wyrd.foo/docs/gelato/push-your-first-repository/).
+      
+      **Repository paths.** Gelato stores each repository under one stable name and accepts the optional `.git` suffix in Git URLs. It refuses paths that would nest inside or alias another repository, including names that would share a directory on a case-insensitive file system. Creating, importing or renaming a repository requires a destination directory that does not already exist.
+      
+      **Data paths and recovery.** Run each Gelato server with its own data path and database. Gelato locks the data path at startup and refuses to start a second server on that path. On restart, Gelato finishes interrupted renames and deletions before serving when the recorded operation and the directories agree. If recovery needs an operator, Gelato keeps the record, reports what it found and stops startup. After an interrupted create or import, Gelato keeps and logs any leftover directory. That directory keeps its name taken. A server administrator can free it over SSH with `repo delete <name>`, including for a name with no repository. [Read the deployment and recovery guide](https://wyrd.foo/docs/gelato/run-gelato-with-openbao/#keep-one-server-on-each-data-volume).
+      
+      **Git LFS.** Store and fetch large files over HTTP or SSH. Uploads require write access and Gelato verifies the contents before making a new object available. The upload limit is 1 GiB by default. Enable LFS over SSH to transfer objects with a certificate. File locks require a server user account. [Store large files with Git LFS](https://wyrd.foo/docs/gelato/store-large-files-with-git-lfs/).
+      
+      **NATS.** Send signed commands to create or rename a repository, or create branches and tags. Use a certificate with a server-administrator principal and send each signed action to its own subject. Subscribe to repository events by repository path or event type. Push events name the authenticated pusher when available. Go and TypeScript packages provide the message types. [Send an admin command](https://wyrd.foo/docs/gelato/send-admin-commands/) and [subscribe to repository events](https://wyrd.foo/docs/gelato/subscribe-to-repository-events/).
+      
+      **Imports and mirrors.** Import a repository, schedule mirror pulls, and optionally push changed refs back to the remote. Remote push force-pushes changed refs for mirrors. Remote operations require Git 2.37 or later. HTTP, HTTPS and Git remotes must resolve to public addresses. Use SSH for an internal remote. When `ssh.client_allowed_hosts` is set, every SSH remote must match it. With an empty list, only server administrators may import from SSH remotes. Imports and mirror pulls have a configurable ten-minute limit by default. Remote pushes have a separate five-minute limit by default. Request LFS objects explicitly when importing. [Mirror a repository](https://wyrd.foo/docs/gelato/mirror-a-repository/) and [configure remote push](https://wyrd.foo/docs/gelato/push-changes-back-to-a-remote/).
+      
+      **Receive hooks.** Install custom hooks to enforce push policy. A failing pre-receive hook rejects the push, and a failing update hook rejects its ref. Post-receive and post-update hooks report failures after acceptance. [Run your own hooks](https://wyrd.foo/docs/gelato/run-your-own-hooks/).
+
+    ### Fixes
+
+    - Git LFS uploads on SQLite queue object records so concurrent uploads can complete. If the server cannot look up credentials during an upload, it returns a server error.
+      
+      Git HTTP treats expired access tokens in the `token` authorization scheme as invalid credentials, including on servers that allow anonymous access.
+    - Repository settings and other SQLite writes can complete alongside concurrent Git LFS uploads.
