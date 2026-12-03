@@ -71,6 +71,7 @@ favicon: assets/favicon.svg
 social-image: assets/social-image.png
 release-unit: gelato
 owner: wyrd-company/gelato
+licence: MIT
 docs-path: docs/user
 release:
   version: 0.1.0
