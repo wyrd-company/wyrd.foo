@@ -1,6 +1,6 @@
 name: t3c
-version: 0.2.8
-docs-version: 0.4.9
+version: 0.2.9
+docs-version: 0.4.10
 release-unit: t3code-cli
 tagline: Run T3 Code conversations from your terminal and automation.
 blurb: A Node command-line client and TypeScript library for stock T3 Code. Pair named servers, run or continue conversations, inspect threads, and preserve clear output and exit codes in automation.
@@ -101,13 +101,13 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3c
 release:
-  version: 0.2.8
-  date: 2026-12-02T05:23:57.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.2.8
+  version: 0.2.9
+  date: 2026-12-03T05:15:21.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.2.9
   notes: |+
-    ## 0.2.8
+    ## 0.2.9
 
     ### Features
 
-    - Support storing t3c profile credentials in OpenBao or Vault KV v2 over HTTPS and Unix sockets.
+    - Use `t3c auth pair --renewable` with a link from `t3 pair` or `t3 auth pairing create` to create a profile that renews its access token during use. Existing profiles keep their original expiry.
 
