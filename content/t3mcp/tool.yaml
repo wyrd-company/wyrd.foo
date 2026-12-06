@@ -1,6 +1,6 @@
 name: t3mcp
-version: 0.1.9
-docs-version: 0.1.8
+version: 0.2.0
+docs-version: 0.1.9
 release-unit: t3code-mcp
 tagline: Inspect and control T3 Code through complementary MCP tools.
 blurb: A stdio MCP server for direct webhook addresses, delivery diagnostics, thread inspection, queue recovery, provider status and historical usage. Connect through the same saved profiles as t3c, beside the built-in T3 Code MCP server.
@@ -145,6 +145,12 @@ kinds:
       - name: configure_scheduled_task
         description: Update execution selections for an existing task.
         effect: Writes
+      - name: thread_move_workspace
+        description: Move an idle thread to a workspace on the selected server.
+        effect: Writes
+      - name: agent_tools
+        description: Read effective MCP server and skill switches for a project or thread.
+        effect: Read-only
       - name: thread_status
         description: Read run, queue, request and background-work state.
         effect: Read-only
@@ -164,7 +170,7 @@ kinds:
         description: Read a thread's root, forks and subagent trees.
         effect: Read-only
       - name: worktree_threads
-        description: List the active threads on a worktree path.
+        description: List threads on a worktree path, including archived owners.
         effect: Read-only
       - name: tagged_threads
         description: List the threads that carry a tag.
@@ -182,7 +188,7 @@ kinds:
         description: List the server's backend descendant processes.
         effect: Read-only
       - name: server_host_resources
-        description: Read CPU and memory of the server host.
+        description: Read host CPU, memory and available disk measurements.
         effect: Read-only
       - name: server_resource_history
         description: Read resource use of the server's processes over a window.
@@ -243,13 +249,17 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3mcp
 release:
-  version: 0.1.9
-  date: 2026-12-03T05:14:35.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.1.9
+  version: 0.2.0
+  date: 2026-12-06T09:09:58.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.2.0
   notes: |+
-    ## 0.1.9
+    ## 0.2.0
 
-    ### Fixes
+    ### Breaking
 
-    - Renew eligible shared t3c profiles when authenticating MCP tools.
+    - On stock T3 Code 0.1.14, replace argument-based matching in `server_processes` or `server_resource_history` with process identity. The `command` field carries a process name or provider label. Use `pid` and `startTimeMs` for process rows or `identity` for history. If you use `worktree_threads` as an active-owner check, inspect the returned threads for archive state. Check `accessRequests` before acting on `usage_summary` totals and have the operator approve usage access in T3 Code to include the affected provider.
+
+    ### Features
+
+    - Target stock T3 Code 0.1.14 over protocol 2. Use `thread_move_workspace` to move an idle thread on the selected server and `agent_tools` to inspect effective MCP server and skill switches for a project or thread. `usage_summary` accepts `maxStaleMs` to bound reuse of a completed scan. For a fresh read that waits on slow sources, set `awaitRefresh: true` and omit the age bound. `server_host_resources` can report nullable `diskFreeBytes` and `diskTotalBytes`.
 
