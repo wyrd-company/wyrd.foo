@@ -44,6 +44,24 @@ describe("docs built from the fixture content", () => {
     expect(existsSync(join(DIST, "docs/gadget/guides"))).toBe(false);
   });
 
+  it("links from a footnote back to its reference inside a later footnote", () => {
+    const root = page("docs/gadget/troubleshooting");
+    const references = root.querySelectorAll(".docs-prose a[data-footnote-ref]");
+    expect(references).toHaveLength(3);
+    const [config, restart, nestedConfig] = references;
+    const configHref = config.getAttribute("href")!;
+    const configNote = root.getElementById(configHref.slice(1));
+    const restartNote = root.getElementById(restart.getAttribute("href")!.slice(1));
+    expect(restartNote?.querySelector("a[data-footnote-ref]")).toBe(nestedConfig);
+    expect(nestedConfig.getAttribute("href")).toBe(configHref);
+    expect(nestedConfig.id).toBeTruthy();
+    expect(nestedConfig.id).not.toBe(config.id);
+    expect(configNote?.querySelectorAll("a[data-footnote-backref]").map((link) => link.getAttribute("href"))).toEqual([
+      `#${config.id}`,
+      `#${nestedConfig.id}`,
+    ]);
+  });
+
   it("edits a page of a repo with one docs unit under docs/user", () => {
     const edit = page("docs/sprocket/tools").querySelectorAll(".docs-toc-actions a").at(-1)?.getAttribute("href");
     expect(edit).toBe("https://github.dev/example-org/sprocket/blob/HEAD/docs/user/tools.md");
