@@ -59,6 +59,12 @@ describe("CodeBlock with a repository setup", () => {
     expect(root.querySelector(".code-block-prompt")).not.toBeNull();
   });
 
+  it("renders HTML comment delimiters in code as literal text", async () => {
+    const code = "echo '<!-- keep this text --> & more'";
+    const root = await render(CodeBlock, { code });
+    expect(pres(root)).toEqual([code]);
+  });
+
   it("encodes authored Copy text independently of HTML newline handling", async () => {
     const authored = '# Keep <tags> & Unicode: café\r\nservices: {}\r\n';
     const root = await render(CodeBlock, { code: authored, copyText: authored });

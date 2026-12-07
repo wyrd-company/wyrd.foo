@@ -21,7 +21,7 @@ it("publishes tool-authored manifests through real Astro pages and asset bytes",
     docs.products = {};
     docs.assets = [];
     const yaml =
-      '# Keep tool settings and comments\r\nservices:\r\n  worker:\r\n    image: alpine:3\r\n    command: [sleep, infinity]\r\n    environment: { MODE: "<sample> & demo" }\r\n';
+      '# Keep tool settings and comments\r\nservices:\r\n  worker:\r\n    image: alpine:3\r\n    command: [sleep, infinity]\r\n    environment: { MODE: "<!-- sample --> & demo" }\r\n';
     const kube = '# Keep authored resources\r\napiVersion: v1\r\nkind: ConfigMap\r\nmetadata: { name: worker-settings }\r\ndata: { MODE: "<sample> & demo" }\r\n---\r\napiVersion: v1\r\nkind: Pod\r\nmetadata: { name: worker }\r\nspec:\r\n  containers:\r\n    - name: worker\r\n      image: busybox:1\r\n      command: [sleep, "3600"]\r\n';
     for (const kind of ["devcontainer-image", "app", "cli"])
     for (const [variant, methods] of Object.entries({
