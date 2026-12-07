@@ -199,7 +199,7 @@ test.describe("search", () => {
   const hrefs = (page: Page) => page.locator(".wsearch-link").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
 
   test("ranks the page's own product page above another product's stronger docs page", async ({ page, baseURL }) => {
-    // Unboosted: gadget's Install page (6.9) beats gizmo's product page (2.6).
+    // Pagefind ranks gadget's Install page above gizmo's product page before the boost.
     await openDocs(page, baseURL, "/docs/gizmo/usage");
     await search(page, "install");
     const first = page.locator(".wsearch-item").first();
@@ -209,7 +209,7 @@ test.describe("search", () => {
   });
 
   test("ranks the page's own docs above another product's stronger docs of the same title", async ({ page, baseURL }) => {
-    // Unboosted: gizmo's Getting started (15.6) beats gadget's (14.7).
+    // Pagefind ranks gizmo's Getting started page above gadget's before the boost.
     await openDocs(page, baseURL, "/docs/gadget/install");
     await search(page, "getting started");
     await expect(page.locator(".wsearch-link").first()).toHaveAttribute("href", "/docs/gadget/getting-started/");
