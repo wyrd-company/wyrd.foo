@@ -126,6 +126,38 @@ A note[^note].
     expect(latest.body).toBe(source("release") + "\n[unresolved]: https://example.org/release-only\n");
   });
 
+  it("links back to a footnote reference inside a later definition", async () => {
+    const readme = `
+First[^first] and second[^second].
+
+[^first]: First note.
+
+[^second]: Second note refers back to the first[^first].
+`;
+    const processor = await createMarkdownProcessor();
+    const output = parseHtml(
+      (await processor.render(productMarkdown("sample", fixture("lantern"), [], readme))).code,
+    );
+    const references = output.querySelectorAll("a[data-footnote-ref]");
+    expect(references).toHaveLength(3);
+    const [first, second, nested] = references;
+    expect(new Set(references.map((reference) => reference.id)).size).toBe(3);
+
+    const firstTarget = first.getAttribute("href")!;
+    const firstNote = output.getElementById(firstTarget.slice(1));
+    const secondNote = output.getElementById(second.getAttribute("href")!.slice(1));
+    expect(firstNote?.text).toContain("First note.");
+    expect(secondNote?.querySelector("a[data-footnote-ref]")?.id).toBe(nested.id);
+    expect(nested.getAttribute("href")).toBe(firstTarget);
+    expect(firstNote?.querySelectorAll("a[data-footnote-backref]").map((link) => link.getAttribute("href"))).toEqual([
+      `#${first.id}`,
+      `#${nested.id}`,
+    ]);
+    expect(secondNote?.querySelectorAll("a[data-footnote-backref]").map((link) => link.getAttribute("href"))).toEqual([
+      `#${second.id}`,
+    ]);
+  });
+
   it("preserves long labels and whitespace-normalized references", async () => {
     const label = "a".repeat(999);
     const source = `[Long][${label}] [Spaced][two\nwords]\n\n[${label}]: https://example.org/long\n[two words]: https://example.org/spaced\n`;
