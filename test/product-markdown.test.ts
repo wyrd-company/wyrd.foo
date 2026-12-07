@@ -248,6 +248,30 @@ A note[^note].
     if (fragment.startsWith("Text")) expect(markdownFragment(fragment, "readme")).toBe(fragment);
   });
 
+  it.each(["iframe", "noembed", "noframes", "plaintext", "xmp"])(
+    "preserves literal text in rendered HTML <%s> without rewriting the source Markdown",
+    async (tag) => {
+      const text = `<${tag}>Tom & Jerry, 3 < 5`;
+      const source = `<div>\n${text}`;
+      const fragment = markdownFragment(source, "readme");
+      expect(fragment).toBe(`${source}\n\n</${tag}></div>`);
+
+      const processor = await createMarkdownProcessor();
+      const { code } = await processor.render(fragment);
+      expect(code).toContain(text);
+    },
+  );
+
+  it("escapes SVG style text while preserving literal HTML style text in foreignObject", async () => {
+    const css = 'text::after { content: "A & B < C"; }';
+    const processor = await createMarkdownProcessor();
+    const { code } = await processor.render(
+      `<div>\n<svg><style>${css}</style><foreignObject><style>${css}</style></foreignObject></svg>\n</div>`,
+    );
+    expect(code).toContain('<svg><style>text::after { content: "A &#x26; B &#x3C; C"; }</style>');
+    expect(code).toContain(`<foreignObject><style>${css}</style></foreignObject>`);
+  });
+
   it.each(["<!-->", "<!--->"])("preserves HTML abrupt-comment semantics for %s", async (fragment) => {
     const processor = await createMarkdownProcessor();
     const standalone = parseHtml((await processor.render(fragment)).code);
