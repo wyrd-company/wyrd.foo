@@ -255,6 +255,54 @@ A note[^note].
     expect(composed.text).toBe(standalone.text);
   });
 
+  it.each([
+    [
+      "SVG with an HTML descendant",
+      "<div>\n<svg><foreignObject><section>sample",
+      "</section></foreignObject></svg></div>",
+      "<svg><foreignObject><section>sample",
+    ],
+    [
+      "explicit SVG close",
+      '<div>\n<svg><g><circle r="2"/></g></SVG><span>sample',
+      "</span></div>",
+      '<svg><g><circle r="2"></circle></g></svg><span>sample',
+    ],
+    [
+      "misnested formatting tags",
+      "<div>\n<b><i>sample</b>tail",
+      "</i></div>",
+      "<b><i>sample</i></b><i>tail",
+    ],
+    [
+      "adjacent attributes and a numeric carriage return",
+      '<div data-one="first"data-two="&lt;second&gt;">\nsample&#13;tail',
+      "</div>",
+      '<div data-one="first" data-two="<second>">\nsample\rtail',
+    ],
+    [
+      "unfinished nested comment",
+      "<div>\n<!-- sample",
+      "--></div>",
+      "<div>",
+    ],
+    [
+      "unfinished SVG CDATA",
+      "<div>\n<svg><![CDATA[sample",
+      "]]></svg></div>",
+      "<svg>sample",
+    ],
+  ])("preserves the Markdown boundary after %s", async (_name, source, boundary, rendered) => {
+    const fragment = markdownFragment(source, "readme");
+    expect(fragment).toBe(`${source}\n\n${boundary}`);
+
+    const processor = await createMarkdownProcessor();
+    const { code } = await processor.render(`${fragment}\n\n## Next section\n`);
+    expect(code).toContain(rendered);
+    const output = parseHtml(code);
+    expect(output.childNodes).toContain(output.querySelector("h2#next-section"));
+  });
+
   it("escapes metadata and uses a code fence longer than any in the command", () => {
     const tool = fixture("gadget");
     tool.name = "Sample [tool]";
