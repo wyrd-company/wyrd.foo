@@ -2,5 +2,15 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>wyrd-company/.github:renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "Hold both Geist variable fonts at 5.3.0 until the 5.3.1 release changes are documented",
+      "matchPackageNames": [
+        "@fontsource-variable/geist",
+        "@fontsource-variable/geist-mono"
+      ],
+      "allowedVersions": "5.3.0"
+    }
   ]
 }
