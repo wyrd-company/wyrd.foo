@@ -44,6 +44,15 @@ describe("docs built from the fixture content", () => {
     expect(existsSync(join(DIST, "docs/gadget/guides"))).toBe(false);
   });
 
+  it("preserves literal braces in the table of contents for a plain-text heading", () => {
+    const root = page("docs/gadget/configuration");
+    const label = "Expand {project} in the data path";
+    const heading = root.querySelector(".docs-prose h3#expand-project-in-the-data-path");
+    const link = root.querySelector('.docs-toc-nav a[href="#expand-project-in-the-data-path"]');
+    expect(heading?.text).toBe(label);
+    expect(text(link?.text)).toBe(label);
+  });
+
   it("links from a footnote back to its reference inside a later footnote", () => {
     const root = page("docs/gadget/troubleshooting");
     const references = root.querySelectorAll(".docs-prose a[data-footnote-ref]");
