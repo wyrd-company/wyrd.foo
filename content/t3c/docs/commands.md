@@ -18,7 +18,7 @@ The [native command surface](https://github.com/wyrd-company/t3code-client/blob/
 commands, positional arguments, options and input relationships. This guide
 explains their use. `t3c` runs on Node >=22.16. Startup checks the Node minimum
 and prints a clear error when it is unmet. Argument parsing uses commander.
-The target server is stock T3 Code 0.1.14 with orchestration protocol 2.
+The target server is stock T3 Code 0.1.15 with orchestration protocol 2.
 
 ## Connection and profiles
 
@@ -145,11 +145,14 @@ and choice with `--model-option`. `*` marks a default choice. Text output omits
 account details. `--json` returns `{environment, providers}` as the server
 returns them.
 
+The first `server` line and JSON `data.environment.label` show the paired server's current environment name. Renaming the environment leaves its ID unchanged. Resetting the name restores the host name.
+
 ```text
-server	sample-environment	0.1.14	protocol 2
+server	sample-environment	0.1.15	protocol 2
 environment	00000000-0000-4000-8000-000000000000
-platform	linux	x64
-capabilities	64 of 65 enabled	disabled agentActivityPublishing
+platform	linux	x64	desktop
+database	migration 133
+capabilities	85 of 86 enabled	disabled agentActivityPublishing
 provider	codex	codex	ready enabled	0.167.0	Codex
   auth	authenticated
   model	sample-model	Sample Model	default
@@ -289,7 +292,7 @@ pending approvals and questions with their prompt details. It does not answer
 requests. `thread usage <id>` reads context and provider-turn token/cost records
 with their owning ids. Missing usage remains absent or null; it is not zero.
 
-On T3 Code 0.1.14, `thread status --json` can report `explicitQueue: true` on
+`thread status --json` can report `explicitQueue: true` on
 explicitly queued runs. Later automatic input can steer the active run while an
 explicitly queued run stays queued. For a pending push-hook approval,
 `thread requests --json` can include `item.pushHooks` with the branch, hook
@@ -333,10 +336,4 @@ JSON and focused flags for model/options, workspace, thread target and modes.
 expose webhook addresses and delivery diagnostics. Endpoint and delivery access
 require `orchestration:operate`. Omitted update values stay unchanged.
 
-`provider status [instanceId]` reads provider availability, authentication and
-limits. `usage summary --since-day YYYY-MM-DD --until-day YYYY-MM-DD --time-zone
-Etc/UTC` reads historical buckets and source diagnostics with `diagnostics:read`.
-Use `--provisional` to allow a potentially stale scan in recurring polls, or
-`--await-refresh` to wait for slow sources. The flags cannot be combined.
-See [schedules, providers and usage](automation.md) for trigger forms, execution
-selections, JSON fields, hourly windows and clearing semantics.
+`provider status [instanceId]` reads provider availability, authentication and limits. Add `--fresh` with an exact instance ID to request a new limits sample. `usage summary --since-day YYYY-MM-DD --until-day YYYY-MM-DD --time-zone Etc/UTC` reads historical buckets and source diagnostics with `diagnostics:read`. Use `--if-revision` with a prior revision to reuse unchanged buckets. See [schedules, providers and usage](automation.md) for refresh controls, JSON fields, hourly windows and schedule options.

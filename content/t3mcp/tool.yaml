@@ -1,6 +1,6 @@
 name: t3mcp
-version: 0.2.0
-docs-version: 0.1.9
+version: 0.2.1
+docs-version: 0.1.10
 release-unit: t3code-mcp
 tagline: Inspect and control T3 Code through complementary MCP tools.
 blurb: A stdio MCP server for direct webhook addresses, delivery diagnostics, thread inspection, queue recovery, provider status and historical usage. Connect through the same saved profiles as t3c, beside the built-in T3 Code MCP server.
@@ -249,17 +249,17 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3mcp
 release:
-  version: 0.2.0
-  date: 2026-12-06T09:09:58.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.2.0
+  version: 0.2.1
+  date: 2026-12-08T11:40:22.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.2.1
   notes: |+
-    ## 0.2.0
-
-    ### Breaking
-
-    - On stock T3 Code 0.1.14, replace argument-based matching in `server_processes` or `server_resource_history` with process identity. The `command` field carries a process name or provider label. Use `pid` and `startTimeMs` for process rows or `identity` for history. If you use `worktree_threads` as an active-owner check, inspect the returned threads for archive state. Check `accessRequests` before acting on `usage_summary` totals and have the operator approve usage access in T3 Code to include the affected provider.
+    ## 0.2.1
 
     ### Features
 
-    - Target stock T3 Code 0.1.14 over protocol 2. Use `thread_move_workspace` to move an idle thread on the selected server and `agent_tools` to inspect effective MCP server and skill switches for a project or thread. `usage_summary` accepts `maxStaleMs` to bound reuse of a completed scan. For a fresh read that waits on slow sources, set `awaitRefresh: true` and omit the age bound. `server_host_resources` can report nullable `diskFreeBytes` and `diskTotalBytes`.
+    - Pass a prior bucket revision to `usage_summary`, request fresh limits for a selected instance in `provider_status`, or resume `server_resource_history` from the latest bucket timestamp. The host-resource tool describes optional mounted disks, byte counts and the T3 storage marker.
+
+    ### Fixes
+
+    - Target stock T3 Code 0.1.15 with orchestration protocol 2 in the companion MCP server and its setup and tool guides.
 

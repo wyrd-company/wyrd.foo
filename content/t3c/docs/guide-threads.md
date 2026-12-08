@@ -39,6 +39,8 @@ const titles = await client.rpc.call("orchestration.getThreadTitles", { threadId
 `threads.search({ query, limit? })` returns at most `limit` (default and maximum 50) threads, one match each, and reports the limit. `threads.searchContent(input)`
 is the server's within-thread find.
 
+To read only selected records, call `orchestration.getThreadProjection` with `fields`. The thread record still comes back, with empty arrays for unrequested records. Use `subagentId` to narrow the `subagents` slice and `omitCheckpointFiles` when checkpoint IDs and ordinals are sufficient. For within-thread find, pass `providerInstanceId` to choose which provider's catalog supplies skill labels. Explicit `skills` take precedence.
+
 ## Watching threads
 
 `T3Client.create` accepts optional connection timing: `backoff` (the exported
@@ -106,6 +108,8 @@ A `thread.settle` command can carry `expectedLatestRunId`. The server then
 refuses the settle with `OrchestrationV2DispatchCommandError` when the thread's
 latest run is a different one.
 
+For a compact thread stream, the typed `orchestration.subscribeThread` accepts `acceptDeferredWork`, `acceptDeferredTurns`, `acceptTextDeltas`, `acceptCompactItemBodies` and `acceptPrunedOffWindowMessages`. When a row carries `deferredWork`, expand it with `orchestration.threadHistoryPage` using its cursor and `view: "work"`. A deferred-turn page may supply `deferredTurn: true` and its own `messages`. Apply a `text-delta` at its UTF-16 offset to the indicated message, turn item or proposed plan. Use `orchestration.getTurnItem` to fetch full preview-only bodies marked with `textOmitted`, `filesOmitted`, `promptOmitted` or `resultOmitted`. The library resolves compact ID tables before returning records. Use `boundedSnapshotProjection` to restore local visible turn items when the snapshot says `turnItemsOmitLocalVisible`.
+
 ## Move a thread's workspace
 
 Use `threads.moveWorkspace` on an idle thread to change its project or working directory on the same server. The server detaches the old provider session and moves the thread's scheduled tasks to the destination project. The call requires `orchestration:operate`. Check `environment.capabilities.threadWorkspaceMoves` before offering the action.
@@ -140,6 +144,14 @@ resolves on command acknowledgement, forwards cancellation and propagates
 server dispatch errors. No capability or version gate or fallback is applied.
 The legacy `stop(threadId, signal?)` keeps its active-run interruption with
 `holdQueue`, including a no-op when idle.
+
+## Rewind to a checkpoint
+
+On stock T3 Code 0.1.15, inspect the checkpoint before sending `checkpoint.rollback`. If it has `conversationOnly: true`, pass `restoreFiles: false` to rewind the conversation while keeping the workspace files. The server also requires that the provider handoff at that boundary was delivered inline. Stock 0.1.14 omits `conversationOnly` and treats these runless checkpoints as a rewind to the start of the thread.
+
+If either condition fails at dispatch, the library throws `T3RpcError` with an `OrchestrationV2DispatchCommandError` record. Read `error.record.detail` after narrowing the error to that tag. It tells you to keep file changes when the preceding run has no file checkpoint, or says that the provider conversation cannot be restored to the start of the handoff. The refusal occurs before any rollback metadata changes on the thread. Check both conditions before retrying.
+
+After accepting a rollback, the server rechecks the target during execution. If either condition fails at that point, the server records its generic rollback failure message in `thread.rollbackFailure.message`.
 
 ## Typed turn items and errors
 
@@ -215,7 +227,7 @@ A waiting pool step has `kind: "queue"`. Its optional `ahead` counts the
 requests for that pool that came before it. Runs that declare a subject
 expose it as `run.subject` in detail, list and subscription responses.
 
-On 0.1.14, workflow lists can shorten large results and report a run’s `progress`. Use `workflows.get` for the full result and the run’s open questions. A snapshot or delta may report `unlisted` counts when the recent runs and questions shown omit older entries. `applyWorkflowRunsUpdate` carries the current counts into the merged snapshot.
+On 0.1.14, workflow lists can shorten large results and report a run’s `progress`. Use `workflows.get` for the full result and the run’s open questions. Stock 0.1.15 can also return `children` with summaries of directly invoked runs, including runs omitted from the list. A snapshot or delta may report `unlisted` counts when the recent runs and questions shown omit older entries. `applyWorkflowRunsUpdate` carries the current counts into the merged snapshot.
 
 With `orchestration:operate`, answer an open question through
 `workflows.answer` with `{ runId, name, choice }`. Use

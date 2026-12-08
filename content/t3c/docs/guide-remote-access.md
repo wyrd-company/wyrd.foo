@@ -39,6 +39,10 @@ and the proof is tied to the server's own loopback origin. Link state and reacha
 `connect.health` and `connect.mintCredential` accept a single-use proof. The relay signs it
 with the key supplied when configuring the relay.
 
+For headless enrollment, use a client whose `baseUrl` is the T3 Connect relay. `relay.createHostRequest` starts an enrollment and `relay.pollHostRequest` or `relay.cancelHostRequest` reads or stops it. Each call uses a signed proof from the host key. The account bearer authorizes `relay.listHostRequests`, `relay.approveHostRequest` and `relay.rejectHostRequest`. Approval binds the observed host key thumbprint. The approved host can use its challenge and signed proof once with `relay.linkHostRequest` to link the environment and receive an environment credential. `schemas.relayHostRequests` describes the host proof claims and distinguishes reported machine metadata from what the relay observed.
+
+`relay.publishAgentActivity` sends activity updates to the relay and may notify linked devices. It requires the relay-issued environment bearer and a signed proof of the activity state. On HTTP 429, parse the error body with `schemas.relay.RelayAgentActivityPublishRateLimitedError` for the retry interval in seconds and the trace ID.
+
 ## Guests and webhooks
 
 `guest.*` are the routes of a person or program that has a share's link from
@@ -120,6 +124,8 @@ the one-time credential with its `expiresAt`. Use it with
 `peerLinks.link` on the environment making the link. An `unsupported` result
 gives the reason, such as `link_access` or `version`.
 
+Pass `acceptCompactTurnItems` or `acceptDedupedBodies` on `peerLinks.subscribeThread` to opt into smaller linked-thread snapshots. For direct owner-side reads, the `peerLinks.threadStream` HTTP route takes `compactTurnItems`, `dedupeBodies` and `compactIds` with the value `"1"`. The `peerLinks.threadHistory` route takes `compactIds`. Use the owner's link bearer and omit the browser Origin header. Guests can send the same flags on `guest.stream` and `compactIds` on `guest.history`, using their share cookie. The library expands the ID tables. When bodies are deduplicated, inspect omission markers and recover the matching record or read the full item.
+
 ## Move a thread to a linked environment
 
 Call `threadHandoff.options` with the source `threadId` and `orchestration:read` to list linked environments. Use `projectChoices` when the destination requires a project selection. The destination advertises `environment.capabilities.threadImport`.
@@ -137,7 +143,7 @@ if (destination?.projectId) {
 }
 ```
 
-`threadHandoff.start` transfers the conversation and any Git work to the destination. With a `handoff_request` turn item's ID as `turnItemId`, the call can accept a request while the agent finishes its turn. Read `thread.handoff` on the source to follow `pending`, `departing`, `departed` or `failed`. After departure, the source remains readable and the `departed.threadId` names the thread on the destination.
+`threadHandoff.start` transfers the conversation and Git work to the destination. For stock 0.1.15, prepare a source Git checkout with a commit and select a destination Git project. The source rejects a plain folder and refuses a move that would leave uncommitted changes in a separate tracked repository. With a `handoff_request` turn item's ID as `turnItemId`, the call can accept a request while the agent finishes its turn. Read `thread.handoff` on the source to follow `pending`, `departing`, `departed` or `failed`. After departure, the source remains readable and the `departed.threadId` names the thread on the destination.
 
 Call `threadHandoff.cancel` with `turnItemId` to decline an agent request. Omit `turnItemId` to cancel an accepted move that is still waiting for the turn to finish. A thread imported over a limited link retains the link's restrictions until a user on the destination calls `threadHandoff.adopt` with the imported thread ID. The destination thread then reports `linkOrigin.adopted: true`. Start, cancel and adopt each require `orchestration:operate`. The server reports refusals as `ThreadHandoffError`.
 
