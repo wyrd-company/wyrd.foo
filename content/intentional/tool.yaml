@@ -49,7 +49,7 @@ logo-dark: assets/logo-dark.svg
 favicon: assets/favicon.svg
 social-image: assets/social-image.png
 release-unit: intentional
-owner: wyrd-company/intentional
+owner: wyrd-company/intentional-cli
 licence: Apache-2.0
 docs-path: docs/user
 release:
