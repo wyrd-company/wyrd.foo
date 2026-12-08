@@ -31,6 +31,8 @@ jobs:
         uses: wyrd-company/intentional@96feb7d8e6764ae63331d446709ed90d5aa2b2bd # 0.6.2
         with:
           command: check
+          # The action honors this explicit CLI version for `check`.
+          # Keep the pin until the repository migrates to the 0.5+ release model.
           intentional-version: "0.4.0"
 
   build:
