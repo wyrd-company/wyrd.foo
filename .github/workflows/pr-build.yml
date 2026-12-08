@@ -45,7 +45,8 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          # Match the Node range used for site deployment.
+          node-version: '>=26.13.0 <27'
           cache: pnpm
 
       - name: Install dependencies
