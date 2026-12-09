@@ -143,11 +143,11 @@ describe("docs built from the fixture content", () => {
 
   it("renders the install block on a page that asks for it", () => {
     const root = page("docs/gadget/install");
-    // node-html-parser keeps <pre> as raw text, so read the command from Copy.
-    expect(root.querySelector(".docs-install [data-copy-text]")?.getAttribute("data-copy-text")).toBe(
-      "docker run --rm -it ghcr.io/example-org/gadget",
-    );
-    expect(root.querySelector(".docs-install pre")?.text).toContain("docker run --rm -it ghcr.io/example-org/gadget");
+    const command = "docker run --rm -it ghcr.io/example-org/gadget";
+    expect(root.querySelector(".docs-install [data-copy-text]")?.getAttribute("data-copy-text")).toBe(command);
+    // Parse the raw <pre> contents to inspect the rendered <code> element.
+    const pre = root.querySelector(".docs-install pre")!;
+    expect(parse(pre.innerHTML).querySelector("code")?.textContent).toBe(command);
     expect(page("docs/gadget/getting-started").querySelector(".docs-install")).toBeNull();
   });
 

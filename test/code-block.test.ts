@@ -6,7 +6,7 @@ import { CONTENT_ROOT } from "../src/lib/content-root";
 import { docsProducts } from "../src/lib/docs-products";
 import { APT_SETUP, RPM_SETUP, heroInstall, installCommand } from "../src/lib/install-blocks";
 import type { KindBlock, ToolFile } from "../src/schema/index.ts";
-import { parse } from "node-html-parser";
+import { parse, type HTMLElement } from "node-html-parser";
 import { render } from "./render";
 
 type CliKind = Extract<KindBlock, { kind: "cli" }>;
@@ -19,9 +19,8 @@ const brew: Entry = { method: "homebrew", os: ["macos"], default: true, command:
 const APT_HINT = "Set up the repo.wyrd.foo APT repository (once)";
 const RPM_HINT = "Set up the repo.wyrd.foo RPM repository (once)";
 
-// node-html-parser keeps the inside of a <pre> as raw text, so parse it again to read the code.
-const pres = (root: { querySelectorAll(s: string): { innerHTML: string }[] }) =>
-  root.querySelectorAll("pre").map((pre) => parse(pre.innerHTML).textContent);
+// The parser keeps <pre> contents raw, including the <code> wrapper in DocsInstall.
+const pres = (root: HTMLElement) => root.querySelectorAll("pre").map((pre) => parse(pre.innerHTML).textContent);
 
 describe("CodeBlock with a repository setup", () => {
   const setup = { hint: APT_HINT, code: [...APT_SETUP, "sudo apt update"].join("\n") };
@@ -62,7 +61,7 @@ describe("CodeBlock with a repository setup", () => {
   it("renders HTML comment delimiters in code as literal text", async () => {
     const code = "echo '<!-- keep this text --> & more'";
     const root = await render(CodeBlock, { code });
-    expect(pres(root)).toEqual([code]);
+    expect(root.querySelector("pre")?.textContent).toBe(code);
   });
 
   it("encodes authored Copy text independently of HTML newline handling", async () => {
