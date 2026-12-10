@@ -26,6 +26,7 @@
     "typecheck": "pnpm typecheck:schema && pnpm typecheck:site",
     "typecheck:schema": "tsc -p tsconfig.schema.json",
     "typecheck:site": "node scripts/typecheck-site.ts",
+    "check:external": "node scripts/check-external.ts",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm test:dist && pnpm test:browser"
   },
   "dependencies": {

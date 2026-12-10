@@ -488,6 +488,11 @@ proposed-design:
       `site` design, `external-products`). A URL fragment, such as a section
       anchor, never reaches the server; the browser keeps it on the target,
       so a moved section is the product site's to map.
+    - The redirects are permanent, so the destinations must be live before
+      they reach production. `pnpm check:external <key>` fetches the site,
+      the docs home and every redirect target, and fails unless each
+      answers 2xx after redirects; run it before merging the content change
+      that makes a product external.
     - The published JSON Schema (`/schemas/docs/v1.json`) refuses what the
       fields above refuse, among them `redirects` without `docs`, a slug
       ending in `.md` and a target with a scheme other than `https`. Only
