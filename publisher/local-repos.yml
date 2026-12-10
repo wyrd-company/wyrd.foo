@@ -5,7 +5,7 @@
 branch: wyrd-foo-v2
 repos:
   - name: gitpr
-  - name: intentional
+  - name: intentional-cli
   - name: toha
   - name: trowel
   - name: xolotl
