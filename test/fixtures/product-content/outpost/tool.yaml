@@ -1,0 +1,30 @@
+# An external product: its product site and docs are on its own site, so
+# wyrd.foo lists it, links out and publishes its releases.
+name: outpost
+version: 2.1.0
+release-unit: outpost
+owner: example-org/outpost
+tagline: Ship sample releases from anywhere.
+status: stable
+category: Release & Versioning
+order: 3
+kinds:
+  - kind: cli
+  - kind: app
+external:
+  site: https://outpost.example/
+  docs: https://outpost.example/docs/
+  redirects:
+    overview: cli/overview/
+    usage: cli/usage/
+logo: assets/logo.svg
+logo-dark: assets/logo-dark.svg
+licence: Apache-2.0
+release:
+  version: 2.1.0
+  date: 2026-09-20T00:00:00.000Z
+  url: https://github.com/example-org/outpost/releases/tag/2.1.0
+  notes: |
+    ### Features
+
+    - Add the sample release command.

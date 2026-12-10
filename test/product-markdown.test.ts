@@ -53,8 +53,9 @@ describe("product Markdown", () => {
     expect(result).toContain("### Start\n\n#### Basics\n\n- [Introduction](</docs/widget/intro>)");
     expect(result).toContain(APT_SETUP.join("\n"));
     expect(result).toContain(RPM_SETUP.join("\n"));
-    if (tool.kinds[0].kind === "cli")
-      for (const entry of tool.kinds[0].install) expect(result).toContain(entry.command);
+    const first = tool.kinds[0];
+    if (first.kind === "cli" && "install" in first)
+      for (const entry of first.install) expect(result).toContain(entry.command);
     expect(result).toContain("## 1.4.0\n\n### Features\n\n- Sample change.");
     expect(result).toContain("[All releases](</tools/widget/releases>)");
   });
@@ -362,7 +363,8 @@ First[^first] and second[^second].
   it("escapes metadata and uses a code fence longer than any in the command", () => {
     const tool = fixture("gadget");
     tool.name = "Sample [tool]";
-    if (tool.kinds[0].kind === "app") tool.kinds[0].install[0].command = "echo '```'\necho done";
+    const block = tool.kinds[0];
+    if (block.kind === "app" && "install" in block) block.install[0].command = "echo '```'\necho done";
     const result = productMarkdown("gadget", tool, []);
     expect(result).toContain("# Sample \\[tool\\]");
     expect(result).toContain("````\necho '```'\necho done\n````");
@@ -374,7 +376,7 @@ describe("approved sibling Markdown parity", () => {
   it("includes every authored harness instruction", () => {
     const tool = fixture("compass");
     const body = productMarkdown("compass", tool, []);
-    for (const block of tool.kinds) if (block.kind === "coding-harness-plugin") {
+    for (const block of tool.kinds) if (block.kind === "coding-harness-plugin" && "install" in block) {
       for (const entry of block.install) {
         expect(body).toContain(entry.harness);
         expect(body).toContain(entry.command.trimEnd());

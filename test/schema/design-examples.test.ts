@@ -22,10 +22,24 @@ describe("publishing design examples", () => {
     assertValid(examples[0]);
   });
 
-  it("the feature entries example passes the schema", () => {
-    const examples = yamlBlocks.filter(
-      (block) => block?.products !== undefined && block.schemaVersion === undefined,
+  const entryExamples = (field: string) =>
+    yamlBlocks.filter(
+      (block) =>
+        block?.products !== undefined &&
+        block.schemaVersion === undefined &&
+        Object.values(block.products as Record<string, object>).every((entry) => Object.hasOwn(entry, field)),
     );
+
+  it("the external product example passes the schema", () => {
+    const examples = entryExamples("external");
+    assert.equal(examples.length, 1);
+    const products = examples[0].products as Record<string, { logo?: string }>;
+    const assets = Object.values(products).flatMap((entry) => (entry.logo ? [entry.logo] : []));
+    assertValid({ schemaVersion: 1, assets, products });
+  });
+
+  it("the feature entries example passes the schema", () => {
+    const examples = entryExamples("source");
     assert.equal(examples.length, 1);
     const logos = Object.values(examples[0].products as Record<string, { logo?: string }>).flatMap((entry) =>
       entry.logo ? [entry.logo] : [],

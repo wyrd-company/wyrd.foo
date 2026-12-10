@@ -42,6 +42,22 @@ describe("docs JSON Schema", () => {
     });
   }
 
+  it("accepts the external product fixture and rejects what the publisher rejects: a blurb, an http site, redirects without docs, an http redirect and a .md slug", () => {
+    const raw = readRawDocs("external");
+    assert.ok(validateDocs(raw), ajv.errorsText(validateDocs.errors));
+    for (const edit of [
+      (entry: Record<string, any>) => (entry.blurb = "Marketing copy."),
+      (entry: Record<string, any>) => (entry.external.site = "http://outpost.example/"),
+      (entry: Record<string, any>) => delete entry.external.docs,
+      (entry: Record<string, any>) => (entry.external.redirects.usage = "http://example.test/"),
+      (entry: Record<string, any>) => (entry.external.redirects["usage.MD"] = "cli/usage/"),
+    ]) {
+      const changed = readRawDocs("external");
+      edit(changed.products.outpost);
+      assert.equal(validateDocs(changed), false, edit.toString());
+    }
+  });
+
   it("rejects a wrong schemaVersion, an unknown field and an unknown kind", () => {
     const cases: ((raw: Record<string, any>) => void)[] = [
       (raw) => (raw.schemaVersion = 2),

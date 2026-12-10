@@ -13,6 +13,7 @@ import {
   featuredCandidates,
   featuredCards,
   formatDate,
+  isExternal,
   getItCommand,
   kindTabs,
   recentReleases,
@@ -59,13 +60,17 @@ describe("catalog rows", () => {
 
   it("copies the full install block for apt and rpm rows, the same as the product page, and the get-it line for the rest", () => {
     const fixture = fixtures();
-    const block = (key: string) => fixture.find((e) => e.key === key)!.data.kinds[0];
+    const block = (key: string) => {
+      const { data } = fixture.find((e) => e.key === key)!;
+      if (isExternal(data)) throw new Error(`${key} is an external product`);
+      return data.kinds[0];
+    };
     for (const key of ["aptly-cli", "rpmly-cli"]) {
       const row = rows.find((r) => r.key === key)!;
       const hero = heroInstall(block(key));
       expect(hero.setup, key).toBeDefined();
       expect(row.copyText).toBe(`${hero.setup!.code}\n${hero.command}`);
-      expect(row.copyText.endsWith(`\n${row.getIt}`), key).toBe(true);
+      expect(row.copyText!.endsWith(`\n${row.getIt}`), key).toBe(true);
     }
     expect(rows.find((r) => r.key === "aptly-cli")!.copyText).toBe([...APT_SETUP, "sudo apt update", "sudo apt install aptly-cli"].join("\n"));
     expect(rows.find((r) => r.key === "rpmly-cli")!.copyText).toBe([...RPM_SETUP, "sudo dnf install rpmly-cli"].join("\n"));

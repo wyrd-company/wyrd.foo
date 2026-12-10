@@ -20,6 +20,7 @@ import { formatReleaseDate, STATUS_LABELS } from "./product-facts";
 import { productAssetUrl } from "./product-assets";
 import { isVideo } from "./product-media";
 import { markdownFragment } from "./markdown-fragment";
+import { externalLinks, externalNote, isExternal } from "./external";
 
 const text = (value: string) =>
   value
@@ -115,13 +116,22 @@ export function productMarkdown(
   latest?: { body: string; version: string },
   readManifest: (path: string) => string = (path) => { throw new Error(`Missing published manifest reader for ${path}`); },
 ): string {
-  const product = "source" in tool ? undefined : tool;
+  const external = isExternal(tool) ? tool : undefined;
+  const product = "source" in tool || isExternal(tool) ? undefined : tool;
   const parts = [`# ${text(tool.name)}`];
-  if (product) parts.push(text(product.tagline));
-  parts.push(text(product ? product.blurb : "description" in tool ? tool.description : ""));
+  if (product || external) parts.push(text((product ?? external)!.tagline));
+  if (external) {
+    // The links out name where they go, as on the HTML page.
+    const links = externalLinks(external);
+    parts.push(
+      text(externalNote(tool.name, links)),
+      [links.site, links.docs].flatMap((out) => (out ? [`- ${out.label}: ${link(out.shown, out.href)}`] : [])).join("\n"),
+    );
+  } else parts.push(text(product ? product.blurb : "description" in tool ? tool.description : ""));
+  const status = (product ?? external)?.status;
   const facts = [
     `- Kinds: ${tool.kinds.map((block) => KIND_LABELS[block.kind]).join(" · ")}`,
-    ...(product ? [`- Status: ${STATUS_LABELS[product.status]}`] : []),
+    ...(status ? [`- Status: ${STATUS_LABELS[status]}`] : []),
     `- Latest: ${text(tool.release?.version ?? tool.version)}${tool.release ? ` · ${formatReleaseDate(tool.release.date)}` : ""}`,
     `- Category: ${text(tool.category)}`,
     `- Repository: ${link(tool.owner, `https://github.com/${tool.owner}`)}`,
@@ -139,7 +149,7 @@ export function productMarkdown(
     }
     parts.push("## What it does", product.highlights.map((highlight) => `- ${text(highlight)}`).join("\n"));
   }
-  parts.push("## Install", ...tool.kinds.map((block) => installMarkdown(block, key, readManifest)));
+  if (!external) parts.push("## Install", ...tool.kinds.map((block) => installMarkdown(block as KindBlock, key, readManifest)));
   // Normalize independent documents before joining so their syntax cannot cross sections.
   if (readme !== undefined) parts.push("## README", markdownFragment(readme, "readme"));
   if (map.length > 0) {

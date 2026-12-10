@@ -32,10 +32,12 @@ describe("/releases", () => {
 
   it("lists each product with a release and a changelog, newest release first", () => {
     // gizmo and harbor have a release and no changelog; sprocket and beacon have neither.
+    // outpost is an external product: its releases are listed like any product's.
     expect(root().querySelectorAll("[data-release-entry]").map((el) => el.getAttribute("data-release-entry"))).toEqual([
       "gadget",
       "lantern",
       "widget",
+      "outpost",
     ]);
   });
 
@@ -73,7 +75,7 @@ describe("/releases", () => {
 
   it("has one h1, entry headings below it, and no repeated id", () => {
     expect(texts(root(), "h1")).toEqual(["Releases"]);
-    expect(texts(root(), "[data-release-entry] h2")).toEqual(["gadget", "Lantern", "widget"]);
+    expect(texts(root(), "[data-release-entry] h2")).toEqual(["gadget", "Lantern", "widget", "outpost"]);
     expect(repeatedIds(root())).toEqual([]);
   });
 

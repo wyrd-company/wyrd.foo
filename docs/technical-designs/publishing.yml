@@ -17,7 +17,9 @@ proposed-design:
     tool repo's workflow, validates, records release data, and commits the
     result to wyrd.foo `main`. One repo holds any number of products, and one
     product holds any number of kinds: CLIs, MCP servers, apps, dev container
-    features, dev container images and coding harness plugins.
+    features, dev container images and coding harness plugins. A product whose
+    marketing and docs live on its own site publishes as an external product:
+    its catalog entry, links out and releases only (see `external-products`).
 
     ```text
     tool repo                                     wyrd.foo
@@ -51,9 +53,9 @@ proposed-design:
     - Each release of a code unit has a GitHub Release on the unit's primary
       tag. A draft Release does not count. Feature entries are the exception:
       see `feature-entries`.
-    - Each product, except a feature entry, has a docs unit, `<key>-docs`.
-      Docs units are tag-only: they have no GitHub Release, so the repo's
-      Releases list shows only what users install.
+    - Each product, except a feature entry or an external product, has a
+      docs unit, `<key>-docs`. Docs units are tag-only: they have no GitHub
+      Release, so the repo's Releases list shows only what users install.
 
     In publish mode an unmet requirement is an error. In local mode it is a
     warning.
@@ -173,7 +175,8 @@ proposed-design:
     `owner`, `docs-path`, `release`, `licence` and `featured` are written by the
     publisher; `docs.yml` does not set them. `docs.yml` has no `repo` field:
     the site builds the GitHub link from `owner`. Every other field is
-    rejected.
+    rejected. A feature entry (`feature-entries`) and an external product
+    (`external-products`) have their own, shorter field lists.
   plugin-install: |
     A `coding-harness-plugin` kind has a nonempty `install` list. Each entry
     has a one-line `harness` label and nonempty `command` instructions. One
@@ -428,6 +431,84 @@ proposed-design:
 
     A dev container image has a full product entry, a docs unit and GitHub
     Releases, like any other product.
+  external-products: |
+    An external product is a product whose marketing and docs live on its own
+    site, such as intentional on intentional.foo. wyrd.foo keeps what a
+    visitor of the catalog needs from it: its catalog row, its releases and
+    changelog, its place in `/releases` and the RSS feed, and links to its
+    site and docs that say where they go. It has no pages, no install
+    commands and no marketing copy on wyrd.foo. Its entry has `external`:
+
+    ```yaml
+    products:
+      intentional:
+        name: intentional
+        version: 0.7.0               # code unit `intentional`, written by intentional
+        tagline: Intent-driven polyglot releases.
+        status: stable
+        category: Release & Versioning
+        order: 2
+        kinds:
+          - kind: cli                # kinds by name only: no install block
+        logo: assets/logo.svg
+        external:
+          site: https://intentional.foo/
+          docs: https://intentional.foo/docs/
+          redirects:                 # old wyrd.foo page slug: target, against docs
+            overview: cli/overview/
+            release-verification: cli/release-verification/
+    ```
+
+    | Field | Required | Meaning |
+    | --- | --- | --- |
+    | `name`, `tagline` | yes | Display name and one line, as for a full product. |
+    | `version` | yes | The released version, from the product's code unit. Written by intentional. |
+    | `release-unit` | no | The product's code release unit. Default: the product key. |
+    | `status`, `category`, `order` | `status` and `category` yes | As for a full product. |
+    | `kinds` | yes | One or more `{ kind }` blocks, by name only; the first is the primary kind. They give the badge, the catalog tabs and the search filter. |
+    | `external.site` | yes | The product's own site: an `https` URL. |
+    | `external.docs` | no | The product's docs home: an `https` URL. |
+    | `external.redirects` | no | A map from an old wyrd.foo docs page slug to a URL reference, resolved against `external.docs` as a folder (`cli/usage/` against `https://intentional.foo/docs` is `https://intentional.foo/docs/cli/usage/`). Needs `docs`. |
+    | `logo`, `logo-dark`, `favicon`, `social-image` | no | As for a full product, listed in `assets`. |
+
+    - Every other field is rejected, among them `docs-version`, `blurb`,
+      `highlights`, `media`, `nav` and an install block in a kind. An
+      external product has no docs unit and no pages: the publisher rejects
+      a page whose `product:` names it. A docs unit changelog in the docs
+      folder is not published.
+    - Its release data is a full product's: the GitHub Release of the code
+      unit's primary tag at `version`, and the code unit changelog.
+    - Its content folder holds `tool.yaml`, the code unit `CHANGELOG.md` and
+      the marks its fields name under `docs/`. It has no `docs-path` and no
+      `featured`; a manual run's feature inputs that name it fail.
+    - `external.docs` is the one place that holds the product's docs URL on
+      wyrd.foo. The old docs URLs, `/docs/<key>/<slug>`, its `/` and `.md`
+      forms, and `/docs/<key>/` and everything under it, redirect there: each
+      slug in `redirects` to its target, every other URL to `docs` (the
+      `site` design, `external-products`). A URL fragment, such as a section
+      anchor, never reaches the server; the browser keeps it on the target,
+      so a moved section is the product site's to map.
+    - The published JSON Schema (`/schemas/docs/v1.json`) refuses what the
+      fields above refuse, among them `redirects` without `docs`, a slug
+      ending in `.md` and a target with a scheme other than `https`. Only
+      the publisher checks that a target resolves to an `https` URL against
+      `docs`, and the checks that read more than one file, such as a page
+      naming the product.
+    - A product can move from a full product to an external product, and
+      back, in one publish: the publisher replaces the content folder whole.
+      To move a full product, its repository, in the same change: replaces
+      the entry in `docs.yml` with the external entry; moves or removes the
+      product's pages under `docs/user/` (a page that names an external
+      product fails the publish) and the docs unit changelog; removes the
+      docs unit from `.intentional/config.yml` with its `docs-version`
+      projection, since the entry refuses `docs-version`; and keeps the code
+      unit, its changelog and a GitHub Release on each release tag, which
+      the release feed reads.
+    - External products are additive within schemaVersion 1 and
+      publish-docs v2: a minor contract release of `wyrd-foo`. The
+      floating `v2` tag accepts them once that release moves it; until
+      then, a publish of an external entry fails at the schema. A tool repo
+      that calls `publish-docs.yml` changes no input or secret.
   pages: |
     Pages are Markdown files at any depth under `docs/user/`. The folder is
     the gate: every `.md` under it is a page, except the docs unit changelog
@@ -446,8 +527,8 @@ proposed-design:
     ```
 
     - `product:` names the product the page belongs to. It is a key in
-      `products`, and not a feature entry: feature entries have no docs
-      pages.
+      `products`, and not a feature entry or an external product: neither
+      has docs pages.
     - Front matter holds only `title`, `product`, `order`, `install` and the
       optional `relationships`.
     - The slug is the file name without `.md`. It is unique within a
@@ -729,7 +810,7 @@ proposed-design:
        - no page has a reserved slug (`changelog` or `index`), in any letter
          case;
        - every `nav` page exists for that product;
-       - no page names a feature entry;
+       - no page names a feature entry or an external product;
        - every `media.src`, `logo`, `logo-dark`, `favicon` and
          `social-image` of a full product, resolved against the product's
          docs folder, is listed in `assets`, and every listed asset exists
@@ -938,6 +1019,10 @@ proposed-design:
     A devcontainer-image kind block in `tool.yaml` carries the `tags` the
     publisher read from `manifest.json` when `docs.yml` sets none.
 
+    An external product's `tool.yaml` holds the entry with `release-unit`
+    filled in, plus `owner`, `licence` and `release`; it has no `docs-path`
+    and no `featured`.
+
     A feature entry's `tool.yaml` holds the entry with `release-unit` and the
     kind block's `ref` filled in, `name`, `description` and `version` from
     `devcontainer-feature.json`, `owner`, and `release` from the tag (no
@@ -956,13 +1041,14 @@ proposed-design:
     `featured` comes only from the `feature` inputs of a manual run, for a
     set reason or length. The reusable workflow and the action both reject
     `feature: true` outside a manual run (an event other than
-    `workflow_dispatch`).
+    `workflow_dispatch`). Feature entries and external products are never
+    featured.
 
     The block runs from the time of the run for `feature-days` days, with
     `feature-reason` (default "New release") and the product's `version`, and
-    replaces the block carried forward. A run that names a feature entry, a
-    key that is not in the map, or no key when the repo has more than one
-    product that can be featured fails and writes nothing.
+    replaces the block carried forward. A run that names a feature entry, an
+    external product, a key that is not in the map, or no key when the repo
+    has more than one product that can be featured fails and writes nothing.
   schemas: |
     The site publishes its JSON Schema at
     `https://wyrd.foo/schemas/docs/v1.json`.

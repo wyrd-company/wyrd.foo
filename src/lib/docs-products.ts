@@ -3,7 +3,7 @@
  * product's pages, docs map, first page, asset URLs and docs changelog. No
  * content collection here; lib/docs.ts reads the collections.
  */
-import { isFeatureEntry, type Kind, type ToolFile, type ToolProduct } from "../schema/index.ts";
+import { isExternalEntry, isFeatureEntry, type Kind, type ToolFile, type ToolProduct } from "../schema/index.ts";
 import { docsMap, readingOrder, type DocsMapSection } from "./docs-map";
 import { groupPages, type GroupedPage, type PageSource } from "./docs-pages";
 import { productAssetUrl } from "./product-assets";
@@ -37,7 +37,7 @@ export function docsProducts<E extends PageSource, C extends { id: string }>(
   const result: DocsProduct<E, C>[] = [];
   for (const { id: key, data } of products) {
     const list = byProduct.get(key);
-    if (list === undefined || isFeatureEntry(data)) continue;
+    if (list === undefined || isFeatureEntry(data) || isExternalEntry(data)) continue;
     byProduct.delete(key);
     const map = docsMap(data.nav, list);
     result.push({
@@ -55,9 +55,9 @@ export function docsProducts<E extends PageSource, C extends { id: string }>(
       changelog: changelogs.find((entry) => entry.id === key),
     });
   }
-  // A page whose product has no tool.yaml, or is a feature entry, has nowhere to go.
+  // A page whose product has no tool.yaml, or is a feature entry or an external product, has nowhere to go.
   for (const [key, list] of byProduct) {
-    throw new Error(`${list[0].entry.filePath ?? list[0].entry.id}: names product ${key}, which has no docs (no tool.yaml, or a feature entry)`);
+    throw new Error(`${list[0].entry.filePath ?? list[0].entry.id}: names product ${key}, which has no docs (no tool.yaml, a feature entry or an external product)`);
   }
   return result.sort((a, b) => {
     const oa = a.data.order ?? Number.POSITIVE_INFINITY;

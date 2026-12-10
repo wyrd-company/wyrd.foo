@@ -91,9 +91,10 @@ describe("product pages from the fixture content", () => {
     const entry = JSON.parse(readFileSync(join(DIST, "pagefind", "pagefind-entry.json"), "utf8")) as {
       languages: Record<string, { page_count: number }>;
     };
-    // Each product and its releases page, /releases, and nine docs pages
-    // (widget 4, gizmo 2, sprocket 1, harbor 1, compass 1).
-    expect(Object.values(entry.languages).map((l) => l.page_count)).toEqual([2 * PRODUCTS.length + 1 + 9]);
+    // Each product and its releases page, the external product outpost and its
+    // releases page, /releases, and nine docs pages (widget 4, gizmo 2,
+    // sprocket 1, harbor 1, compass 1).
+    expect(Object.values(entry.languages).map((l) => l.page_count)).toEqual([2 * PRODUCTS.length + 2 + 1 + 9]);
   });
 
   it("serves every image, video and icon the pages use", () => {

@@ -158,3 +158,39 @@ export function brokenFiles(): Files {
     "docs/user/docs.yml": yaml({ schemaVersion: 2, products: { "broken-tool": product("broken-tool", [cliKind]) } }),
   };
 }
+
+/**
+ * An external product: its marketing and docs are on its own site, so the
+ * repo publishes only its entry, marks and releases. No docs unit, no pages.
+ */
+export function outpostFiles(): Files {
+  return {
+    LICENSE: "SPDX-License-Identifier: Apache-2.0",
+    "docs/user/docs.yml": yaml({
+      schemaVersion: 1,
+      assets: ["assets/logo.svg", "assets/unused.svg"],
+      products: {
+        outpost: {
+          name: "outpost",
+          version: "2.1.0",
+          tagline: "Ship sample releases from anywhere.",
+          status: "stable",
+          category: "Release & Versioning",
+          kinds: [{ kind: "cli" }],
+          external: {
+            site: "https://outpost.example/",
+            docs: "https://outpost.example/docs/",
+            redirects: { usage: "cli/usage/" },
+          },
+          logo: "assets/logo.svg",
+        },
+      },
+    }),
+    "docs/user/assets/logo.svg": SQUARE_SVG,
+    "docs/user/assets/unused.svg": SQUARE_SVG,
+    // A docs unit changelog left from before the docs moved: not published.
+    "docs/user/CHANGELOG.md": changelog(["1.0.0", "Old docs."]),
+    ".intentional/config.yml": intentional({ outpost: { path: ".", template: "{version}" } }),
+    "CHANGELOG.md": changelog(["2.1.0", "Add the sample release command."], ["2.0.0", "An older change."]),
+  };
+}

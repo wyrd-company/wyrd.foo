@@ -2,9 +2,12 @@
 /*
  * The product page hero: breadcrumb, mark, name, tagline and description,
  * the primary kind's default command with Copy, the buttons, and the facts
- * list on the right (passed in the "facts" slot).
+ * list on the right (passed in the "facts" slot). An external product's hero
+ * has no description or command: it says where the product's site and docs
+ * are, and its first buttons go there, each naming what it opens and where.
  */
 import GitHub from "../icons/GitHub.astro";
+import { externalLinkName, externalNote, type ExternalLink } from "../../lib/external";
 import ProductMark from "../ProductMark.astro";
 import CodeBlock from "./CodeBlock.astro";
 import type { HeroInstall } from "../../lib/install-blocks";
@@ -13,7 +16,8 @@ interface Props {
   name: string;
   /** One line under the name; a feature entry has none. */
   tagline?: string;
-  description: string;
+  /** The hero's paragraph; an external product has a note about its links out instead. */
+  description?: string;
   category: string;
   logo?: string;
   logoDark?: string;
@@ -25,6 +29,8 @@ interface Props {
   owner: string;
   /** The text of the link to the Install section. */
   installLink?: string;
+  /** An external product's links out: its product site and docs. */
+  external?: { site: ExternalLink; docs?: ExternalLink };
 }
 const {
   name,
@@ -37,7 +43,9 @@ const {
   docsHref,
   owner,
   installLink = "Other install methods",
+  external,
 } = Astro.props;
+const outLinks = external ? [external.site, external.docs].filter((link): link is ExternalLink => link !== undefined) : [];
 ---
 
 <header class="hero">
@@ -55,7 +63,14 @@ const {
         <h1 class="hero-name">{name}</h1>
       </div>
       {tagline && <p class="hero-tagline">{tagline}</p>}
-      <p class="hero-description">{description}</p>
+      {description && <p class="hero-description">{description}</p>}
+      {
+        external && (
+          <p class="hero-description" data-external-note>
+            {externalNote(name, external)}
+          </p>
+        )
+      }
       {
         install && (
           <div class="hero-install">
@@ -66,8 +81,29 @@ const {
       }
       <div class="hero-actions">
         {docsHref && <a class="button button-primary" href={docsHref}>Read the docs <span aria-hidden="true">→</span></a>}
+        {
+          outLinks.map((link, index) => (
+            <a
+              class:list={["button", "button-out", { "button-primary": index === 0 }]}
+              href={link.href}
+              rel="external"
+              data-external={link === external?.site ? "site" : "docs"}
+              aria-label={externalLinkName(name, link)}
+            >
+              {link.label}
+              <span class="button-host">{link.shown}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          ))
+        }
         <a class="button" href={`https://github.com/${owner}`}><GitHub size={16} /> Star on GitHub</a>
-        <a class="hero-more" href="#install">{installLink} <span aria-hidden="true">↓</span></a>
+        {
+          external ? (
+            <a class="hero-more" href="#releases">Releases <span aria-hidden="true">↓</span></a>
+          ) : (
+            <a class="hero-more" href="#install">{installLink} <span aria-hidden="true">↓</span></a>
+          )
+        }
       </div>
     </div>
     <aside class="hero-facts" aria-label="Facts">
@@ -170,6 +206,12 @@ const {
   .button-primary:hover {
     border-color: transparent;
     filter: brightness(1.08);
+  }
+  .button-host {
+    font-family: var(--font-code);
+    font-size: 12.5px;
+    font-weight: 400;
+    opacity: 0.8;
   }
   .hero-more {
     font-size: 14px;

@@ -7,6 +7,7 @@ import { parse, stringify } from "yaml";
 import apache from "spdx-license-list/licenses/Apache-2.0.json" with { type: "json" };
 import mit from "spdx-license-list/licenses/MIT.json" with { type: "json" };
 import {
+  applyFeature,
   applyRepo,
   computeRepo,
   featureRef,
@@ -24,8 +25,8 @@ import {
   type RepoInput,
   type RepoTags,
 } from "../../publisher/index.ts";
-import { fakeReleases, OWNER, SQUARE_SVG, WIDE_SVG, type Files } from "./fixture-repo.ts";
-import { ALPHA_CLI_RELEASE, alphaFiles, betaFiles } from "./fixtures.ts";
+import { fakeReleases, OWNER, page, SQUARE_SVG, WIDE_SVG, type Files } from "./fixture-repo.ts";
+import { ALPHA_CLI_RELEASE, alphaFiles, betaFiles, outpostFiles } from "./fixtures.ts";
 
 // The core over in-memory files: the checks and failure behaviour that do not
 // need a git clone.
@@ -290,7 +291,7 @@ describe("content writes", () => {
   it("applyRepo writes nothing for a failed result, even one that holds products", () => {
     const root = mkdtempSync(join(tmpdir(), "publisher-content-"));
     try {
-      const product = { key: "sample", feature: false, tool: { owner: `${OWNER}/alpha` }, files: new Map<string, Uint8Array>() };
+      const product = { key: "sample", entry: "product" as const, tool: { owner: `${OWNER}/alpha` }, files: new Map<string, Uint8Array>() };
       const applied = applyRepo(root, { ownerRepo: `${OWNER}/alpha`, products: [product], findings: [], failed: true });
       assert.deepEqual([applied.failed, applied.written], [true, []]);
       assert.deepEqual(readdirSync(root), []);
@@ -323,7 +324,7 @@ describe("docs-path", () => {
   it("names the product's docs folder in the repo, per key or docs/user", async () => {
     const alpha = await computeRepo(input(alphaFiles()));
     assert.deepEqual(
-      alpha.products.filter((product) => !product.feature).map((product) => [product.key, product.tool["docs-path"]]),
+      alpha.products.filter((product) => product.entry === "product").map((product) => [product.key, product.tool["docs-path"]]),
       [["alpha-cli", "docs/user/alpha-cli"], ["alpha-app", "docs/user/alpha-app"]],
     );
     const beta = await computeRepo(input(betaFiles(), { ownerRepo: `${OWNER}/beta` }));
@@ -743,5 +744,48 @@ describe("publisher licence ingestion", () => {
     assert.equal(result.failed, false);
     for (const product of result.products) assert.equal(Object.hasOwn(product.tool, "licence"), false);
     assert.equal(result.findings.filter((finding) => finding.file === "LICENSE").length, 1);
+  });
+});
+
+describe("external products", () => {
+  const outpost = (extra: Partial<RepoInput> = {}) => input(outpostFiles(), { ownerRepo: `${OWNER}/outpost`, ...extra });
+  const RELEASE = { date: new Date("2026-12-01T00:00:00Z"), url: `https://github.com/${OWNER}/outpost/releases/tag/2.1.0`, notes: "### Features\n\n- Add the sample release command." };
+
+  it("publishes the entry, its code changelog and the marks it names; no docs unit, pages or docs changelog", async () => {
+    const releases = fakeReleases({ [`${OWNER}/outpost@2.1.0`]: RELEASE });
+    const result = await computeRepo(outpost({ releases, strict: true }));
+    assert.deepEqual(errors(result.findings), []);
+    assert.equal(result.failed, false);
+    const [product] = result.products;
+    assert.equal(product.entry, "external");
+    assert.deepEqual([...product.files.keys()].sort(), ["CHANGELOG.md", "docs/assets/logo.svg"]);
+    assert.deepEqual(product.tool.external, { site: "https://outpost.example/", docs: "https://outpost.example/docs/", redirects: { usage: "cli/usage/" } });
+    assert.equal(product.tool.owner, `${OWNER}/outpost`);
+    assert.equal(product.tool.licence, "Apache-2.0");
+    assert.equal(product.tool["docs-path"], undefined);
+    assert.deepEqual(product.tool.release, { version: "2.1.0", date: "2026-12-01T00:00:00.000Z", url: RELEASE.url, notes: RELEASE.notes });
+    assert.ok(!result.findings.some((finding) => finding.requirement === "docs unit"), "an external product needs no docs unit");
+  });
+
+  it("in publish mode, needs the GitHub Release of its code unit", async () => {
+    const result = await computeRepo(outpost({ releases: fakeReleases({}), strict: true }));
+    assert.equal(result.failed, true);
+    assert.deepEqual(errors(result.findings), ["GitHub Release for tag 2.1.0: not-found: from the fixture"]);
+  });
+
+  it("fails the repo when a page names the external product", async () => {
+    const files = { ...outpostFiles(), "docs/user/usage.md": page("outpost", "Usage") };
+    const result = await computeRepo(input(files, { ownerRepo: `${OWNER}/outpost` }));
+    assert.equal(result.failed, true);
+    assert.match(errors(result.findings).join("\n"), /names external product outpost; its docs live at https:\/\/outpost\.example\/docs\//);
+  });
+
+  it("is never featured", async () => {
+    const result = await computeRepo(outpost());
+    const featured = applyFeature(result, { product: "outpost", days: 7 }, new Date("2026-12-02T00:00:00Z"));
+    assert.equal(featured.failed, true);
+    assert.match(errors(featured.findings).join("\n"), /outpost is an external product; an external product is never featured/);
+    const unnamed = applyFeature(result, { days: 7 }, new Date("2026-12-02T00:00:00Z"));
+    assert.match(errors(unnamed.findings).join("\n"), /0 products that can be featured \(none\)/);
   });
 });

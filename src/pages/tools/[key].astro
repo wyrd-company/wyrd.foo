@@ -5,7 +5,8 @@
  * and the latest release.
  * The product's full changelog is on /tools/<key>/releases. A feature
  * entry gets the abbreviated page: hero, the devcontainer.json snippet, its
- * README as it is, and releases.
+ * README as it is, and releases. An external product, whose marketing and
+ * docs live on its own site, gets the hero with its links out, then releases.
  */
 import { getCollection, render } from "astro:content";
 import ProductDocsMap from "../../components/product/ProductDocsMap.astro";
@@ -20,6 +21,7 @@ import ProductSection from "../../components/product/ProductSection.astro";
 import SearchIndexMeta from "../../components/SearchIndexMeta.astro";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { docsMap } from "../../lib/docs-map";
+import { externalLinks, isExternal } from "../../lib/external";
 import { heroInstall } from "../../lib/install-blocks";
 import { productAssetUrl } from "../../lib/product-assets";
 import { productHead } from "../../lib/product-head";
@@ -48,8 +50,11 @@ const feature = "source" in tool ? tool : undefined;
 const [readme] = feature ? await getCollection("featureReadmes", (file) => file.id === key) : [];
 const Readme = readme ? (await render(readme)).Content : undefined;
 
+// An external product: its marketing and docs are on its own site.
+const external = isExternal(tool) ? tool : undefined;
+
 // A full product.
-const product = "source" in tool ? undefined : tool;
+const product = "source" in tool || isExternal(tool) ? undefined : tool;
 // A page belongs to the product its `product:` names; its id is `<key>/<slug>`.
 const pages = product
   ? (await getCollection("pages", (page) => page.data.product === key)).map((page) => ({
@@ -63,21 +68,22 @@ const media = product ? (product.media ?? []).map((item) => ({ ...item, src: pro
 ---
 
 <SiteLayout
-  title={product ? `${tool.name} — ${product.tagline}` : `${tool.name} — Wyrd Tools`}
-  description={product ? product.tagline : feature!.description}
+  title={product || external ? `${tool.name} — ${(product ?? external)!.tagline}` : `${tool.name} — Wyrd Tools`}
+  description={product ? product.tagline : external ? external.tagline : feature!.description}
   product={head}
   reportProduct={{ owner: tool.owner, name: tool.name, key, version: tool.version,
     docsVersion: product?.["docs-version"], sourcePath: feature ? `${feature.source}/README.md` : "docs/user/docs.yml" }}
 >
-  <article class="product site-width" data-product={key} data-page={product ? "product" : "feature"} data-pagefind-body>
+  <article class="product site-width" data-product={key} data-page={product ? "product" : external ? "external" : "feature"} data-pagefind-body>
     <SearchIndexMeta product={key} productName={tool.name} kinds={kinds} />
     <ProductHero
       name={tool.name}
-      tagline={product?.tagline}
-      description={product ? product.blurb : feature!.description}
+      tagline={(product ?? external)?.tagline}
+      description={product ? product.blurb : feature?.description}
+      external={external && externalLinks(external)}
       category={tool.category}
       logo={head.logo}
-      logoDark={asset(product?.["logo-dark"])}
+      logoDark={asset((product ?? external)?.["logo-dark"])}
       install={product ? heroInstall(product.kinds[0]) : undefined}
       docsHref={pages.length > 0 ? `/docs/${key}/` : undefined}
       owner={tool.owner}
@@ -86,7 +92,7 @@ const media = product ? (product.media ?? []).map((item) => ({ ...item, src: pro
       <ProductFacts
         slot="facts"
         kinds={kinds}
-        status={product?.status}
+        status={(product ?? external)?.status}
         version={latest.version}
         date={latest.date}
         category={tool.category}
@@ -104,9 +110,13 @@ const media = product ? (product.media ?? []).map((item) => ({ ...item, src: pro
         </>
       )
     }
-    <ProductSection id="install" title="Install">
-      <ProductInstall kinds={tool.kinds} productKey={entry.id} />
-    </ProductSection>
+    {
+      !external && (
+        <ProductSection id="install" title="Install">
+          <ProductInstall kinds={(product ?? feature)!.kinds} productKey={entry.id} />
+        </ProductSection>
+      )
+    }
     {
       Readme && (
         <ProductSection id="readme" title="README">

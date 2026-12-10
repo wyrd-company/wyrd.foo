@@ -2,9 +2,12 @@
 /*
  * The catalog (#catalog): kind tabs, a filter box and one row per product. A
  * product shows under the tab of each of its kinds, and once under All. The
- * row shows the primary kind's badge and "get it" command. Clicking anywhere
- * else on a row opens the product page. Without JavaScript, every row shows.
+ * row shows the primary kind's badge and "get it" command. An external
+ * product's row shows links out instead, each naming where it goes: its
+ * product site and its docs. Clicking anywhere else on a row opens the
+ * product page. Without JavaScript, every row shows.
  */
+import { externalLinkName } from "../../lib/external";
 import ProductMark from "../ProductMark.astro";
 import { docsUrl, filterText, kindTabs, productUrl, type CatalogRow } from "../../lib/home";
 import HomeKindChip from "./HomeKindChip.astro";
@@ -68,19 +71,44 @@ const tabs = kindTabs(rows);
               )}
             </span>
           </div>
-          <div class="home-row-getit">
-            <code title={row.getIt}>{row.getIt}</code>
-            <button
-              type="button"
-              class="home-copy"
-              data-copy={row.copyText}
-              aria-label={`Copy the ${row.copyText === row.getIt ? "" : "repository setup and install "}command for ${row.name}`}
+          {row.external ? (
+            <a
+              class="home-row-out"
+              href={row.external.site.href}
+              rel="external"
+              data-external="site"
+              aria-label={externalLinkName(row.name, row.external.site)}
             >
-              Copy
-            </button>
-          </div>
+              <span class="home-row-out-label">{row.external.site.label}</span>
+              <span class="home-row-out-url">{row.external.site.shown}</span>
+              <span class="home-row-out-mark" aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <div class="home-row-getit">
+              <code title={row.getIt}>{row.getIt}</code>
+              <button
+                type="button"
+                class="home-copy"
+                data-copy={row.copyText}
+                aria-label={`Copy the ${row.copyText === row.getIt ? "" : "repository setup and install "}command for ${row.name}`}
+              >
+                Copy
+              </button>
+            </div>
+          )}
           <div class="home-row-docs">
-            {row.hasDocs && (
+            {row.external?.docs ? (
+              <a
+                class="home-row-docs-link"
+                href={row.external.docs.href}
+                rel="external"
+                data-external="docs"
+                title={row.external.docs.shown}
+                aria-label={externalLinkName(row.name, row.external.docs)}
+              >
+                Docs <span aria-hidden="true">↗</span>
+              </a>
+            ) : row.hasDocs && (
               <a class="home-row-docs-link" href={docsUrl(row.key)} aria-label={`${row.name} docs`}>
                 Docs <span aria-hidden="true">→</span>
               </a>
@@ -321,6 +349,42 @@ const tabs = kindTabs(rows);
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* An external product's link to its product site, in the get-it column. */
+  .home-row-out {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px dashed var(--divider);
+    border-radius: 4px;
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  .home-row-out:hover {
+    text-decoration: none;
+    border-color: var(--text-faint);
+    color: var(--text);
+  }
+  .home-row-out-label {
+    flex-shrink: 0;
+    color: var(--text-faint);
+  }
+  .home-row-out-url {
+    flex-grow: 1;
+    min-width: 0;
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-row-out-mark {
+    flex-shrink: 0;
+  }
   .home-copy {
     flex-shrink: 0;
     padding: 4px 8px;
@@ -376,7 +440,8 @@ const tabs = kindTabs(rows);
       grid-column: 1 / -1;
       grid-row: 2;
     }
-    .home-row-getit {
+    .home-row-getit,
+    .home-row-out {
       grid-column: 1 / -1;
       grid-row: 3;
     }

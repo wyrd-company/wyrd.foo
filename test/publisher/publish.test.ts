@@ -276,9 +276,9 @@ describe("feature requests", () => {
     failed: false,
     findings: [],
     products: [
-      { key: "one", feature: false, tool: { version: "1.0.0" }, files: new Map() },
-      { key: "two", feature: false, tool: { version: "2.0.0" }, files: new Map() },
-      { key: "feat", feature: true, tool: { version: "3.0.0" }, files: new Map() },
+      { key: "one", entry: "product", tool: { version: "1.0.0" }, files: new Map() },
+      { key: "two", entry: "product", tool: { version: "2.0.0" }, files: new Map() },
+      { key: "feat", entry: "feature", tool: { version: "3.0.0" }, files: new Map() },
     ],
   });
   const now = new Date("2026-04-01T00:00:00Z");
