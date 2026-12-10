@@ -29,6 +29,11 @@ features:
   add-tools-without-site-changes: >-
     Accepts a new tool from that tool's own repo, so the catalog grows without
     work on the site.
+  link-to-a-tools-own-site: >-
+    Lists a tool that has its own site, publishes its releases and links to
+    that site and its docs, saying where each link goes, so the catalog and
+    the release feed stay complete without carrying the tool's marketing or
+    docs.
 benefits:
   - One place to discover and learn Wyrd Company's tools.
   - Each tool's docs stay with the tool that owns them.

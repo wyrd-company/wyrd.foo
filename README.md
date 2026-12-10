@@ -71,7 +71,15 @@ content/<key>/
 
 A product self-registers by adding its folder: it then appears in the
 front-page catalog, gets a product page at `/tools/<key>` and, if it ships
-pages, a docs section at `/docs/<key>`. No page code changes are required.
+pages, a docs section at `/docs/<key>`.
+
+A product whose marketing and docs live on its own site, such as intentional
+on intentional.foo, publishes as an **external product**: an `external`
+entry in its `docs.yml` with its site and docs URLs. wyrd.foo then shows its
+catalog row, its releases (in `/releases` and the RSS feed too) and links out
+that name where they go, and redirects its old `/docs/<key>/` URLs to its
+docs through the generated Cloudflare Pages `_redirects` file. See the
+publishing design, `external-products`. No page code changes are required.
 The docs contract in `src/schema/` validates `tool.yaml` and page front matter,
 and the Astro content collections (`src/content.config.ts`) read the folders
 through it, so a product that breaks the contract fails the build.
@@ -137,6 +145,7 @@ src/
     ├── index.astro          # front-page catalog
     ├── releases.xml.ts      # RSS feed of every product’s latest release
     ├── releases.astro       # every product's latest release
+    ├── [redirects].ts       # /_redirects: old docs URLs of external products
     ├── 404.astro            # the page for every URL that has no page
     ├── tools/[key].astro    # product pages
     ├── tools/[key]/releases.astro  # each product's full changelog
