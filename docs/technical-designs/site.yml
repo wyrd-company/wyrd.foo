@@ -43,6 +43,10 @@ proposed-design:
     the repo (for example each feature in the devcontainers repo). Its kinds
     are `[devcontainer-feature]`. A full product, such as trowel, can also
     have a `devcontainer-feature` kind; it is not a feature entry.
+
+    An **external product** is a product whose marketing and docs live on its
+    own site, such as intentional on intentional.foo. wyrd.foo lists it,
+    publishes its releases and links out (see `external-products`).
   shell: |
     One shared layout (`src/layouts/SiteLayout.astro`) holds the head, the
     header and the theme toggle for every page.
@@ -110,8 +114,9 @@ proposed-design:
     have no `lastmod`.
 
     - **Listed:** every HTML page that is a destination: the home page,
-      `/releases`, the docs index, every product page, every product releases
-      page, and every docs page and docs changelog.
+      `/releases`, the docs index, every product page (an external product's
+      too), every product releases page, and every docs page and docs
+      changelog.
     - **Not listed:** a page that only redirects (`/docs/<key>/`, which goes
       to the product's first docs page), and the 404 page. The `.md` copies of product and docs pages, the
       JSON Schema and assets are not HTML pages, so the integration does not
@@ -149,7 +154,9 @@ proposed-design:
        other method takes the shown command. Clicking anywhere else on the
        row opens the product page. Rows hold no media. Products with an
        `order` come first, lower first; the others follow, by `name` (case
-       ignored), then by key.
+       ignored), then by key. An external product's row has links out in
+       place of the "get it" command and the Docs button (see
+       `external-products`); the row itself opens its wyrd.foo page.
   featured-product: |
     The front page chooses its featured product in the browser, so a feature
     expires on time without a rebuild:
@@ -161,7 +168,8 @@ proposed-design:
        sorted by key: the number of whole UTC weeks (Monday to Monday) since
        1969-12-29, modulo the size of the pool.
 
-    Ties go to the lower key. Feature entries are never in the pool. The
+    Ties go to the lower key. Feature entries and external products are never
+    in the pool. The
     build writes its own pick into the HTML as the default; the script swaps
     it only when its result differs, and clears the card when its pick has no
     card. `src/lib/featured.ts` holds the pick and has no imports, so the
@@ -297,6 +305,50 @@ proposed-design:
       or `kubectl apply -f '<path>'`. The site does not generate runtime
       settings. The image's registry tags table follows the install tabs.
 
+  external-products: |
+    An external product (the `publishing` design, `external-products`) keeps
+    its marketing and docs on its own site. wyrd.foo carries its releases and
+    the way to that site, and every link out says where it goes before the
+    visitor clicks: what it opens (the product site or the docs), the host
+    and path as text, and an ↗ mark. Each is a plain link with
+    `rel="external"`, in the same tab, and its accessible name is "<name>
+    product site on <host>" or "<name> docs on <host/path>", then "(external
+    site)".
+
+    - **Catalog row**: mark, name, primary kind badge, tagline, category and
+      status, as for any product. The "get it" column holds "Product site
+      <host> ↗", in a dashed outline so it does not read as a command, and
+      the Docs button reads "Docs ↗" and goes to `external.docs`, with the
+      docs URL as its title. With no `docs` there is no Docs button. Clicking
+      anywhere else on the row opens `/tools/<key>` on wyrd.foo.
+    - **`/tools/<key>`**: the hero (breadcrumb, mark, name, tagline) with one
+      sentence in place of the description: "<name>'s product site and docs
+      are on <host>. wyrd.foo lists its releases." (naming each host when
+      they differ). Its buttons are "Product site <host> ↗" (primary), "Docs
+      <host/path> ↗", "Star on GitHub" and a "Releases ↓" link. The facts
+      list is a full product's. Then the Releases section. There are no
+      media, highlights, install, README or Documentation sections.
+      `/tools/<key>.md` has the same content: the sentence, a list of the
+      links out, the facts and the latest release, and no Install section.
+    - **Releases**: Recent releases, `/releases`, `/releases.xml` and
+      `/tools/<key>/releases` treat it as any product with a release and a
+      changelog, so its releases reach RSS subscribers.
+    - **`/docs/`**: after the products with docs on wyrd.foo, "Docs on their
+      own sites" lists each external product with `docs`: its mark, name
+      and tagline, and its docs URL with ↗, linking out. It has no docs
+      pages, no docs header entry and no docs section in `/llms.txt`.
+    - **`/llms.txt`**: its Tools line ends with "Product site: <url>. Docs:
+      <url>."
+    - **Never featured**: it is not in the featured pool and has no featured
+      card.
+    - **Old docs URLs**: the build writes `/_redirects`, the Cloudflare Pages
+      redirect file. For each external product with `docs`, in key order:
+      each `external.redirects` slug, in code-unit order, as
+      `/docs/<key>/<slug>`, `/docs/<key>/<slug>/` and
+      `/docs/<key>/<slug>.md`, to its resolved target; then `/docs/<key>`,
+      `/docs/<key>/` and `/docs/<key>/*` to `docs`. Each is a 301, and the
+      first rule that matches wins. The file is not a page: it is not in the
+      sitemap or the search index. GitHub Pages does not read it.
   feature-entry-page: |
     A feature entry has an abbreviated page at `/tools/<key>`: the hero, the
     `devcontainer.json` snippet, the feature's `README.md` as it is, then the
@@ -359,8 +411,9 @@ proposed-design:
       product page; then the latest release and the product's full
       changelog, or "No releases yet."
   docs: |
-    `/docs/` lists every product that has docs. `/docs/<key>/` goes to the
-    product's first page in reading order.
+    `/docs/` lists every product that has docs, then the external products
+    whose docs are on their own sites (see `external-products`).
+    `/docs/<key>/` goes to the product's first page in reading order.
 
     - **Sticky header** in two rows: wordmark, product switcher (with each
       product's mark), search scoped to the product, a "Releases" link to
@@ -427,7 +480,8 @@ proposed-design:
       site's one-sentence description.
     - `## Tools`: one `- [<name>](/tools/<key>): <tagline>` line for every
       product, feature entries too, in catalog order. A feature entry's line
-      uses its description.
+      uses its description. An external product's line adds its product
+      site and docs URLs.
     - `## <name> docs`: one section for each product that has docs pages, in
       catalog order. Each line is `- [<page title>](/docs/<key>/<slug>.md)`,
       in the docs reading order, and links the page's Markdown endpoint.
