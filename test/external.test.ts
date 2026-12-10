@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { externalLinks, externalNote, externalRedirects, redirectsFile, shownUrl } from "../src/lib/external";
 import { productMarkdown } from "../src/lib/product-markdown";
+import { externalTargets } from "../scripts/check-external";
 import { catalogRows, featuredCandidates, featuredCards, recentReleases, type HomeEntry } from "../src/lib/home";
 import { llmsTxt } from "../src/lib/llms-txt";
 import { toolExternalSchema, toolFileSchema, type ToolExternal } from "../src/schema/index";
@@ -113,5 +114,20 @@ describe("redirects of an external product's old docs URLs", () => {
       "/docs/outpost",
       "/docs/outpost/*",
     ]);
+  });
+});
+
+describe("pnpm check:external", () => {
+  it("checks each URL an external product links or redirects to, once, naming what leads there", () => {
+    expect(externalTargets("test/fixtures/product-content")).toEqual([
+      { key: "outpost", url: "https://outpost.example/", from: ["Product site"] },
+      { key: "outpost", url: "https://outpost.example/docs/", from: ["Docs", "/docs/outpost", "/docs/outpost/", "/docs/outpost/*"] },
+      { key: "outpost", url: "https://outpost.example/docs/cli/overview/", from: ["/docs/outpost/overview", "/docs/outpost/overview/", "/docs/outpost/overview.md"] },
+      { key: "outpost", url: "https://outpost.example/docs/cli/usage/", from: ["/docs/outpost/usage", "/docs/outpost/usage/", "/docs/outpost/usage.md"] },
+    ]);
+  });
+
+  it("checks only the products named", () => {
+    expect(externalTargets("test/fixtures/product-content", ["widget"])).toEqual([]);
   });
 });

@@ -80,6 +80,9 @@ catalog row, its releases (in `/releases` and the RSS feed too) and links out
 that name where they go, and redirects its old `/docs/<key>/` URLs to its
 docs through the generated Cloudflare Pages `_redirects` file. See the
 publishing design, `external-products`. No page code changes are required.
+Before such a product's links and redirects go live,
+`pnpm check:external <key>` fetches every URL they lead to and fails unless
+each answers.
 The docs contract in `src/schema/` validates `tool.yaml` and page front matter,
 and the Astro content collections (`src/content.config.ts`) read the folders
 through it, so a product that breaks the contract fails the build.
@@ -151,6 +154,7 @@ src/
     ├── tools/[key]/releases.astro  # each product's full changelog
     └── docs/[key]/          # docs pages
 publisher/                   # the publisher core: publish, local and validate
+scripts/check-external.ts    # pnpm check:external: are external products' destinations live?
 templates/tool-docs/         # the Toha template that onboards a tool repo
 .github/actions/publish-docs # the publish-docs@v2 action
 .github/workflows/publish-docs.yml  # the reusable workflow tool repos call
