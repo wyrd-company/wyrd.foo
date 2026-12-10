@@ -288,7 +288,7 @@ Pages or `gh_pages` for GitHub Pages); leaving it unset skips deployment.
 
 ## Releases
 
-The repo is one [Intentional](https://wyrd.foo/docs/intentional/overview)
+The repo is one [Intentional](https://intentional.foo/docs/cli/overview/)
 release unit, `wyrd-foo`. Its version is the version of the `publish-docs`
 contract that tool repos call, and `CHANGELOG.md` records each release. A
 change that tool repos or site users see adds an intent with
