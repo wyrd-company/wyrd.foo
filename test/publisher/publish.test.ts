@@ -92,7 +92,9 @@ describe("publish mode", () => {
     const report = await publish(options(alpha()));
     assert.equal(report.outcome, "published", JSON.stringify(report.findings));
     assert.equal(report.attempts, 1);
-    assert.equal(site.rev(), report.commit);
+    const pushed = site.rev();
+    assert.equal(pushed, report.commit);
+    site.verifyObjects(pushed);
     assert.equal(site.rev("main~1"), seed);
     assert.deepEqual(report.products, ["alpha-app", "alpha-cli"]);
     const paths = site.paths();

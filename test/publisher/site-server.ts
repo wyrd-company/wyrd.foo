@@ -32,6 +32,8 @@ export interface SiteRepo {
   commit(files: Record<string, string>, message: string): string;
   /** `git rev-parse` in the bare repo. */
   rev(ref?: string): string;
+  /** Check the integrity of Git objects after a push. */
+  verifyObjects(ref: string): void;
   /** `git show <ref>:<path>`. */
   show(path: string, ref?: string): string;
   /** Every path in the tree of `ref`. */
@@ -70,6 +72,9 @@ export async function siteRepo(files: Record<string, string>): Promise<SiteRepo>
       return git(work, "rev-parse", "HEAD");
     },
     rev: (ref = "main") => git(bare, "rev-parse", ref),
+    verifyObjects(ref) {
+      git(bare, "fsck", "--strict", ref);
+    },
     show: (path, ref = "main") => git(bare, "show", `${ref}:${path}`),
     paths: (ref = "main") => git(bare, "ls-tree", "-r", "--name-only", ref).split("\n").filter(Boolean),
     log: (format) => git(bare, "log", `--format=${format}`, "main").split("\n"),
