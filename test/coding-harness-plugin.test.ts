@@ -5,12 +5,12 @@ import { primaryInstall } from "../src/lib/docs-pages";
 import { heroInstall, providesRows } from "../src/lib/install-blocks";
 import { indexedKinds } from "../src/lib/kinds";
 import { productMarkdown } from "../src/lib/product-markdown";
-import { toolFileSchema } from "../src/schema/index";
+import { toolFileSchema, toolProductSchema } from "../src/schema/index";
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 
 it("uses the chosen plugin instructions in the hero and catalog and exposes the kind filter", () => {
-  const data = toolFileSchema.parse(parse(readFileSync("test/fixtures/product-content/compass/tool.yaml", "utf8")));
+  const data = toolProductSchema.parse(parse(readFileSync("test/fixtures/product-content/compass/tool.yaml", "utf8")));
   const rows = catalogRows([{ key: "compass", data, hasDocs: true }]);
   expect(rows[0]).toMatchObject({
     primaryKind: "coding-harness-plugin",
@@ -41,7 +41,7 @@ it("uses the chosen plugin instructions in the hero and catalog and exposes the 
 });
 
 it("lists provides rows with the site's element names and All for omitted harnesses", () => {
-  const data = toolFileSchema.parse(parse(readFileSync("test/fixtures/product-content/compass/tool.yaml", "utf8")));
+  const data = toolProductSchema.parse(parse(readFileSync("test/fixtures/product-content/compass/tool.yaml", "utf8")));
   const block = data.kinds[0];
   if (block.kind !== "coding-harness-plugin") throw new Error("fixture");
   expect(providesRows(block)).toEqual([

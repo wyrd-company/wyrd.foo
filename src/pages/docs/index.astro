@@ -1,13 +1,19 @@
 ---
 /*
- * /docs/: every product that has docs, with its docs version.
+ * /docs/: every product that has docs, with its docs version; then every
+ * external product whose docs are on its own site, each a link out that
+ * names that site.
  */
+import { getCollection } from "astro:content";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import ProductMark from "../../components/ProductMark.astro";
 import { getDocsProducts } from "../../lib/docs";
 import { docsHome } from "../../lib/docs-pages";
+import { externalDocsProducts, externalLinkName } from "../../lib/external";
+import { productAssetUrl } from "../../lib/product-assets";
 
 const products = await getDocsProducts();
+const elsewhere = externalDocsProducts(await getCollection("products"), productAssetUrl);
 ---
 
 <SiteLayout title="Docs — Wyrd Tools" description="Documentation for every Wyrd tool." nav="docs">
@@ -15,9 +21,9 @@ const products = await getDocsProducts();
     <h1>Docs</h1>
     <p class="docs-index-deck">Guides and reference for each tool.</p>
     {
-      products.length === 0 ? (
+      products.length === 0 && elsewhere.length === 0 ? (
         <p class="docs-index-empty">No product publishes docs yet.</p>
-      ) : (
+      ) : products.length > 0 && (
         <ul>
           {products.map((p) => (
             <li>
@@ -32,6 +38,28 @@ const products = await getDocsProducts();
             </li>
           ))}
         </ul>
+      )
+    }
+    {
+      elsewhere.length > 0 && (
+        <>
+          <h2 id="elsewhere">Docs on their own sites</h2>
+          <p class="docs-index-deck">These products keep their docs on their own sites. Each link leaves wyrd.foo.</p>
+          <ul data-external-docs>
+            {elsewhere.map((p) => (
+              <li>
+                <a href={p.docs.href} rel="external" data-external="docs" aria-label={externalLinkName(p.name, p.docs)}>
+                  <ProductMark name={p.name} logo={p.logo} logoDark={p.logoDark} size="card" />
+                  <span class="docs-index-text">
+                    <span class="docs-index-name">{p.name}</span>
+                    <span class="docs-index-tagline">{p.tagline}</span>
+                  </span>
+                  <span class="docs-index-version">{p.docs.shown} <span aria-hidden="true">↗</span></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
       )
     }
   </section>
@@ -49,6 +77,11 @@ const products = await getDocsProducts();
   .docs-index-deck {
     margin: 8px 0 32px;
     color: var(--text-2);
+  }
+  h2 {
+    margin: 48px 0 0;
+    font-size: 24px;
+    letter-spacing: -0.02em;
   }
   ul {
     list-style: none;

@@ -38,6 +38,7 @@ describe("/llms.txt built from the product fixture content", () => {
     expect(section(llms(), "Tools")).toEqual([
       `- [widget](${SITE}/tools/widget): Turn sample inputs into sample outputs.`,
       `- [gizmo](${SITE}/tools/gizmo): A sample board that runs on your machine or in a dev container.`,
+      `- [outpost](${SITE}/tools/outpost): Ship sample releases from anywhere. Product site: https://outpost.example/. Docs: https://outpost.example/docs/.`,
       expect.stringMatching(new RegExp(`^- \\[Beacon\\]\\(${SITE}/tools/beacon\\): .+`)),
       `- [Compass](${SITE}/tools/compass): Sample instructions for an agent.`,
       `- [gadget](${SITE}/tools/gadget): A small sample console that you run.`,

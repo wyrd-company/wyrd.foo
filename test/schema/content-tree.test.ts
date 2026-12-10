@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { parse } from "yaml";
-import { DOCS_CHANGELOG, formatIssue, pageSchema, parseWith, toolFileSchema } from "../../src/schema/index.ts";
+import { DOCS_CHANGELOG, formatIssue, isExternalEntry, isFeatureEntry, pageSchema, parseWith, toolFileSchema } from "../../src/schema/index.ts";
 import { frontMatter } from "./load-tree.ts";
 
 // content/ is the site's content root: every product folder holds the
@@ -16,9 +16,7 @@ const keys = readdirSync(CONTENT, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-function isFeature(key: string): boolean {
-  return existsSync(join(CONTENT, key, "devcontainer-feature.json"));
-}
+const tool = (key: string) => toolFileSchema.parse(parse(readFileSync(join(CONTENT, key, "tool.yaml"), "utf8")));
 
 function pagesOf(key: string): string[] {
   const docs = join(CONTENT, key, "docs");
@@ -45,8 +43,11 @@ describe("content/", () => {
 
     it(`${key}: every page parses with the page schema and names its product`, () => {
       const pages = pagesOf(key);
-      // A dev container feature entry shows its README and has no docs pages.
-      if (!isFeature(key)) assert.ok(pages.length > 0, "at least one page");
+      const data = tool(key);
+      // A dev container feature entry shows its README and has no docs pages;
+      // an external product's docs live on its own site.
+      if (isExternalEntry(data)) assert.deepEqual(pages, [], "an external product has no pages here");
+      else if (!isFeatureEntry(data)) assert.ok(pages.length > 0, "at least one page");
       for (const page of pages) {
         const file = `${key}/docs/${page}`;
         const result = parseWith(pageSchema, frontMatter(readFileSync(join(CONTENT, file), "utf8")), file);

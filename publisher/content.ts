@@ -73,7 +73,7 @@ export function applyRepo(root: string, result: RepoResult): ApplyResult {
 
   const outputs = result.products.map((product) => {
     // A run's own `featured` (from a manual run's feature inputs) replaces the carried one.
-    const carry = !product.feature && product.tool.featured === undefined;
+    const carry = product.entry === "product" && product.tool.featured === undefined;
     const featured = carry ? existing.get(product.key)?.featured : undefined;
     if (featured === undefined) return product;
     const tool = { ...product.tool, featured };

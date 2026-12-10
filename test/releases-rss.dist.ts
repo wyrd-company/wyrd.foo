@@ -12,7 +12,9 @@ describe("built releases RSS", () => {
     const xml = readFileSync(`${dist}/releases.xml`, "utf8");
     const page = parse(readFileSync(`${dist}/releases/index.html`, "utf8"));
     const keys = page.querySelectorAll("[data-release-entry]").map((e) => e.getAttribute("data-release-entry"));
-    expect(keys).toEqual(["gadget", "lantern", "widget"]);
+    // outpost is an external product: its releases are in the feed like any product's.
+    expect(keys).toEqual(["gadget", "lantern", "widget", "outpost"]);
+    expect(xml).toContain("<title>outpost 2.1.0</title>");
     expect(xml.match(/<item>/g)).toHaveLength(keys.length);
     for (const key of keys) expect(xml).toContain(`<link>https://wyrd.foo/tools/${key}/releases</link>`);
     expect(xml).toContain("last-lantern-option");

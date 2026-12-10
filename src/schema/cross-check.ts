@@ -1,6 +1,6 @@
 import { manifestRefs } from "./container-manifests.ts";
 import { isMap, parseAllDocuments } from "yaml";
-import { isFeatureEntry, type DocsFile, type FeatureEntry, type ProductEntry } from "./docs-file.ts";
+import { isExternalEntry, isFeatureEntry, type DocsFile, type ExternalEntry, type FeatureEntry, type ProductEntry } from "./docs-file.ts";
 import { productDocsFolder } from "./docs-folder.ts";
 import { readImageHeader, type ImageType } from "./image-header.ts";
 import { fieldPath, type ContractIssue } from "./issues.ts";
@@ -28,7 +28,7 @@ export interface DocsTree {
   sources: ReadonlyMap<string, Uint8Array>;
 }
 
-type Entry = ProductEntry | FeatureEntry;
+type Entry = ProductEntry | FeatureEntry | ExternalEntry;
 
 interface AssetRef {
   field: (string | number)[];
@@ -78,6 +78,14 @@ function checkPages({ docs, pages }: DocsTree): ContractIssue[] {
       issues.push({ file: page.path, field: "product", message: `names feature entry ${key}; feature entries have no docs pages` });
       continue;
     }
+    if (isExternalEntry(entry)) {
+      issues.push({
+        file: page.path,
+        field: "product",
+        message: `names external product ${key}; its docs live at ${entry.external.docs ?? entry.external.site}, so it has no pages on wyrd.foo`,
+      });
+      continue;
+    }
     const slug = pageSlugOf(page.path);
     const reserved = reservedSlugPurpose(slug, key);
     if (reserved !== undefined) {
@@ -97,7 +105,7 @@ function checkPages({ docs, pages }: DocsTree): ContractIssue[] {
 function checkNav({ docsFile, docs, pages }: DocsTree): ContractIssue[] {
   const issues: ContractIssue[] = [];
   for (const [key, entry] of productMap(docs)) {
-    if (isFeatureEntry(entry) || entry.nav === undefined) continue;
+    if (isFeatureEntry(entry) || isExternalEntry(entry) || entry.nav === undefined) continue;
     const slugs = new Set(pages.filter((page) => page.data.product === key).map((page) => pageSlugOf(page.path)));
     entry.nav.forEach((section, s) =>
       section.groups.forEach((group, g) =>
@@ -190,7 +198,7 @@ function checkFeatureLogo(docsFile: string, key: string, entry: FeatureEntry, so
   return issues;
 }
 
-function assetRefs(key: string, entry: ProductEntry): AssetRef[] {
+function assetRefs(key: string, entry: ProductEntry | ExternalEntry): AssetRef[] {
   const at = (...field: (string | number)[]) => ["products", key, ...field];
   const refs: AssetRef[] = [];
   if (entry.logo !== undefined) refs.push({ field: at("logo"), path: entry.logo, types: ["svg"] });
@@ -199,6 +207,8 @@ function assetRefs(key: string, entry: ProductEntry): AssetRef[] {
   if (entry["social-image"] !== undefined) {
     refs.push({ field: at("social-image"), path: entry["social-image"], types: ["png", "jpeg"], size: SOCIAL_IMAGE_SIZE });
   }
+  // An external product names only its marks and images.
+  if (isExternalEntry(entry)) return refs;
   for (const ref of manifestRefs(entry.kinds))
     refs.push({ field: at("kinds", ...ref.field), path: ref.path });
   (entry.media ?? []).forEach((item, index) => refs.push({ field: at("media", index, "src"), path: item.src }));

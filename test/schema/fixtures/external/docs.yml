@@ -1,0 +1,29 @@
+# An external product: its marketing and docs are on its own site, so
+# wyrd.foo lists it, links out and publishes its releases. It has no pages.
+schemaVersion: 1
+assets:
+  - assets/logo.svg
+  - assets/favicon.png
+  - assets/social.png
+products:
+  outpost:
+    name: outpost
+    version: 2.1.0
+    tagline: Ship sample releases from anywhere.
+    status: stable
+    category: Release & Versioning
+    order: 3
+    kinds:
+      - kind: cli
+      - kind: app
+    external:
+      site: https://outpost.example/
+      docs: https://outpost.example/docs/
+      redirects:
+        overview: cli/overview/
+        install: cli/install/
+        changelog: https://outpost.example/changelog/
+    logo: assets/logo.svg
+    logo-dark: assets/logo.svg
+    favicon: assets/favicon.png
+    social-image: assets/social.png

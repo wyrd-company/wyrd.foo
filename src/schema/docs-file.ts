@@ -13,6 +13,7 @@ import {
 import {
   CATEGORIES,
   FEATURE_ENTRY_CATEGORY,
+  KINDS,
   INSTALL_METHODS,
   LABELLED_METHODS,
   MCP_INSTALL_METHODS,
@@ -299,9 +300,100 @@ export const featureEntry = z
   .strictObject(featureEntryShape)
   .describe("Short entry for a dev container feature with its own README.md and devcontainer-feature.json.");
 
+// --- external product -----------------------------------------------------
+
+/** An https URL. */
+const httpsUrl = z.url({ protocol: /^https$/, normalize: true }).regex(/^https:\/\/\S+$/, "must be an https URL with no spaces");
+
+/** An old wyrd.foo docs page slug: the file name of a page without `.md`. */
+const movedPageSlug = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "must be a page slug: letters, digits, dots, hyphens and underscores")
+  .regex(/^(?!.*\.[Mm][Dd]$)/, "is the slug, without .md");
+
+/**
+ * A redirect target: a path, or an https URL. The published JSON Schema
+ * carries this pattern; whether the target resolves to an https URL against
+ * docs is checked by the publisher (externalLinks).
+ */
+const PATH_OR_HTTPS = /^(?:https:\/\/|(?![A-Za-z][A-Za-z0-9+.-]*:))/;
+const redirectTarget = oneLine.regex(/^\S+$/, "must have no spaces").regex(PATH_OR_HTTPS, "must be a path, or an https URL");
+
+/** Where an external product's marketing and docs live, and where its old docs URLs go. */
+export const externalLinks = z
+  .strictObject({
+    site: httpsUrl.describe("The product's own site: its marketing pages."),
+    docs: httpsUrl.optional().describe("The product's documentation home. Every old /docs/<key>/ URL goes here."),
+    redirects: z
+      .record(movedPageSlug, redirectTarget)
+      .optional()
+      .describe("Old wyrd.foo docs page slugs, each to a URL reference resolved against docs as a folder, for example verify/."),
+  })
+  .superRefine((links, ctx) => {
+    if (links.redirects === undefined) return;
+    if (links.docs === undefined) {
+      ctx.addIssue({ code: "custom", path: ["redirects"], message: "needs docs: each target is resolved against it" });
+      return;
+    }
+    for (const [slug, target] of Object.entries(links.redirects)) {
+      if (!PATH_OR_HTTPS.test(target)) continue; // refused by redirectTarget
+      const url = resolveRedirect(links.docs, target);
+      if (url === undefined) {
+        ctx.addIssue({ code: "custom", path: ["redirects", slug], message: `${target} does not resolve to an https URL against ${links.docs}` });
+      }
+    }
+  })
+  // So the published JSON Schema refuses redirects without docs, as the check above does.
+  .meta({ dependentRequired: { redirects: ["docs"] } })
+  .describe("The product's own site and docs: wyrd.foo links to them and keeps only its releases.");
+
+/**
+ * A redirect target resolved against the docs URL as a folder, so `verify/`
+ * against `https://example.org/docs` is `https://example.org/docs/verify/`.
+ * Undefined unless the result is an https URL.
+ */
+export function resolveRedirect(docs: string, target: string): string | undefined {
+  try {
+    const base = new URL(docs);
+    if (!base.pathname.endsWith("/")) base.pathname += "/";
+    const url = new URL(target, base);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** An external product's kind block: the kind only, for its badge, catalog tab and search filter. */
+export const externalKind = z.strictObject({ kind: z.enum(KINDS) });
+
+/**
+ * The fields of an external product: one whose marketing and docs live on its
+ * own site. wyrd.foo lists it, links to that site and publishes its releases.
+ * The ingested tool.yaml extends them.
+ */
+export const externalEntryShape = {
+  name: oneLine,
+  version: semver.describe("The released version, from the code unit. Written by intentional."),
+  "release-unit": releaseUnitId.optional().describe("The code release unit. Default: the product key."),
+  tagline: oneLine,
+  status: z.enum(STATUSES),
+  category: z.enum(CATEGORIES),
+  order: z.number().int().optional().describe("Catalog position, lower first. Products without order sort after, by name."),
+  kinds: z.array(externalKind).min(1).superRefine(uniqueKinds).describe("Kinds, by name only. The first is the primary kind."),
+  external: externalLinks,
+  logo: assetPath.optional().describe("Square SVG mark, listed in assets."),
+  "logo-dark": assetPath.optional().describe("SVG mark for the dark theme, listed in assets."),
+  favicon: assetPath.optional().describe("SVG or PNG, listed in assets."),
+  "social-image": assetPath.optional().describe("PNG or JPEG, 1200x630, listed in assets."),
+};
+
+export const externalEntry = z
+  .strictObject(externalEntryShape)
+  .describe("Entry for a product whose marketing and docs live on its own site: wyrd.foo keeps its releases and links out.");
+
 // --- docs.yml -------------------------------------------------------------
 
-export const productOrFeatureEntry = z.union([featureEntry, productEntry]);
+export const productOrFeatureEntry = z.union([featureEntry, externalEntry, productEntry]);
 
 export const docsFileSchema = z
   .strictObject({
@@ -318,14 +410,20 @@ export const docsFileSchema = z
 export type DocsFile = z.output<typeof docsFileSchema>;
 export type ProductEntry = z.output<typeof productEntry>;
 export type FeatureEntry = z.output<typeof featureEntry>;
+export type ExternalEntry = z.output<typeof externalEntry>;
 export type KindBlock = z.output<typeof kindBlock>;
 
 /** True when the entry is a feature entry, the short entry for a dev container feature. */
-export function isFeatureEntry(entry: ProductEntry | FeatureEntry): entry is FeatureEntry {
+export function isFeatureEntry<E extends object>(entry: E): entry is Extract<E, { source: string }> {
   return Object.hasOwn(entry, "source");
 }
 
-/** The release unit of a product or feature entry: `release-unit`, or the key. */
-export function releaseUnitOf(key: string, entry: ProductEntry | FeatureEntry): string {
+/** True when the entry is an external product: its marketing and docs live on its own site. */
+export function isExternalEntry<E extends object>(entry: E): entry is Extract<E, { external: unknown }> {
+  return Object.hasOwn(entry, "external");
+}
+
+/** The release unit of a product, feature or external entry: `release-unit`, or the key. */
+export function releaseUnitOf(key: string, entry: ProductEntry | FeatureEntry | ExternalEntry): string {
   return entry["release-unit"] ?? key;
 }

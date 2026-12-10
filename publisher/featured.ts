@@ -25,7 +25,7 @@ export interface FeatureRequest {
 export function applyFeature(result: RepoResult, request: FeatureRequest, now: Date): RepoResult {
   if (result.failed) return result;
   const findings = new Findings(true);
-  const full = result.products.filter((product) => !product.feature);
+  const full = result.products.filter((product) => product.entry === "product");
   const key = request.product ?? (full.length === 1 ? full[0].key : undefined);
   const target = result.products.find((product) => product.key === key);
 
@@ -33,8 +33,10 @@ export function applyFeature(result: RepoResult, request: FeatureRequest, now: D
     findings.error({ message: `the repo has ${full.length} products that can be featured (${full.map((product) => product.key).join(", ") || "none"}); name one in feature-product` });
   } else if (target === undefined) {
     findings.error({ key, message: `feature-product ${key} is not a product of this repo` });
-  } else if (target.feature) {
+  } else if (target.entry === "feature") {
     findings.error({ key, message: `${key} is a feature entry; a feature entry is never featured` });
+  } else if (target.entry === "external") {
+    findings.error({ key, message: `${key} is an external product; an external product is never featured` });
   } else if (!Number.isInteger(request.days) || request.days < 1) {
     findings.error({ key, message: `feature-days must be a whole number of days, 1 or more; it is ${request.days}` });
   } else {

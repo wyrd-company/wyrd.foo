@@ -8,6 +8,7 @@ import { CONTENT_ROOT } from "../../lib/content-root";
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import { docsMap } from "../../lib/docs-map";
+import { isExternal } from "../../lib/external";
 import { productMarkdown } from "../../lib/product-markdown";
 
 export const getStaticPaths = (async () => {
@@ -18,7 +19,8 @@ export const getStaticPaths = (async () => {
     getCollection("latestReleaseEntries"),
   ]);
   return products.map(({ id: key, data: tool }) => {
-    const product = "source" in tool ? undefined : tool;
+    const feature = "source" in tool;
+    const product = feature || isExternal(tool) ? undefined : tool;
     const map = product
       ? docsMap(
           product.nav,
@@ -35,7 +37,7 @@ export const getStaticPaths = (async () => {
       key,
       tool,
       map,
-      product ? undefined : readmes.find((entry) => entry.id === key)?.body,
+      feature ? readmes.find((entry) => entry.id === key)?.body : undefined,
       latest ? { body: latest.body ?? "", version: latest.data.version } : undefined,
       (path) => readFileSync(join(CONTENT_ROOT, key, "docs", path), "utf8"),
     );

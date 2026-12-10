@@ -5,11 +5,14 @@
  *
  * Feature entries (the short docs.yml entry for one dev container feature)
  * are catalog rows like any product, but they are never featured and are not
- * listed in Recent releases.
+ * listed in Recent releases. External products (marketing and docs on their
+ * own site) are catalog rows that link out, are listed in Recent releases
+ * and are never featured.
  */
 import { isFeatureEntry } from "../schema/docs-file.ts";
-import type { ToolFeature, ToolFile, ToolProduct } from "../schema/tool-file.ts";
+import type { ToolExternal, ToolFeature, ToolFile, ToolProduct } from "../schema/tool-file.ts";
 import { KINDS, type Kind, type Status } from "../schema/vocabulary.ts";
+import { externalLinks, isExternal, type ExternalLink } from "./external.ts";
 import { copyText, heroInstall } from "./install-blocks.ts";
 import { inTab } from "./catalog-filter.ts";
 import type { FeaturedCandidate } from "./featured.ts";
@@ -66,6 +69,8 @@ export function markOf(entry: HomeEntry): { logo?: string; logoDark?: string } {
 
 type KindBlock = ToolProduct["kinds"][number] | ToolFeature["kinds"][number];
 
+export { isExternal };
+
 /**
  * The "get it" command of a kind block: the default install command (else the
  * first), or for dev container kinds the devcontainer.json line that adds it.
@@ -96,19 +101,22 @@ export interface CatalogRow {
   /** All kinds, primary first. */
   kinds: Kind[];
   primaryKind: Kind;
-  getIt: string;
+  /** The primary kind's "get it" command; an external product has none. */
+  getIt?: string;
   /** What the row's Copy takes: the get-it line, with the repository setup above it for apt and rpm. */
-  copyText: string;
+  copyText?: string;
   hasDocs: boolean;
   isFeature: boolean;
+  /** An external product's links out, in place of the get-it command and the Docs button. */
+  external?: { site: ExternalLink; docs?: ExternalLink };
   logo?: string;
   logoDark?: string;
 }
 
 /** Products with an `order` first, lower first; then the rest. Ties by name, then key. */
 function catalogOrder(a: HomeEntry, b: HomeEntry): number {
-  const oa = isFeature(a.data) ? undefined : a.data.order;
-  const ob = isFeature(b.data) ? undefined : b.data.order;
+  const oa = orderOf(a.data);
+  const ob = orderOf(b.data);
   if (oa !== ob) {
     if (oa === undefined) return 1;
     if (ob === undefined) return -1;
@@ -116,6 +124,8 @@ function catalogOrder(a: HomeEntry, b: HomeEntry): number {
   }
   return compareName(a.data.name, b.data.name) || compareText(a.key, b.key);
 }
+
+const orderOf = (data: ToolFile) => (isFeature(data) ? undefined : data.order);
 
 /** Names ignore case: "beacon" before "Feature one". */
 function compareName(a: string, b: string): number {
@@ -130,6 +140,7 @@ function compareText(a: string, b: string): number {
 export function catalogRows(entries: readonly HomeEntry[]): CatalogRow[] {
   return [...entries].sort(catalogOrder).map((entry) => {
     const { key, data, hasDocs } = entry;
+    if (isExternal(data)) return externalRow(entry, data);
     const feature = isFeature(data);
     const primary = data.kinds[0];
     const getIt = getItCommand(primary);
@@ -149,6 +160,22 @@ export function catalogRows(entries: readonly HomeEntry[]): CatalogRow[] {
       ...markOf(entry),
     };
   });
+}
+
+function externalRow(entry: HomeEntry, data: ToolExternal): CatalogRow {
+  return {
+    key: entry.key,
+    name: data.name,
+    tagline: data.tagline,
+    category: data.category,
+    status: data.status,
+    kinds: data.kinds.map((block) => block.kind),
+    primaryKind: data.kinds[0].kind,
+    hasDocs: false,
+    isFeature: false,
+    external: externalLinks(data),
+    ...markOf(entry),
+  };
 }
 
 export interface KindTab {
@@ -221,10 +248,10 @@ export function formatDate(date: Date): string {
 
 // --- featured -----------------------------------------------------------
 
-/** The featured candidates: every product that is not a feature entry. */
+/** The featured candidates: every full product (not a feature entry or an external product). */
 export function featuredCandidates(entries: readonly HomeEntry[]): FeaturedCandidate[] {
   return entries.flatMap(({ key, data }) => {
-    if (isFeature(data)) return [];
+    if (isFeature(data) || isExternal(data)) return [];
     return [
       {
         key,
@@ -257,7 +284,7 @@ export function featuredCards(entries: readonly HomeEntry[]): Map<string, Featur
   const cards = new Map<string, FeaturedCard>();
   for (const entry of entries) {
     const { key, data, hasDocs } = entry;
-    if (isFeature(data)) continue;
+    if (isFeature(data) || isExternal(data)) continue;
     const media = data.media?.[0];
     cards.set(key, {
       key,

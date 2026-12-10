@@ -7,16 +7,19 @@ import {
   DOCS_CHANGELOG,
   docsPathOf,
   formatIssue,
+  isExternalEntry,
   isFeatureEntry,
   isPageFile,
   pageSchema,
   parseWith,
   productDocsFolder,
   releaseUnitOf,
+  toolExternalSchema,
   toolFeatureSchema,
   toolProductSchema,
   type ContractIssue,
   type DocsFile,
+  type ExternalEntry,
   type FeatureEntry,
   type PageFrontMatter,
   type ProductEntry,
@@ -69,9 +72,12 @@ export interface RepoInput {
   strict: boolean;
 }
 
+/** The kind of docs.yml entry: a full product, a feature entry or an external product. */
+export type EntryType = "product" | "feature" | "external";
+
 export interface ProductOutput {
   key: string;
-  feature: boolean;
+  entry: EntryType;
   /** The content of `content/<key>/tool.yaml`, validated with the site's tool.yaml schema. */
   tool: Record<string, unknown>;
   /** Every other file of `content/<key>/`, by path relative to it. */
@@ -94,7 +100,7 @@ interface Context extends RepoInput {
   licence?: string;
 }
 
-type Entry = ProductEntry | FeatureEntry;
+type Entry = ProductEntry | FeatureEntry | ExternalEntry;
 
 /** Compute every product of the repo. Throws only on I/O failures of `files` or `tags`. */
 export async function computeRepo(input: RepoInput): Promise<RepoResult> {
@@ -115,7 +121,11 @@ export async function computeRepo(input: RepoInput): Promise<RepoResult> {
 
   const products: ProductOutput[] = [];
   for (const [key, entry] of Object.entries(tree.docs.products) as [string, Entry][]) {
-    const output = isFeatureEntry(entry) ? await featureOutput(ctx, tree, key, entry) : await productOutput(ctx, tree, key, entry);
+    const output = isFeatureEntry(entry)
+      ? await featureOutput(ctx, tree, key, entry)
+      : isExternalEntry(entry)
+        ? await externalOutput(ctx, tree, key, entry)
+        : await productOutput(ctx, tree, key, entry);
     if (output !== undefined) products.push(output);
   }
   return result(findings.failed ? [] : products);
@@ -270,7 +280,37 @@ async function productOutput(ctx: Context, tree: Tree, key: string, entry: Produ
     "docs-path": docsPathOf(folder),
     ...(release === undefined ? {} : { release: releaseYaml(release) }),
   };
-  return validated(ctx, key, tool, files, false);
+  return validated(ctx, key, tool, files, "product");
+}
+
+/**
+ * An external product: its marketing and docs live on its own site. Its
+ * folder holds tool.yaml, the code unit changelog and the assets its fields
+ * name. It has no docs unit and no pages; the cross-check rejects a page that
+ * names it.
+ */
+async function externalOutput(ctx: Context, tree: Tree, key: string, entry: ExternalEntry): Promise<ProductOutput | undefined> {
+  const files = new Map<string, Uint8Array>();
+  const unitId = releaseUnitOf(key, entry);
+  const unit = codeUnit(ctx, key, unitId);
+  const changelog = unit === undefined ? undefined : await codeChangelog(ctx, key, unit);
+  if (changelog !== undefined) files.set(CODE_CHANGELOG, changelog);
+  const release = unit === undefined ? undefined : await productRelease(ctx, key, unit, entry.version, changelog);
+
+  const folder = productDocsFolder(key, tree.files.keys());
+  const named = new Set([entry.logo, entry["logo-dark"], entry.favicon, entry["social-image"]].flatMap((path) => (path === undefined ? [] : [folder + path])));
+  for (const path of tree.docs.assets) {
+    if (named.has(path) && tree.files.has(path)) files.set(`docs/${path.slice(folder.length)}`, tree.files.get(path)!);
+  }
+
+  const tool = {
+    ...entry,
+    "release-unit": unitId,
+    owner: ctx.ownerRepo,
+    ...(ctx.licence === undefined ? {} : { licence: ctx.licence }),
+    ...(release === undefined ? {} : { release: releaseYaml(release) }),
+  };
+  return validated(ctx, key, tool, files, "external");
 }
 
 /**
@@ -420,7 +460,7 @@ async function featureOutput(ctx: Context, tree: Tree, key: string, entry: Featu
     description: feature.description,
     version: feature.version,
   };
-  return validated(ctx, key, tool, files, true);
+  return validated(ctx, key, tool, files, "feature");
 }
 
 function parseFeatureJson(ctx: Context, key: string, path: string, bytes: Uint8Array): FeatureJson | undefined {
@@ -498,13 +538,15 @@ function releaseYaml(release: ReleaseData): Record<string, unknown> {
 
 // --- helpers ----------------------------------------------------------------
 
-function validated(ctx: Context, key: string, tool: Record<string, unknown>, files: Map<string, Uint8Array>, feature: boolean): ProductOutput | undefined {
-  const result = parseWith(feature ? toolFeatureSchema : toolProductSchema, tool, `content/${key}/tool.yaml`);
+const TOOL_SCHEMAS = { product: toolProductSchema, feature: toolFeatureSchema, external: toolExternalSchema } as const;
+
+function validated(ctx: Context, key: string, tool: Record<string, unknown>, files: Map<string, Uint8Array>, entry: EntryType): ProductOutput | undefined {
+  const result = parseWith(TOOL_SCHEMAS[entry], tool, `content/${key}/tool.yaml`);
   if (!result.ok) {
     reportIssues(ctx.findings, result.issues, key);
     return undefined;
   }
-  return { key, feature, tool, files };
+  return { key, entry, tool, files };
 }
 
 function reportIssues(findings: Findings, issues: ContractIssue[], key?: string) {

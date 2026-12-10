@@ -1,7 +1,8 @@
 /*
  * The built site in dist/ has a product page for every product folder in
  * content/, and a docs entry for every product with docs pages (a dev
- * container feature entry shows its README instead). Run after `pnpm build`
+ * container feature entry shows its README instead; an external product has
+ * its docs on its own site). Run after `pnpm build`
  * (`pnpm check`).
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -37,6 +38,13 @@ describe("built site from content/", () => {
           .map((entry) => entry.name.replace(/\.md$/, ""))
       : [];
     if (existsSync(join("content", key, "devcontainer-feature.json")) && pages.length === 0) continue;
+    if (/^external:$/m.test(readFileSync(join("content", key, "tool.yaml"), "utf8"))) {
+      it(`${key}: an external product has no docs pages here`, () => {
+        expect(pages).toEqual([]);
+        expect(existsSync(join(DIST, "docs", key))).toBe(false);
+      });
+      continue;
+    }
 
     it(`${key}: has a docs entry`, () => {
       expect(title(`docs/${key}/index.html`)).toBe(`${name} docs — Wyrd Tools`);
