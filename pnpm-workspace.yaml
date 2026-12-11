@@ -4,6 +4,11 @@ overrides:
   "@astrojs/check>typescript@*": "-"
 
 packageExtensions:
+  # astro2tsx pins @emnapi/core 1.11.3. Give its WASM loader the matching
+  # runtime so pnpm does not supply the Astro compiler's 2.x beta as a peer.
+  "@astrojs/astro2tsx@0.1.3":
+    dependencies:
+      "@emnapi/runtime": "1.11.3"
   "@astrojs/check":
     dependencies:
       typescript: npm:typescript@^6.0.0
