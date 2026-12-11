@@ -1,7 +1,5 @@
 name: intentional
-version: 0.6.1
-release-unit: intentional
-owner: wyrd-company/intentional-cli
+version: 0.6.3
 tagline: Intent-driven polyglot releases.
 status: stable
 category: Release & Versioning
@@ -23,15 +21,15 @@ external:
 logo: assets/logo.svg
 logo-dark: assets/logo-dark.svg
 favicon: assets/favicon.svg
+release-unit: intentional
+owner: wyrd-company/intentional-cli
 licence: Apache-2.0
 release:
-  version: 0.6.1
-  date: 2026-12-06T22:51:57.000Z
-  url: https://github.com/wyrd-company/intentional/releases/tag/0.6.1
+  version: 0.6.3
+  date: 2026-12-11T05:00:00.000Z
+  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.3
   notes: |+
     ### Fixes
 
-    - Breaking, carried forward from 0.6.0, which was never published: The GitHub Action now defaults to the Intentional version recorded in its own commit. A matching `intentional` on `PATH` can satisfy the default or a version pin without a download. Set `intentional-version: latest` to keep downloading the latest GitHub Release.
-    - Carried forward from 0.6.0, which was never published: The npm installer can read a release archive and SHA256SUMS from the directory set in `INTENTIONAL_RELEASE_FILES`. Relative paths are resolved from the directory where the installer was invoked. It verifies and extracts the staged archive through the same path as a GitHub Release download.
-    - The release smoke test now fetches full Git history before running the tagged GitHub Action, so `intentional check` can read the release commit's first parent.
+    - Carries forward 0.6.2, which was never published: the release smoke test now extracts the Windows archive with Windows' own `tar`, because the Windows runner has no `unzip`. The `intentional` binary is unchanged.
 
