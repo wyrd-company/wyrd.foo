@@ -491,8 +491,15 @@ proposed-design:
     - The redirects are permanent, so the destinations must be live before
       they reach production. `pnpm check:external <key>` fetches the site,
       the docs home and every redirect target, and fails unless each
-      answers 2xx after redirects; run it before merging the content change
-      that makes a product external.
+      answers 2xx after redirects. It also fetches a made-up path under the
+      site and under the docs (a fresh random segment, drawn again if the
+      path would be a configured page), and fails unless each answers 404
+      or 410: a
+      host that serves one page for every path, such as Cloudflare Pages
+      with no `404.html`, answers 2xx for every target whatever it holds.
+      A pass shows each destination answers and its host tells a missing
+      page apart; it does not read what the pages say. Run it before
+      merging the content change that makes a product external.
     - The published JSON Schema (`/schemas/docs/v1.json`) refuses what the
       fields above refuse, among them `redirects` without `docs`, a slug
       ending in `.md` and a target with a scheme other than `https`. Only

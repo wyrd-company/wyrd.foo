@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { externalLinks, externalNote, externalRedirects, redirectsFile, shownUrl } from "../src/lib/external";
 import { productMarkdown } from "../src/lib/product-markdown";
-import { externalTargets } from "../scripts/check-external";
+import { checkTargets, externalTargets, madeUpSegment, type Answer } from "../scripts/check-external";
 import { catalogRows, featuredCandidates, featuredCards, recentReleases, type HomeEntry } from "../src/lib/home";
 import { llmsTxt } from "../src/lib/llms-txt";
 import { toolExternalSchema, toolFileSchema, type ToolExternal } from "../src/schema/index";
@@ -118,16 +118,62 @@ describe("redirects of an external product's old docs URLs", () => {
 });
 
 describe("pnpm check:external", () => {
-  it("checks each URL an external product links or redirects to, once, naming what leads there", () => {
-    expect(externalTargets("test/fixtures/product-content")).toEqual([
-      { key: "outpost", url: "https://outpost.example/", from: ["Product site"] },
-      { key: "outpost", url: "https://outpost.example/docs/", from: ["Docs", "/docs/outpost", "/docs/outpost/", "/docs/outpost/*"] },
-      { key: "outpost", url: "https://outpost.example/docs/cli/overview/", from: ["/docs/outpost/overview", "/docs/outpost/overview/", "/docs/outpost/overview.md"] },
-      { key: "outpost", url: "https://outpost.example/docs/cli/usage/", from: ["/docs/outpost/usage", "/docs/outpost/usage/", "/docs/outpost/usage.md"] },
+  const FIXTURE = "test/fixtures/product-content";
+  const targets = () => externalTargets(FIXTURE, [], () => "made-up");
+
+  it("checks each URL an external product links or redirects to, once, naming what leads there, then a made-up path under its site and docs", () => {
+    expect(targets()).toEqual([
+      { key: "outpost", url: "https://outpost.example/", from: ["Product site"], expect: "page" },
+      { key: "outpost", url: "https://outpost.example/docs/", from: ["Docs", "/docs/outpost", "/docs/outpost/", "/docs/outpost/*"], expect: "page" },
+      { key: "outpost", url: "https://outpost.example/docs/cli/overview/", from: ["/docs/outpost/overview", "/docs/outpost/overview/", "/docs/outpost/overview.md"], expect: "page" },
+      { key: "outpost", url: "https://outpost.example/docs/cli/usage/", from: ["/docs/outpost/usage", "/docs/outpost/usage/", "/docs/outpost/usage.md"], expect: "page" },
+      { key: "outpost", url: "https://outpost.example/made-up/", from: ["a made-up path under Product site"], expect: "missing" },
+      { key: "outpost", url: "https://outpost.example/docs/made-up/", from: ["a made-up path under Docs"], expect: "missing" },
     ]);
   });
 
+  it("makes up a fresh path on each run", () => {
+    expect(madeUpSegment()).toMatch(/^wyrd-check-external-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(madeUpSegment()).not.toBe(madeUpSegment());
+  });
+
+  it("draws another segment when a made-up path would be a configured page, so the probe is never merged into that page's check", () => {
+    // outpost's docs are https://outpost.example/docs/, so the segment "docs" makes the site probe the docs page.
+    const segments = ["docs", "made-up"];
+    const drawn = externalTargets(FIXTURE, [], () => segments.shift()!);
+    expect(segments).toEqual([]);
+    expect(drawn.filter((target) => target.expect === "missing").map((target) => target.url)).toEqual(["https://outpost.example/made-up/", "https://outpost.example/docs/made-up/"]);
+    expect(drawn.find((target) => target.url === "https://outpost.example/docs/")).toMatchObject({ expect: "page", from: ["Docs", "/docs/outpost", "/docs/outpost/", "/docs/outpost/*"] });
+  });
+
+  it("fails loudly when every segment drawn names a configured page", () => {
+    expect(() => externalTargets(FIXTURE, [], () => "docs")).toThrow(/no made-up path segment in 5 tries names no configured page/);
+  });
+
   it("checks only the products named", () => {
-    expect(externalTargets("test/fixtures/product-content", ["widget"])).toEqual([]);
+    expect(externalTargets(FIXTURE, ["widget"])).toEqual([]);
+  });
+
+  const failures = async (answer: (url: string) => Answer) =>
+    (await checkTargets(targets(), async (url) => answer(url))).filter((result) => result.problem).map((result) => [result.target.url, result.problem]);
+
+  it("passes a live site: every page answers 200 and a made-up path 404", async () => {
+    expect(await failures((url) => ({ status: url.includes("made-up") ? 404 : 200 }))).toEqual([]);
+  });
+
+  it("fails a host that serves one page for every path, though every page answers 200", async () => {
+    expect(await failures(() => ({ status: 200 }))).toEqual([
+      ["https://outpost.example/made-up/", expect.stringContaining("serves one page for every path")],
+      ["https://outpost.example/docs/made-up/", expect.stringContaining("serves one page for every path")],
+    ]);
+  });
+
+  it("fails a page that is missing, a made-up path that does not answer 404, and a host that cannot be reached", async () => {
+    expect(await failures((url) => (url.endsWith("/usage/") ? { status: 404 } : url.includes("made-up") ? { status: 500 } : { status: 200 }))).toEqual([
+      ["https://outpost.example/docs/cli/usage/", "HTTP 404"],
+      ["https://outpost.example/made-up/", "HTTP 500 for a page that does not exist; expected 404 or 410"],
+      ["https://outpost.example/docs/made-up/", "HTTP 500 for a page that does not exist; expected 404 or 410"],
+    ]);
+    expect(await failures(() => ({ error: "ENOTFOUND" }))).toHaveLength(6);
   });
 });
