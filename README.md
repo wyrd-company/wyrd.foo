@@ -82,7 +82,8 @@ docs through the generated Cloudflare Pages `_redirects` file. See the
 publishing design, `external-products`. No page code changes are required.
 Before such a product's links and redirects go live,
 `pnpm check:external <key>` fetches every URL they lead to and fails unless
-each answers, and unless a made-up path on the same hosts answers 404.
+each answers 2xx after redirects, and unless a made-up path under the site
+and under the docs answers 404 or 410.
 The docs contract in `src/schema/` validates `tool.yaml` and page front matter,
 and the Astro content collections (`src/content.config.ts`) read the folders
 through it, so a product that breaks the contract fails the build.

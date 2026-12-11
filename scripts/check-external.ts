@@ -33,16 +33,20 @@ export interface ExternalTarget {
 
 /** A path segment no real page has, fresh on each run. */
 export function madeUpSegment(): string {
-  return `wyrd-check-external-${randomUUID().slice(0, 8)}`;
+  return `wyrd-check-external-${randomUUID()}`;
 }
+
+/** How many segments to try before giving up on one that names no configured page. */
+const SEGMENT_TRIES = 5;
 
 /**
  * The URLs each external product in `contentDir` links or redirects to, once
  * each, in content order, then a made-up path under its site and under its
- * docs.
+ * docs. The made-up segment is drawn again when a made-up path would be one
+ * of the configured pages, so a probe is never merged into a page's check.
  */
-export function externalTargets(contentDir: string, keys: readonly string[] = [], segment: string = madeUpSegment()): ExternalTarget[] {
-  const targets: ExternalTarget[] = [];
+export function externalTargets(contentDir: string, keys: readonly string[] = [], makeSegment: () => string = madeUpSegment): ExternalTarget[] {
+  const products: { key: string; pages: ExternalTarget[]; folders: { label: string; url: URL }[] }[] = [];
   const folders = readdirSync(contentDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(contentDir, entry.name, "tool.yaml")))
     .map((entry) => entry.name)
@@ -51,20 +55,42 @@ export function externalTargets(contentDir: string, keys: readonly string[] = []
     if (keys.length > 0 && !keys.includes(key)) continue;
     const data = toolFileSchema.parse(parse(readFileSync(join(contentDir, key, "tool.yaml"), "utf8")));
     if (!isExternal(data)) continue;
-    const add = (url: string, from: string, expect: ExternalTarget["expect"] = "page") => {
-      const known = targets.find((target) => target.key === key && target.url === url);
+    const pages: ExternalTarget[] = [];
+    const add = (url: string, from: string) => {
+      const known = pages.find((target) => target.url === url);
       if (known) known.from.push(from);
-      else targets.push({ key, from: [from], url, expect });
+      else pages.push({ key, from: [from], url, expect: "page" });
     };
     const links = externalLinks(data);
     add(links.site.href, links.site.label);
     if (links.docs) add(links.docs.href, links.docs.label);
     for (const rule of externalRedirects(key, data)) add(rule.to, rule.from);
-    for (const link of [links.site, links.docs]) {
-      if (!link) continue;
-      const folder = new URL(link.href);
-      if (!folder.pathname.endsWith("/")) folder.pathname += "/";
-      add(new URL(`${segment}/`, folder).href, `a made-up path under ${link.label}`, "missing");
+    const bases = [links.site, links.docs].flatMap((link) => {
+      if (!link) return [];
+      const url = new URL(link.href);
+      if (!url.pathname.endsWith("/")) url.pathname += "/";
+      return [{ label: link.label, url }];
+    });
+    products.push({ key, pages, folders: bases });
+  }
+
+  const configured = new Set(products.flatMap((product) => product.pages.map((page) => page.url)));
+  const probe = (base: URL, segment: string) => new URL(`${segment}/`, base).href;
+  let segment: string | undefined;
+  for (let tries = 0; tries < SEGMENT_TRIES && segment === undefined; tries++) {
+    const candidate = makeSegment();
+    if (products.every((product) => product.folders.every((folder) => !configured.has(probe(folder.url, candidate))))) segment = candidate;
+  }
+  if (segment === undefined) throw new Error(`no made-up path segment in ${SEGMENT_TRIES} tries names no configured page`);
+
+  const targets: ExternalTarget[] = [];
+  for (const { key, pages, folders: bases } of products) {
+    targets.push(...pages);
+    for (const { label, url } of bases) {
+      const href = probe(url, segment);
+      const known = targets.find((target) => target.key === key && target.url === href);
+      if (known) known.from.push(`a made-up path under ${label}`);
+      else targets.push({ key, from: [`a made-up path under ${label}`], url: href, expect: "missing" });
     }
   }
   return targets;
@@ -91,7 +117,7 @@ export function problemWith(target: ExternalTarget, answer: Answer): string | un
   if (target.expect === "page") return ok ? undefined : `HTTP ${answer.status}`;
   if (answer.status === 404 || answer.status === 410) return undefined;
   if (ok) return `HTTP ${answer.status} for a page that does not exist: the host serves one page for every path, so the other answers prove nothing`;
-  return `HTTP ${answer.status} for a page that does not exist; expected 404`;
+  return `HTTP ${answer.status} for a page that does not exist; expected 404 or 410`;
 }
 
 /** Each target with the problem its check found, if any. */

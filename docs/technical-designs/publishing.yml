@@ -492,7 +492,9 @@ proposed-design:
       they reach production. `pnpm check:external <key>` fetches the site,
       the docs home and every redirect target, and fails unless each
       answers 2xx after redirects. It also fetches a made-up path under the
-      site and under the docs, and fails unless each answers 404 or 410: a
+      site and under the docs (a fresh random segment, drawn again if the
+      path would be a configured page), and fails unless each answers 404
+      or 410: a
       host that serves one page for every path, such as Cloudflare Pages
       with no `404.html`, answers 2xx for every target whatever it holds.
       A pass shows each destination answers and its host tells a missing
