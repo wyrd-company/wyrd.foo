@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.0
+
+### Features
+
+- Add external products: a docs.yml entry with `external` (site, docs, redirects) for a product whose marketing and docs live on its own site. wyrd.foo lists it in the catalog with links out that name where they go, publishes its releases to /releases and the RSS feed, lists its docs on /docs/, and redirects its old /docs/<key>/ URLs through a generated Cloudflare Pages `_redirects` file. It needs no docs unit and has no pages. Additive within schemaVersion 1 and publish-docs v2.
+
+### Fixes
+
+- Fix an extra dollar sign before an opening brace in plain-text documentation headings in the table of contents.
+- Fix missing return links when a footnote is referenced from a later footnote.
+
 ## 2.5.0
 
 ### Features
