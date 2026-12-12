@@ -1,6 +1,6 @@
 name: t3mcp
-version: 0.2.1
-docs-version: 0.1.10
+version: 0.3.0
+docs-version: 0.1.11
 release-unit: t3code-mcp
 tagline: Inspect and control T3 Code through complementary MCP tools.
 blurb: A stdio MCP server for direct webhook addresses, delivery diagnostics, thread inspection, queue recovery, provider status and historical usage. Connect through the same saved profiles as t3c, beside the built-in T3 Code MCP server.
@@ -202,11 +202,8 @@ kinds:
       - name: stop_local_server
         description: Stop a local server that a thread's agent started.
         effect: Writes
-      - name: thread_stop
-        description: Stop thread work and hold queued messages.
-        effect: Writes
       - name: thread_force_stop
-        description: Force stop an agent that ignored Stop.
+        description: Force stop an agent that ignored native T3 Code Stop.
         effect: Writes
       - name: thread_tag
         description: Add or remove one tag on a thread.
@@ -249,17 +246,17 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3mcp
 release:
-  version: 0.2.1
-  date: 2026-12-08T11:40:22.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.2.1
+  version: 0.3.0
+  date: 2026-12-12T18:50:18.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.3.0
   notes: |+
-    ## 0.2.1
+    ## 0.3.0
+
+    ### Breaking
+
+    - Remove the companion `thread_stop` tool. Give callers access to native T3 Code MCP and use its `t3_thread_interrupt` with the same `threadId` and `stop: true`. Then call companion `thread_status` on the same environment to inspect the later run, queue and background-work state. Stock caller limits apply. Companion `thread_force_stop` remains available when an agent ignores native Stop.
 
     ### Features
 
-    - Pass a prior bucket revision to `usage_summary`, request fresh limits for a selected instance in `provider_status`, or resume `server_resource_history` from the latest bucket timestamp. The host-resource tool describes optional mounted disks, byte counts and the T3 storage marker.
-
-    ### Fixes
-
-    - Target stock T3 Code 0.1.15 with orchestration protocol 2 in the companion MCP server and its setup and tool guides.
+    - scheduled_task_configuration returns the timed gate when configured; thread_status reports background tasks needing user action. worktree_threads now finds active and archived owners at or under a path, including resolvable local aliases.
 
