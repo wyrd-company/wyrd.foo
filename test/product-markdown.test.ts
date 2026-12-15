@@ -305,11 +305,21 @@ First[^first] and second[^second].
     expect(code).toContain(`<foreignObject><style>${css}</style></foreignObject>`);
   });
 
-  it.each(["<!-->", "<!--->"])("preserves HTML abrupt-comment semantics for %s", async (fragment) => {
+  it.each([
+    ["<!-->", "<!---->"],
+    ["<!--->", "<!---->"],
+    ["<!-- <aside>Hidden</aside>", "<!-- <aside>Hidden</aside>\n-->"],
+  ])("keeps the heading after a fragment ending in %s visible", async (source, comment) => {
     const processor = await createMarkdownProcessor();
-    const standalone = parseHtml((await processor.render(fragment)).code);
-    const composed = parseHtml((await processor.render(markdownFragment(fragment, "readme"))).code);
-    expect(composed.text).toBe(standalone.text);
+    const fragment = markdownFragment(source, "readme");
+    const { code } = await processor.render(`${fragment}\n\n## Next section\n`);
+    expect(code).toContain(comment);
+
+    const output = parseHtml(code);
+    expect(output.querySelector("aside")).toBeNull();
+    const heading = output.querySelector("h2#next-section");
+    expect(heading?.text).toBe("Next section");
+    expect(output.childNodes).toContain(heading);
   });
 
   it.each([
