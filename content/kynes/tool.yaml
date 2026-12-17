@@ -1,0 +1,76 @@
+name: kynes
+version: 0.1.2
+docs-version: 0.1.1
+tagline: Signed authority that operators grant to agents, and agents verify and delegate.
+blurb: An operator signs a token that states what one agent thread or workflow may do on their behalf. Any agent verifies it with the operator's public key, reads who granted what to whom, and passes a narrower copy to the agents it delegates to.
+status: preview
+category: Agent Tooling
+kinds:
+  - kind: cli
+    install:
+      - os:
+          - macos
+          - linux
+        command: brew install wyrd-company/tools/kynes
+        method: homebrew
+  - kind: app
+    install:
+      - command: docker pull ghcr.io/wyrd-company/kynes
+        method: docker
+highlights:
+  - Sign a token for one T3 Code thread, Dagu workflow or run, with grants, directives and a time to live.
+  - Verify a token with the operator's public key alone, and read who granted what to whom in plain sentences.
+  - Delegate by keeping a subset of the grants you may pass on; a delegation never adds to what it received.
+  - See your live tokens and revoke one together with every token delegated from it.
+  - Ship a skill in the binary that tells an agent what a valid token means.
+media:
+  - src: assets/demo.gif
+    caption: A thread verifies its token, delegates the merge grant to a second thread, and the second thread finds it holds no release grant.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - verify-a-token
+          - delegate-a-token
+          - create-a-token
+      - group: Explanation
+        pages:
+          - overview
+  - section: Administration
+    groups:
+      - group: How-to guides
+        pages:
+          - run-the-service
+          - keep-keys-in-openbao
+          - sign-in-with-pocket-id
+  - section: References
+    groups:
+      - group: References
+        pages:
+          - command-line
+          - configuration
+          - verification-result
+          - http-api
+logo: assets/logo.svg
+logo-dark: assets/logo-dark.svg
+favicon: assets/favicon.svg
+social-image: assets/social-image.png
+release-unit: kynes
+owner: wyrd-company/kynes
+licence: Apache-2.0
+docs-path: docs/user
+release:
+  version: 0.1.2
+  date: 2026-12-17T03:57:15.000Z
+  url: https://github.com/wyrd-company/kynes/releases/tag/0.1.2
+  notes: |+
+    
+    ### Fixes
+
+    - The web interface shows the Kynes mark as its browser tab icon.
+
