@@ -1,5 +1,5 @@
 name: intentional
-version: 0.6.3
+version: 0.6.4
 tagline: Intent-driven polyglot releases.
 status: stable
 category: Release & Versioning
@@ -25,11 +25,11 @@ release-unit: intentional
 owner: wyrd-company/intentional-cli
 licence: Apache-2.0
 release:
-  version: 0.6.3
-  date: 2026-12-11T05:00:00.000Z
-  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.3
+  version: 0.6.4
+  date: 2026-12-18T11:55:56.000Z
+  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.4
   notes: |+
     ### Fixes
 
-    - Carries forward 0.6.2, which was never published: the release smoke test now extracts the Windows archive with Windows' own `tar`, because the Windows runner has no `unzip`. The `intentional` binary is unchanged.
+    - The Homebrew formula no longer repeats the version that Homebrew reads from the release URL, so it passes the tap's `brew audit`. The `intentional` binary is unchanged.
 
