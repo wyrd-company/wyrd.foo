@@ -11,6 +11,11 @@
         "@fontsource-variable/geist-mono"
       ],
       "allowedVersions": "5.3.0"
+    },
+    {
+      "description": "Hold minimatch at 11.0.17 until the 11.0.18 release changes are documented",
+      "matchPackageNames": ["minimatch"],
+      "allowedVersions": "11.0.17"
     }
   ]
 }

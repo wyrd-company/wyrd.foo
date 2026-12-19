@@ -273,8 +273,8 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       minimatch:
-        specifier: ^11.0.3
-        version: 11.0.18
+        specifier: 11.0.17
+        version: 11.0.17
       node-html-parser:
         specifier: ^9.0.5
         version: 9.0.22
@@ -2188,8 +2188,8 @@ packages:
     resolution: {integrity: sha512-z0yWI+4FDrrweS8Zmt4Ej5HdJmky15+L2e6Wgn3+iK5fWzb6T3fhNFq2+MeTRb064c6Wr4N/wv0DzQTjNzHNGQ==}
     engines: {node: '>=10'}
 
-  minimatch@11.0.18:
-    resolution: {integrity: sha512-sL8R+gWZvASkF/qbV/71se5RXpyx5SkNvOZbJUVQX5fHHVnuMKJ5nm3l+pAyr+nlaYuKdRJLikWQDD4w324DvA==}
+  minimatch@11.0.17:
+    resolution: {integrity: sha512-SdnhZOAOPrdJXUaAO1pFPHYX7qNmY7hqNPyPvIog8rB9hf4C0cHb0LIM6mAOK1dxZ/A+B3L4NrlfbXoZHkco1Q==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -5107,7 +5107,7 @@ snapshots:
 
   mimic-response@3.1.0: {}
 
-  minimatch@11.0.18:
+  minimatch@11.0.17:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.8
       brace-expansion: 5.0.12

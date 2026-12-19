@@ -59,7 +59,7 @@
     "@types/semver": "^7.8.0",
     "@types/spdx-expression-parse": "^4.0.0",
     "ajv": "^8.20.0",
-    "minimatch": "^11.0.3",
+    "minimatch": "11.0.17",
     "node-html-parser": "^9.0.5",
     "pagefind": "^1.5.2",
     "semver": "^7.8.5",
