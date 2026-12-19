@@ -57,6 +57,8 @@ archived threads. `client.threads.detail(threadId)` reads a thread's full
 projection over HTTP and `client.threads.projection(threadId)` a bounded one
 over RPC.
 
+A shell row can set `latestRunQuiet` when a scheduled run completes without a reply. A provider-native child with `status: "idle"` and `parked: true` is still waiting to be woken. File-change items can report `operation` and command items can report `description`. For old file-change data, the inline diff and count fields are still readable when present. An assistant message can report image dimensions in `mediaSizes`, keyed by the normalized Markdown destination.
+
 Thread and shell watches wait through transient connection failures, including
 an unavailable server at startup and repeated empty subscriptions. They resume
 from the last cursor and filter replay overlap. Credential rejection ends the
@@ -112,6 +114,21 @@ latest run is a different one.
 
 For a compact thread stream, the typed `orchestration.subscribeThread` accepts `acceptDeferredWork`, `acceptDeferredTurns`, `acceptTextDeltas`, `acceptCompactItemBodies` and `acceptPrunedOffWindowMessages`. When a row carries `deferredWork`, expand it with `orchestration.threadHistoryPage` using its cursor and `view: "work"`. A deferred-turn page may supply `deferredTurn: true` and its own `messages`. Apply a `text-delta` at its UTF-16 offset to the indicated message, turn item or proposed plan. Use `orchestration.getTurnItem` to fetch full preview-only bodies marked with `textOmitted`, `filesOmitted`, `promptOmitted` or `resultOmitted`. The library resolves compact ID tables before returning records. Use `boundedSnapshotProjection` to restore local visible turn items when the snapshot says `turnItemsOmitLocalVisible`.
 
+On stock 0.1.17, a bounded snapshot can keep the newest turn's prompt and latest rows while leaving a gap between them. Opt in with `acceptBoundedSnapshot: true` and `acceptHistoryGap: true` on `orchestration.subscribeThread`, or `historyGap: "1"` on either bounded HTTP read. Page the gap with `historyGapCursor` and the rows before the prompt with `historyCursor`. Both reads and subscriptions require `orchestration:read`.
+
+```ts
+const snapshot = await client.routes.call("orchestration.threadBoundedSnapshot", {
+  params: { threadId },
+  query: { historyGap: "1" },
+});
+if (snapshot.historyGapCursor !== undefined) {
+  const page = await client.threads.historyPage(threadId, snapshot.historyGapCursor);
+  console.log(page.items);
+}
+```
+
+Pass `throughStart: "1"` on `threads.historyPage` or the typed history route to target the first entry in the selected view. The HTTP route also takes `detach: "1"` to get the page around a distant target, marked `detached`. In `view: "work"` the server ignores `throughStart`. Omit these options for ordinary pagination.
+
 ## Move a thread's workspace
 
 Use `threads.moveWorkspace` on an idle thread to change its project or working directory on the same server. The server detaches the old provider session and moves the thread's scheduled tasks to the destination project. The call requires `orchestration:operate`. Check `environment.capabilities.threadWorkspaceMoves` before offering the action.
@@ -130,19 +147,31 @@ A pending background task with `needsUserAction: true` is waiting for someone to
 
 To continue on a linked server, use [thread handoff](guide-remote-access.md#move-a-thread-to-a-linked-environment).
 
+## Launch a worktree
+
+`threads.launch` requires `orchestration:operate`. A worktree launch can create branches and checkouts and run the project's approved setup. An initial message also starts agent work. With `worktreeLaunchWithoutBaseRef` on stock 0.1.17, you can omit `baseRef` when launching from a plain project folder. It opens the project folder when there are no repositories to prepare. For selected nested repositories, `plainProjectBaseRef` supplies the starting ref and defaults to `HEAD`. A project rooted in Git requires a base ref for a new launch. Set `discoveredOptional: true` to treat selected discovered repositories as optional during preparation.
+
+Subscribe with `client.rpc.stream("subscribeWorktreeSetup", { threadId, includeProjectCheck: true })` and `orchestration:read` to include the `check-project` stage when the server resolves a worktree base. The schedule and deferred-message workspace inputs still require `baseRef` for new worktrees.
+
+For a workspace change through `threads.update`, pass `continuation: { messageId, resumeRunId }` to let stock interrupt and resume the named active run. It refuses the workspace change if another run has taken over. The existing `{ messageId, text }` queues a new message. The update requires `orchestration:operate`.
+
 ## Group threads
 
 Check `environment.capabilities.threadGroups` before offering thread groups. Enable `threadGroupsEnabled` in Settings → Labs or through `server.updateSettings` with `settings:write`. With groups enabled, pass `group: { id, name }` on `threads.create` or `threads.launch` to group a new thread. With groups off, create and launch ignore `group`. A launch that reuses an existing thread keeps its current group. All three thread writes require `orchestration:operate`.
 
-Use `threads.setGroup` to join or leave a group. Specify `expectedGroup` to reject the edit if membership has changed, or use `null` to require that the thread have no group. The server refuses the edit with groups off. Joining an asleep group can snooze an eligible thread until its latest member wakes.
+Use `threads.setGroup` to join or leave a group. Specify `expectedGroup` to reject the edit if membership has changed, or use `null` to require that the thread have no group. The server refuses the edit with groups off. Joining an asleep group can snooze an eligible thread until its latest member wakes. Stock 0.1.17 represents an open-ended snooze as `snoozedUntil: "9999-12-31T23:59:59.000Z"` on thread reads. Show it as snoozed until manually woken.
 
 ```ts
-const group = { id: "sample-team", name: "Sample team" };
+const group = {
+  id: "sample-team",
+  name: "Sample team",
+  icon: { kind: "monogram", text: "S", color: "blue" },
+} as const;
 await client.threads.setGroup(threadId, group, { expectedGroup: null });
 console.log((await client.threads.projection(threadId)).thread.group);
 ```
 
-Thread reads and shell rows carry the group ID and name. Group changes emit `thread.tags-updated`. A shell patch with `group: null` clears the group.
+Group writes accept an optional emoji, Lucide icon or monogram in `icon`. Thread reads and shell rows decode an unrecognized icon as `null`. The create, launch and set-group methods omit that value on the wire, including in `expectedGroup`. When dispatching directly, omit a null icon yourself. Stock checks the expected group's ID and name. Group changes emit `thread.tags-updated`. A shell patch with `group: null` clears the group.
 
 ## Stop and queue controls
 
@@ -162,6 +191,8 @@ resolves on command acknowledgement, forwards cancellation and propagates
 server dispatch errors. No capability or version gate or fallback is applied.
 The legacy `stop(threadId, signal?)` keeps its active-run interruption with
 `holdQueue`, including a no-op when idle.
+
+Stock 0.1.17 accepts `unattended: true` on `queued-message.promote-to-steer` through `threads.dispatch` with `orchestration:operate`. It promotes a queued message only when the current turn can take it as a steer. For a message-mode question, `threads.respondToUserInput` uses an optional `modelSelection` if the answer starts a run on an idle thread. Answering requires `orchestration:operate`.
 
 ## Rewind to a checkpoint
 
@@ -203,6 +234,10 @@ An omitted or null `threadId` alone can preserve the thread bound by a first
 run when the task retains a one-thread mode.
 
 Check `environment.capabilities.scheduledTaskGateScripts` before relying on a gate. Older servers ignore `gateScript` and omit it from the returned task. Timed runs on those servers proceed without the gate.
+
+When reading a scheduled task, use `sendMode ?? "queue"` for the stored mode, including on older servers. Stock 0.1.17 uses that mode only when continuing a thread. New-thread and fresh-session runs queue. If `lastRunStatus` is `succeeded`, also check `lastRunQueued` and `lastRunInProgress` before showing the turn as complete.
+
+When the server advertises `scheduledTaskSendMode`, set `sendMode: "auto"` in an upsert or update to let future deliveries steer an eligible active run in the continuing thread. Set `"queue"` to queue instead, or omit the field to keep the stored mode. This requires `orchestration:operate` and the update method also reads the task with `orchestration:read`.
 
 Use `gateScript` with `client.scheduledTasks.upsert` or `update` to run a shell command on the server in the target thread's working directory or the task's project context before a timed run. The server uses `/bin/sh -c` or Windows `cmd.exe /d /s /c` and gives the command 60 seconds. Exit zero lets the timed run proceed. A nonzero exit skips the occurrence. If the command cannot start or times out, the server skips the occurrence and records the cause in `lastRunError`. Run Now and webhook deliveries bypass the timed gate.
 

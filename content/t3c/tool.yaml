@@ -1,6 +1,6 @@
 name: t3c
-version: 0.3.2
-docs-version: 0.4.13
+version: 0.3.3
+docs-version: 0.4.14
 release-unit: t3code-cli
 tagline: Run T3 Code conversations from your terminal and automation.
 blurb: A Node command-line client and TypeScript library for stock T3 Code. Pair named servers, run or continue conversations, inspect threads, and preserve clear output and exit codes in automation.
@@ -101,13 +101,17 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3c
 release:
-  version: 0.3.2
-  date: 2026-12-12T18:51:14.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.2
+  version: 0.3.3
+  date: 2026-12-19T09:55:46.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.3
   notes: |+
-    ## 0.3.2
+    ## 0.3.3
 
     ### Features
 
-    - In schedule create and schedule update, set or clear gateScript through JSON input on servers advertising scheduledTaskGateScripts; schedule show displays it. A gate runs only before timed occurrences, not manual or webhook runs. Thread status reports background tasks waiting for user action.
+    - Set scheduled send mode with --send-mode on create or update and inspect it with schedule show. Schedule show and run display queued and in-progress delivery, with the original status and flags retained in JSON. Thread status JSON retains the run ID that started background work.
+
+    ### Fixes
+
+    - Target stock T3 Code 0.1.17 with orchestration protocol 2 and refresh the companion tool compatibility inventory and guides.
 

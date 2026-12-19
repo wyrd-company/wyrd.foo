@@ -71,6 +71,8 @@ need `filesystem:read`.
 
 On 0.1.14, `workspace.listFolders` can report `hasCommits: false` for a Git folder with no commit to base a worktree on. Paths returned by filesystem browsing and project file listings can have leading or trailing spaces. Use the paths as returned. Project file reads and writes and filesystem metadata accept paths up to 4,096 characters. When `projects.readFile` returns `readOnly: true`, a symlink crosses the workspace boundary and the server refuses a write through it.
 
+On stock 0.1.17, `projects.searchEntries` can match path globs such as `src/*.ts` in its existing `query` field. The call requires `filesystem:read`. Keep a selected entry by its returned path if it is still present after the search refreshes, since the server can return a different ordering.
+
 Use `trackedFolders` on project creation or to replace the entire list of added
 folders. Use `trackFolders` and `untrackFolders` to edit the server's current list
 without replacing other entries. Folder paths are absolute on the server, and
@@ -97,6 +99,10 @@ and their approval state. With `terminal:operate`, pass
 approval names the `kind` (`create` or `remove`) and the exact `command`
 text the user approved. Set `command` to `null` to withdraw approval.
 
+### Remove a project and its threads
+
+`projects.delete` with `force: true` deletes the project's threads. It requires `orchestration:operate`. On stock 0.1.17, pass both `expectedThreadIds` from the confirmed list and that shell read's `snapshotSequence` to make the server refuse when an unconfirmed thread has changed since the read. Upon refusal, refresh the list and confirm it again before deleting. Older stock servers ignore these fields.
+
 ## Voice
 
 The `voice.*` routes transcribe on the server machine with a local speech model,
@@ -111,6 +117,8 @@ Call `await client.routes.call("voice.unloadModel")` with `settings:write` to re
 
 On 0.1.14, `modelLoadState` can report `unloaded`, `loaded` or `busy`. The HTTP options JSON and the WebSocket start frame each have a 300,000-byte UTF-8 limit. A 0.1.13 server still applies its 128,000-byte limit.
 Stock 0.1.15 also accepts `elevenlabs` on `voice.setCloudKey` and `voice.transcribeCloud`. `voice.cloudKeys` reports whether that provider has a key when the server supports it.
+
+On stock 0.1.17, call `voice.cloudKeys` with `orchestration:operate` and `{ query: { warm: "openrouter" } }` to start loading the public transcription model catalog in the background when an OpenRouter key is configured. The response still reports key presence. Omit `warm` for a key check alone.
 
 A transcription body carries 16 kHz mono little-endian PCM framed with its recognition options. Local transcription on stock 0.1.16 accepts bodies up to 1 GiB. Both transcription routes require `orchestration:operate`. Float32 bytes remain the default. When the environment descriptor advertises `voicePcm16`, pass `{ s16le: samples }` with signed 16-bit sample bytes to `encodeSpeechPcmRequest`:
 
@@ -220,8 +228,10 @@ open streams. Both need `orchestration:read`.
 start one. `subscribeTerminalMetadata` lists every terminal and then follows them.
 `client.terminal.observe` and `client.terminal.watchMetadata` wrap these streams.
 `client.terminal.read` returns one terminal's snapshot with its retained history,
-and `client.terminal.list` returns every terminal; both close their stream after
+and `client.terminal.list` returns every terminal. Both close their stream after
 the first item.
+
+Pass terminal and worktree paths literally. Stock 0.1.17 preserves leading and trailing whitespace in nonblank paths on open, attach and reads. When the host cannot open File Explorer outside the Windows desktop session, it reports `ExternalLauncherNoDesktopSessionError` with the editor and target.
 
 For input tied to one terminal process, read its snapshot and send
 `expectedPid` when `supportsConditionalWrites` is true. Handle
@@ -245,9 +255,11 @@ sequence can set `supportsSnapshotSequenceState` when attaching or observing.
 The snapshot may then return `historySequenceState`. A `cleared` event can
 carry `pendingControlSequence` to carry over an incomplete sequence.
 
+Git local status can include `headSha`. A `phase_started` Git progress frame can include `createdBranch`. A failed push hook can return the `push_hook_failed` Git failure reason.
+
 For status invalidation, `vcs.refreshStatus` accepts `omitResult: true` and can return `{ omitted: true, refsDigest? }`. Read status changes through `subscribeVcsStatus`. Pass `omitWorkingTreeFiles: true` if you only need the file count and digest. When `filesOmitted` is true, the empty list represents an omission. Use `terminal.observe` or `terminal.attach` with the previous `sequence` as `afterSequence` and its `sessionGeneration` to resume output. Use `maxHistoryBytes` to cap the snapshot. Append history only when the returned snapshot says `incremental: true`. A generation mismatch returns a full snapshot.
 
-## Issue details
+## Issue details and summaries
 
 Call `issues.detail` with the same issue reference you use for other issue
 reads. Add `refresh: true` to read directly from the tracker.
@@ -264,12 +276,28 @@ const detail = await client.rpc.call("issues.detail", {
 });
 ```
 
+On stock 0.1.17, `issues.summaries` reads GitLab issues in batches and advertises support in `capabilities.gitLabIssueSummaries`. It takes `projectId`, `tracker`, `scope`, an optional `host`, and 1 to 64 nonempty `keys` from that tracker project. It requires `orchestration:read`. A configured tracker without batch support returns an `IssueOperationError`. Match results by issue key. Omitted keys stay unknown.
+
 Starting with T3 Code 0.1.13, tagged issue and pull request operation failures
 returned over HTTP use status 503. T3 Code 0.1.12 uses status 502 for those
 failures. Inspect the tag to distinguish the operation failure from server
 startup and other temporarily unavailable responses.
 
 On 0.1.14, if issue detail reports `commentAudiences: true`, `issues.comment` defaults to an internal note. Pass `audience: "public"` for a customer reply. When `commentsUnavailable` is true, the issue was read and the comments could not be loaded. If `issues.candidates` reports `assigneeSearch: true`, pass a name or email in `query` to look for people outside the initial list. Send the advertised `credential.fields` with the token when connecting a tracker that requires a site or an account email.
+
+## Home Screen widgets
+
+On stock 0.1.17, `homeWidgets.subscribe` sends the current phone Home Screen widget list and a fresh list after changes. It requires `orchestration:read`. Widgets carry their ID, title, elements, revision timestamps and, when known, the thread that last wrote them. The stock MCP tool `t3_widget_set` creates or replaces the widget content.
+
+```ts
+for await (const item of client.rpc.stream("homeWidgets.subscribe", {}, { signal })) {
+  if (item.kind === "item") {
+    for (const { id, title } of item.value.widgets) console.log(id, title);
+  }
+}
+```
+
+`homeWidgets.applyEdits` takes the widget `id` and two arrays, `items` and `counters`. An item names the zero-based `element` and `item` positions, the original `text`, and the new `done` value. A counter names its `element` position and original `label` with its new absolute `value`. Stock skips taps that no longer match. The reply reports `applied` and includes `updatedAt` when a tap was saved. `homeWidgets.delete` removes the widget by ID and returns that ID. Both calls require `orchestration:operate`.
 
 ## Provider runtime modes
 
@@ -320,6 +348,8 @@ const { keybindings, issues } = await client.rpc.call("server.upsertKeybinding",
 
 With `settings:write`, set `threadGroupsEnabled` for every client on the server, `backgroundCompactionEnabled` to let supported harnesses compact context in the background, `dismissedMcpSignIns` to suppress sign-in notices for those names in new threads, and `disabledAgentMcpServers` to skip those named servers from agent configurations. Each names list replaces the stored list.
 
+On 0.1.17, `autoUpdateProviders` enables automatic updates for eligible provider executables and requires `providers:manage`. Use `revokeCodexMcpToolApprovals` with `settings:write` to revoke selected remembered approvals by `projectId`, `instanceId`, `server` (`t3-code` or `t3-code-direct`), and `tool`. A user grants a new remembered approval through the originating request. The stock theme tooling validates and writes the default sidebar layout and its timestamp.
+
 Check `environment.capabilities.textGeneratorUpdates` before sending a guarded generator edit. Older servers reject the `{ update }` form. With `providers:manage`, write `textGenerators[id]: { update: config }` to replace a generator's configuration only while that ID exists. Use the plain config to create or replace an entry, or `null` to remove it. A secret reference keeps its existing scope checks.
 
 If the descriptor advertises `capabilities.environmentName`, patch `environmentName` with up to 64 characters to change the descriptor's label. Send an empty string to restore the machine name. The settings mutation returns the full redacted settings for this request.
@@ -334,6 +364,8 @@ To use `{ type: "reference", reference }`,
 the server must advertise `secretRequestReferences`. Starting with T3 Code 0.1.12,
 reference answers also need `providers:manage`. The server keeps the saved
 values, and the thread learns only the status.
+
+When `server.getConfig` reports `pastedSecretFiles`, `secrets.storePasted` takes `{ threadId, value }` and requires `orchestration:operate`. Each call writes a new owner-only file on the T3 Code host and returns its path as `file`. Stock removes files older than 24 hours during startup and hourly sweeps. Use the path for the current work and submit the value again for a later run. Keep the pasted value out of chat and logs.
 
 A credential setting, such as a usage limit source's `managementKey` or an EAS
 host's `accessToken`, takes either the literal or a secret provider reference
@@ -375,7 +407,9 @@ HTTP quota endpoint. Read `usageLimitSources` on the result of
 An HTTP source can report `quotaAccounts` with their usage windows, and entries
 in `accounts` can list the routed `models`.
 
-To cache sparse settings, pass `sparseSettings: true` and `settingsDefaultsDigest` to `subscribeServerConfig`. `schemas.server.SERVER_SETTINGS_DEFAULTS_DIGEST` names the compiled defaults of stock 0.1.16. A matching server sends `compactSnapshot.config.sparseSettings` and `settingsPatched` events. Delete each top-level key listed in `reset`, then replace each whole key in `set` in the cached sparse settings. `server.updateSettings` uses `sparseResult: true` with the same digest and returns a `SparseServerSettings` envelope when it matches. A digest mismatch yields a full settings reply. When the 0.1.16 digest matches, an omitted `promptSuggestionsEnabled` in sparse settings means true. In a full reply, omission indicates an older server. Use the exported `KEYBINDINGS_DEFAULTS_DIGEST` for 0.1.16 override-only keybinding reads and writes.
+To cache sparse settings, pass `sparseSettings: true` and `settingsDefaultsDigest` to `subscribeServerConfig`. `schemas.server.SERVER_SETTINGS_DEFAULTS_DIGEST` names the compiled defaults of stock 0.1.17. A matching server sends `compactSnapshot.config.sparseSettings` and `settingsPatched` events. Delete each top-level key listed in `reset`, then replace each whole key in `set` in the cached sparse settings. `server.updateSettings` uses `sparseResult: true` with the same digest and returns a `SparseServerSettings` envelope when it matches. A digest mismatch yields a full settings reply. When the digest matches, an omitted `promptSuggestionsEnabled` in sparse settings means true. In a full reply, omission indicates an older server. Use the exported `KEYBINDINGS_DEFAULTS_DIGEST` for override-only keybinding reads and writes against 0.1.17.
+
+Stock 0.1.17 full settings can include `autoUpdateProviders`, `defaultSidebarRowLayout`, its set timestamp and `codexMcpToolApprovals`. The server configuration also reports `homeDirectory` for links starting with `~/` and `pastedSecretFiles` when the server supports keeping pasted secrets out of chat. A provider can report `investigatesCheckout`, a catalog `fallbackCwd` and `mcpStartupFailures` with their originating project and sign-in context.
 
 For keybindings, send `keybindingsOverridesOnly: true` on the config stream and `overridesOnly: true` on upsert or remove, with `schemas.server.KEYBINDINGS_DEFAULTS_DIGEST` as `keybindingsDefaultsDigest`. When the result carries its overrides marker, reconcile the returned rules against the same compiled defaults. With `discoveryDeltas`, apply the supplied editor and endpoint fields in `discoveryUpdated`. With `checkStampDeltas`, apply `checkStampsUpdated` by provider instance and usage-limit source IDs. Account check stamps also identify their account index and ID.
 
@@ -403,6 +437,8 @@ An environment `mcpServers` patch requires `providers:manage`. It replaces each 
 
 Use `tools.agentMcpServers` with `providers:manage` to find MCP servers configured separately by installed agents. The result can expose local commands and private addresses. `valuesToEnter` lists values the user must supply again, and `unsupported: "sse"` identifies a legacy server transport the gateway cannot use.
 
+If `environment.capabilities.agentMcpServerUpdates` is true, use `setAgentMcpServerOff: { name, off }` with `settings:write` to change a single agent server's switch. Use `removeProjectMcpServer: { projectId, name }` with both `settings:write` and `providers:manage` to remove a project server override while preserving the rest of the project's settings.
+
 ### Managed policy
 
 An administrator can put a policy file on the server's machine. The server then sends
@@ -425,7 +461,7 @@ does not allow fails with `use-disallowed-provider`. A scheduled task that the p
 
 ## Watch host pressure and model options
 
-Use `client.server.watchConfig` with `orchestration:read`. When `environment.capabilities.hostPressure` is true, ask for `hostPressure` to receive `hostPressureUpdated` events and a snapshot measurement when available. The payload reports memory, CPU, disk and I/O levels, free disk space when measurable, the heaviest agents, and when severe episodes began.
+Use `client.server.watchConfig` with `orchestration:read`. When `environment.capabilities.hostPressure` is true, ask for `hostPressure` to receive `hostPressureUpdated` events and a snapshot measurement when available. The payload reports memory, CPU, disk and I/O levels, free disk space when measurable, the heaviest agents, and when severe episodes began. On macOS, `macOSMemory` can report when memory pressure began and the bytes attributable to agents. Null means the host could not provide a warning-level attribution.
 
 ```ts
 for await (const event of client.server.watchConfig({
@@ -496,7 +532,7 @@ if (own?.pid != null) await client.localServers.stop({ pid: own.pid, port: own.p
 `server.getProcessDiagnostics`, identified by its `pid` and `startTimeMs`. It needs
 `environment:maintain`. A refusal is a result: `signaled` is false and `message`
 says why. `server.runStorageCleanup` needs `settings:write` and removes what the
-`storageCleanup` settings allow on the server host. `server.checkOtlpEndpoint` also
+`storageCleanup` settings allow on the server host. Stock 0.1.17 counts reclaimed allocation in bytes when the filesystem reports blocks. A removed hard link with another link remaining frees zero bytes. `server.checkOtlpEndpoint` also
 needs `settings:write`: the server sends an empty export to the URL, and the answer
 is `Accepted`, `Rejected` or `Unreachable`. `server.retryResourceTelemetry` needs
 `diagnostics:read` and `environment:maintain`.

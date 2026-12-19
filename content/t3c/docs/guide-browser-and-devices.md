@@ -12,6 +12,15 @@ Open browser tabs, attach a viewer and control simulators and emulators.
 
 ## Browser tabs
 
+Stock 0.1.17 can open an HTTP(S) link using the host's browser preference. The HTTP route requires `preview:operate`. A result of `{ target: "app" }` means the server opened a tab in the thread. With `{ target: "system" }`, the caller can open the URL in its system browser. A server-side open can fail with a `T3HttpError` whose reason is `preview_open_failed`.
+
+```ts
+const { target } = await client.routes.call("preview.open", {
+  body: { threadId, url },
+});
+console.log(target);
+```
+
 `preview.*` keeps the browser tabs of a thread. A `desktop` tab is state that a desktop
 client reports. A `server` tab runs in the environment's headless browser, which the
 server installs on first use, and `T3Client.openPreviewViewer` attaches to it:
@@ -66,7 +75,11 @@ When the server advertises `htmlPreviewTheme`, keep a `subscribeHtmlPreviewTheme
 
 ```ts
 const theme = { appearance: "dark", colors: { "--sample-background": "#121212" } } as const;
-for await (const item of client.rpc.stream("subscribeHtmlPreviewTheme", { threadId, theme }, { signal })) {
+for await (const item of client.rpc.stream(
+  "subscribeHtmlPreviewTheme",
+  { threadId, theme },
+  { signal },
+)) {
   if (item.kind === "item") console.log("Viewer palette registered");
 }
 ```

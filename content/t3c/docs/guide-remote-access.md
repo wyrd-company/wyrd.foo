@@ -126,7 +126,13 @@ the one-time credential with its `expiresAt`. Use it with
 `peerLinks.link` on the environment making the link. An `unsupported` result
 gives the reason, such as `link_access` or `version`.
 
-Pass `acceptCompactTurnItems` or `acceptDedupedBodies` on `peerLinks.subscribeThread` to opt into smaller linked-thread snapshots. For direct owner-side reads, the `peerLinks.threadStream` HTTP route takes `compactTurnItems`, `dedupeBodies` and `compactIds` with the value `"1"`. The `peerLinks.threadHistory` route takes `compactIds`. Use the owner's link bearer and omit the browser Origin header. Guests can send the same flags on `guest.stream` and `compactIds` on `guest.history`, using their share cookie. The library expands the ID tables. When bodies are deduplicated, inspect omission markers and recover the matching record or read the full item.
+Pass `acceptCompactTurnItems` or `acceptDedupedBodies` on `peerLinks.subscribeThread` to opt into smaller linked-thread snapshots. On stock 0.1.17, `acceptTextDeltas: true` requests incremental text frames and `acceptCompactItemBodies: true` requests preview-only bodies for settled reasoning, subagent and checkpoint items. Inspect omission markers and use `peerLinks.threadItem` to fetch full bodies.
+
+To reuse a snapshot on reconnect, first set `ifSnapshotMatches: null` on `peerLinks.subscribeThread` and retain the snapshot and its `snapshotHash`. Reconnect with that hash and the same thread and encoding options. A first frame of `synchronized` means you can keep the snapshot and apply the following events. A new snapshot replaces the one you kept. Omit the option for ordinary snapshot delivery.
+
+For direct owner-side reads, use the owner's link bearer and omit the browser `Origin` header. `peerLinks.threadStream` accepts `compactTurnItems`, `dedupeBodies`, `compactIds`, `textDeltas` and `compactItemBodies` as `"1"`. It also accepts a retained `ifSnapshotMatches` hash for the same wire encoding. `peerLinks.threadHistory` takes `compactIds`. The library expands compact ID tables.
+
+Using their share cookie, guests can opt into the same encoding flags on `guest.stream` plus `pruneOffWindowMessages: "1"` to omit completed assistant messages outside the window of a running turn. `guest.history` accepts `compactIds: "1"` and `compactItemBodies: "1"`. Use `guest.item` for the full item body.
 
 ## Move a thread to a linked environment
 
@@ -146,6 +152,8 @@ if (destination?.projectId) {
 ```
 
 `threadHandoff.start` transfers the conversation and Git work to the destination. For stock 0.1.15, prepare a source Git checkout with a commit and select a destination Git project. The source rejects a plain folder and refuses a move that would leave uncommitted changes in a separate tracked repository. With a `handoff_request` turn item's ID as `turnItemId`, the call can accept a request while the agent finishes its turn. Read `thread.handoff` on the source to follow `pending`, `departing`, `departed` or `failed`. After departure, the source remains readable and the `departed.threadId` names the thread on the destination. Stock 0.1.16 reports a destination refusal in `threadHandoff.options` before a move from a folder without a Git commit. During a move, `sentBundle` can identify the Git work being confirmed. A failed move can attach `failure` to the accepted request card.
+
+Stock 0.1.17 shell rows can set `handoffBlocked: true` while any run blocks a user-started move, including a held queued run. Check the environment's `threadHandoffBlocked` capability before treating an absent row field as clear. The options result can report `scratch`, and a departing row can report `sentScratch`.
 
 Call `threadHandoff.cancel` with `turnItemId` to decline an agent request. Omit `turnItemId` to cancel a pending move or dismiss a failed one. For either move action, pass `handoffId` from the source thread’s `handoff` record so a stale request cannot clear a newer move. A thread imported over a limited link retains the link's restrictions until a user on the destination calls `threadHandoff.adopt` with the imported thread ID. The destination thread then reports `linkOrigin.adopted: true`. Start, cancel and adopt each require `orchestration:operate`. The server reports refusals as `ThreadHandoffError`.
 
@@ -172,7 +180,7 @@ const { location } = await client.routes.call("mcpOAuth.authorize", { query: aut
 ```
 
 `mcpOAuth.authorize` does not follow its redirect. `location` is a relative address of the
-server's approval page, or the client's `redirect_uri` with an `error`. A browser's `fetch` hides
+server's approval page, the hosted approval page for an eligible Connect environment, or the client's `redirect_uri` with an `error`. A browser's `fetch` hides
 a redirect, so there the route raises `T3PreconditionError`: send the browser to the URL instead.
 A client or a redirect that the server does not know is a `T3HttpError` whose `body` is an HTML page.
 

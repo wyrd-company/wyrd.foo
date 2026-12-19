@@ -35,7 +35,7 @@ flow and `provider.auth.logout` signs the instance out and stops its sessions.
 incomplete ChatGPT connection. Only a method whose `canRemove` is true can go; the
 server refuses others with `ProviderSetupError`.
 
-On stock 0.1.15, existing Codex setups can also sign in through the Codex CLI. The state reports `credentialOwner: "provider"` for that setup. Use the returned interaction to distinguish a device code, a browser URL and a credentials prompt. Send a browser callback to `provider.auth.complete` only if the browser interaction advertises `acceptsCallback`.
+On stock 0.1.15, existing Codex setups can also sign in through the Codex CLI. The state reports `credentialOwner: "provider"` for that setup. Use the returned interaction to distinguish a device code, a browser URL and a credentials prompt. Send a browser callback to `provider.auth.complete` only if the browser interaction advertises `acceptsCallback`. With `callbackKind: "code"`, pass the one-time code where the call expects `callbackUrl`. When the kind is omitted or `url`, pass the final browser address.
 
 `provider.chatgpt.handoff.subscribe` runs a sign-in for another environment. The
 `profile` of its `finished` item holds live tokens, so handle it as a credential and
@@ -74,6 +74,8 @@ console.log(signedInAt);
 ```
 
 Start contacts the MCP server and its OAuth provider and returns the page where the user approves. Completion exchanges the browser callback for a credential held by the environment and reconnects eligible active agent sessions. Keep the one-use callback URL private. Call `mcpGateway.signOut` with the same `server` to clear the gateway credential and end active gateway connections to that server. All three calls require `providers:manage`. For a sign-in requested by one agent through its own session, use the [thread sign-in flow](#mcp-server-sign-in-from-a-thread).
+
+With stock 0.1.17, pass `projectId` to list that project's own servers and to target one of them when starting or completing sign-in or signing out. Check the echoed `projectId` before displaying project results or offering a project sign-in action. Older servers can ignore the project selector. When removing a configuration on 0.1.17, call `mcpGateway.signOut` before removing the entry and pass `removingFrom: projectId` or `removingFrom: null` for an environment entry. The server keeps the grant if another configuration still shares it.
 
 ## Provider install and the ACP registry
 

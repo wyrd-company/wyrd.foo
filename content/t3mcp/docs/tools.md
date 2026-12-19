@@ -67,7 +67,7 @@ With `stop: true`, stock T3 Code requests the same Stop as its Stop button, even
 
 Queue Resume and selected Start return dispatch acknowledgements. Get `runId` from `thread_status`'s `queuedRuns` or the stock queue tools. Resume and selected Start release holds on all queued runs, so other messages can follow the selected one. Invalid selections preserve the server dispatch error.
 
-`thread_status` reports a wait that needs a person in `backgroundWork` with `needsUserAction: true` and `needsUserActionAt` when the server provides them. A null `backgroundWork` means the shell snapshot does not list the thread.
+`thread_status` returns `backgroundWork[].runId` when the server identifies the run that started a background task. That run may be earlier than the latest run. A wait that needs a person can include `needsUserAction: true` and `needsUserActionAt`. A null `backgroundWork` means the shell snapshot does not list the thread.
 
 `queuedRuns[].explicitQueue: true` means the caller explicitly queued that run. Later automatic input can steer the active run while the explicitly queued run stays queued.
 
@@ -147,6 +147,8 @@ with that pid and port that any thread or terminal owns.
 ## Configuration and permissions
 
 `scheduled_task_configuration` returns the stored `gateScript` when a timed gate is configured and omits the field after an operator clears it. Timed occurrences use the gate. Manual runs and webhook deliveries bypass it.
+
+When `lastRunStatus` is `succeeded`, check `lastRunQueued` to see whether the accepted send is waiting and `lastRunInProgress` to see whether its outcome is still pending. Both can be true while it waits. The tool returns the stored status and the flags as separate fields. Use native `schedule_task` to set `sendMode` for a continuing thread.
 
 `configure_scheduled_task` accepts execution fields only. Trigger configuration
 and ordinary schedule CRUD/run-now remain in stock tools. Omitted update values
