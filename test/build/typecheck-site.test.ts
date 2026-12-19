@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
@@ -12,6 +13,16 @@ import { COLOUR, plainText } from "./colour.ts";
 
 const REPO = new URL("../../", import.meta.url).pathname;
 const RESULT = "Result (130 files): \n- 0 errors\n- 0 warnings\n- 2 hints\n";
+
+it("resolves TypeScript 6 for Astro's checker and language server while the project uses TypeScript 7", () => {
+  const project = createRequire(import.meta.url);
+  const checker = createRequire(import.meta.resolve("@astrojs/check"));
+  const languageServer = createRequire(checker.resolve("@astrojs/language-server"));
+
+  assert.match(project("typescript/package.json").version, /^7\./, "project TypeScript");
+  assert.match(checker("typescript/package.json").version, /^6\./, "checker TypeScript");
+  assert.match(languageServer("typescript/package.json").version, /^6\./, "language server TypeScript");
+});
 
 describe("checkFailure", () => {
   it("passes a run that exits 0 and checked files", () => {
