@@ -154,6 +154,8 @@ describe("validate workflow_run names", () => {
     ["Release [AB]", "Release C", false],
     ["Release [0-9]", "Release 3", true],
     ["Release [0-9]", "Release x", false],
+    [String.raw`Release [\^A]`, "Release ^", true],
+    [String.raw`Release [\^A]`, "Release x", false],
     [String.raw`Build C\+\+`, "Build C++", true],
     [String.raw`Build C\+\+`, "Build C", false],
     [String.raw`Release\*`, "Release*", true],
