@@ -1,5 +1,5 @@
 name: intentional
-version: 0.6.4
+version: 0.6.5
 tagline: Intent-driven polyglot releases.
 status: stable
 category: Release & Versioning
@@ -25,11 +25,11 @@ release-unit: intentional
 owner: wyrd-company/intentional-cli
 licence: Apache-2.0
 release:
-  version: 0.6.4
-  date: 2026-12-18T11:55:56.000Z
-  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.4
+  version: 0.6.5
+  date: 2026-12-20T12:24:31.000Z
+  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.5
   notes: |+
     ### Fixes
 
-    - The Homebrew formula no longer repeats the version that Homebrew reads from the release URL, so it passes the tap's `brew audit`. The `intentional` binary is unchanged.
+    - Update the shipped Rust dependencies: jsonschema to 0.66.1, serde to 1.0.230, toml_edit to 0.25.22, walkdir to 3.1.1, and rand to 0.10.5.
 
