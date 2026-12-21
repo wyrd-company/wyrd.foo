@@ -117,6 +117,8 @@ accepts one schema. Toha indexes YAML and JSON schemas by `$id`, including
 nested directories, and resolves schema references from that index first.
 Missing or duplicate `$id` values stop template loading.
 
+In document schema patterns, `\0` matches NUL and `[\b]` matches backspace, following ECMA-262.
+
 Vendoring is the working path. An unvendored URI requires an HTTPS fetch;
 that fetch must succeed before the interview starts. Hosted schema URIs such
 as `https://intentional.foo/schemas/release-model/1` do not resolve until their
@@ -144,6 +146,8 @@ git. The branch is your configured `init.defaultBranch`; if that is unset or
 rejects a URL that holds a password, such as
 `https://user:password@git.example.invalid/project.git`, and asks again; a Git
 credential helper supplies the password instead.
+
+Toha keeps the accepted URL exactly as entered, user name included, in the committed `.toha.json` and in any generated file that renders it, and an update uses it again. An SSH user name, as in `git@git.example.invalid:project.git`, is the usual login. A user name in any other URL, such as `https://name@git.example.invalid/project.git`, can be a token, so Toha accepts it but warns, before it writes anything, that storing a token there is insecure. It warns too when the question's `format` removes or adds the user name, because the record keeps the URL as entered. The warning names the question, not the URL. Leave tokens out of the URL and let a Git credential helper supply them.
 
 Toha checks the remote before it writes anything. If the remote already has
 history, Toha stops and tells the person to clone it first, then apply the
@@ -256,11 +260,7 @@ mapping can use an inline value or refer to a named preset. Toha reads the live
 mapping and preset again when a staged interview resumes. See
 [Configuration](/docs/toha/configuration).
 
-A template default must satisfy the same options and constraints as an entered
-answer. If it does not, Toha reports a template error and stops. It does not ask
-the person to repair the template's value. When a question is skipped, Toha
-checks the default against constraints whose inputs are already available. It
-does not render the skipped question's prompt, description, or placeholder.
+For an asked question, a template default must satisfy the same options and constraints as an entered answer. An invalid template default stops the interview with a template error.
 
 A configured default belongs to the caller. If its answer type is correct but
 a constraint rejects it, the question has no preselected value, the error names
@@ -350,11 +350,30 @@ only when it is true:
   when: include_summary
 ```
 
-If `include_summary` is false, Toha skips `summary`. A skipped question uses
-its `default` when it has one. Without a default, Toha records an empty list
-for a repeated `text` or `multiselect` question, and `none` for the other
-types. Generated files can use that value to decide what to render. A question
-skipped by a flow `{ skip: rest }` or `{ skip: group }` takes the same value.
+If `include_summary` is false, Toha skips `summary`. A skipped question uses its `default` when it has one. Without a default, Toha records an empty list for a repeated `text` or `multiselect` question, and `none` for the other types. Generated files can use that value to decide what to render. The same rule covers questions in skipped groups and questions skipped by `{ skip: rest }` or `{ skip: group }`.
+
+On apply and update, Toha evaluates a skipped default as the question's answer type and uses it without checking answer constraints such as `required` or `loop.min`. For example, a release model with no npm packages can supply an empty list to the conditional question:
+
+```yaml
+name: release-chain
+data:
+  release_model:
+    npm_packages: []
+interview:
+  - id: publish_npm
+    type: confirm
+    prompt: Publish to npm?
+  - id: npm_packages
+    type: text
+    prompt: Name an npm package (empty to finish)
+    when: publish_npm
+    default: release_model.npm_packages
+    required: true
+    loop:
+      min: 1
+```
+
+With `publish_npm` set to `false`, `{{ npm_packages | tojson }}` renders `[]`. If `publish_npm` is `true`, Toha raises a template error for the empty default. Supply a default with at least one package, or omit `default` to require the caller to answer.
 
 For groups, calculated values, and flow control, continue with
 [Controlling the interview](/docs/toha/template-flow). For the expression

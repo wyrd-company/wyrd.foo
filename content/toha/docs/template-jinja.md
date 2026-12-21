@@ -180,6 +180,78 @@ A staged interview created before these values existed keeps the earlier
 behavior: none of the seventeen names are injected, reserved, or shown by
 `debug()`.
 
+## Template versions
+
+Two more variables describe the template's release and the application an
+update replaces. They reach the same render surfaces as the context values,
+including partials.
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `toha_template_version` | string or none | The `version` this template declares; `none` when it declares none. |
+| `toha_previous` | object | The application this run replaces. `toha_previous.exists` is true when there is one; `toha_previous.version` is its recorded version, or `none`; `toha_previous.answers` is its recorded answer map. |
+
+A fresh apply, a new target seeded by `--like`, and a first `--baseline` with no
+existing entry have no previous application: `toha_previous.exists` is false,
+`toha_previous.version` is `none` and `toha_previous.answers` is empty. An update reads the entry it merges from. A
+`--baseline` that replaces an entry reads that entry, although it does not
+reuse its answers. An entry recorded without a version, even one with no
+answers, has `exists` true and `version` `none`.
+
+Compare versions with the `version_before` filter. It is true only when the
+value has lower SemVer precedence than the threshold, and false for `none`:
+
+```jinja
+{% if toha_previous.version | version_before("2.0.0") %}
+Run `task migrate` to move settings from the 1.x layout.
+{% endif %}
+```
+
+This condition matches `1.4.0` and `2.0.0-rc.1`, but not `2.0.0+local`,
+`2.0.0` or `10.0.0`. An invalid version string, an undefined value or an invalid
+threshold is a template error. Ordinary comparison such as `"10.0.0" <
+"9.0.0"` compares text, not versions.
+
+In your first versioned release, reach installations made before you declared
+a version with `toha_previous.exists`, because they have no previous version:
+
+```jinja
+{% if toha_previous.exists and (toha_previous.version is none or (toha_previous.version | version_before("2.0.0"))) %}
+Run `task migrate` to move settings from the 1.x layout.
+{% endif %}
+```
+
+A fresh apply skips it, because it has no previous application.
+
+Plan how long migration output lives. The next update, even at the same
+version, sees this release as the previous one, so the condition becomes false.
+A file or line rendered only by such a condition disappears or changes on that
+update, and an edit to it conflicts. Use an `after-apply` message for one-time
+instructions, and an interview answer for output the project keeps.
+
+### Answers from the previous application
+
+`toha_previous.answers` holds the answers the replaced entry recorded, as they were given: before this run's answers, formatting, configured defaults or `--reanswer`. Use it to give one-time instructions about a setting your template no longer asks for:
+
+```yaml
+messages:
+  after-apply: "{% if 'level' in toha_previous.answers %}Move off the {{ toha_previous.answers.level or 'unset' }} level.{% endif %}"
+```
+
+The test `'level' in toha_previous.answers` is true only when the immediately preceding entry recorded `level`, even as an explicit null, which this example shows as `unset`. It is false for a fresh apply, for an entry whose interview skipped `level`, and for an entry written after an earlier release removed the question, because none of them recorded the key. An optional question that was asked and left without an answer or a default is recorded too, as null, or as an empty list for a `multiselect` or looped `text`, so the test is true; here the message shows `unset`. The update that shows the message writes an entry without `level`, so the next update is silent. A retired answer and a recorded document answer stay readable; parts, computed values, hook results and context values are not in the map. The answers never answer a question, and Jinja text in them is data.
+
+A template that can read `toha_previous.answers`, or the whole `toha_previous` object, keeps a copy of the previous answers in the applied record until the next update replaces the entry, so a later update can rebuild this render. Reading only `toha_previous.version` or `toha_previous.exists` keeps no answers.
+
+### Skipped questions during an update
+
+An update also offers the recorded answers to the interview, so a question that `when` now skips takes the recorded answer instead of its `default` for that one update. The new entry records no answer for the skipped question, so the next update uses the `default`, and turning the question back on asks it afresh with the current default. A fresh apply ignores an answer you supply for a skipped question and warns that it was not used.
+
+When a file, path, message or other template text can read the skipped question, the applied record keeps the replayed value for one update so the next update can rebuild this render. This also covers reads through a computed value, macro, partial or alias. Prefer `toha_previous.answers` in new templates: it states the intent and never changes what the interview asks.
+
+Once a template declares `version`, these two names are reserved: a `data` key,
+question id, computed id, `each` binding or hook result may not reuse them. A
+template without `version` that already uses either name keeps its own value.
+
 ## Hook results
 
 A hook with an `id` adds a variable — its result — to a narrow set of later
