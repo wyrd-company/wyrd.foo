@@ -1,6 +1,6 @@
 name: menagerie
-version: 0.5.4
-docs-version: 0.2.10
+version: 0.6.0
+docs-version: 0.2.11
 tagline: Manage workspaces and fleets of development containers through a web UI.
 blurb: One container that creates workspaces from Toha templates through their interviews, provisions the Wyrwood binding and Xolotl key a template declares, shows every workspace with its devcontainer, starts, stops, rebuilds, upgrades and deletes them, and backs each one up to its own Git branch. Managers sign in through OpenID Connect; Wyrwood supplies its SSH key and registry credentials.
 status: preview
@@ -10,7 +10,7 @@ kinds:
   - kind: app
     install:
       - default: true
-        command: docker pull ghcr.io/wyrd-company/menagerie:0.5.3
+        command: docker pull ghcr.io/wyrd-company/menagerie:0.5.4
         method: docker
 highlights:
   - Creates a workspace from a Toha template through its interview in the browser. When the template declares what it needs and the host is prepared, the job issues its Xolotl key and makes its Wyrwood binding, so the container has its credentials on its first start, with no step in a CLI or another web interface.
@@ -63,11 +63,23 @@ owner: wyrd-company/menagerie
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.5.4
-  date: 2026-12-21T06:42:49.000Z
-  url: https://github.com/wyrd-company/menagerie/releases/tag/0.5.4
-  notes: |
+  version: 0.6.0
+  date: 2026-12-21T21:39:31.000Z
+  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.0
+  notes: |+
+    ### Breaking
+
+    - Remove the templates configuration key. If you are upgrading from 0.4.2 or earlier with templates in your configuration, start 0.5.0 first to import them. Remove the templates key and its entries before starting 0.6.0. Register templates in the web interface.
+    - Upgrade to Toha 0.6.0. Menagerie now supports declared template versions, refuses declared-version downgrades, and lets templates use previous answers during upgrades. Toha records the inputs needed to replay earlier renders in line 2 of .toha.json. Once a workspace moves to line 2, Menagerie 0.5.x can no longer read its applied record.
+
+    ### Features
+
+    - Add a Report an issue link in the web interface footer pointing to the Menagerie GitHub repository.
+    - Cancel a create interview while it waits for answers to free the workspace name for a new create.
+
     ### Fixes
 
-    - Refresh the Debian base image with security fixes for glibc, OpenSSL, zstd and the account-management tools.
-    - Allow workspace deletion while other containers have bind mounts covering the workspace. The delete confirmation warns that containers using its files may stop working.
+    - Back up conflicted upgrades with the conflict markers intact, and preserve applied versions recorded by version checks during Upgrade and Apply branch jobs.
+    - Refuse template repository paths with ambiguous segments or SSH home-relative paths.
+    - Keep policy failures visible for nameless workspaces and retry replaced bindings during provisioning.
+
