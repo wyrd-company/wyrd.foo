@@ -5,6 +5,11 @@
   ],
   "packageRules": [
     {
+      "description": "Hold the Astro language server until its WASM loader and muggle-string release changes are documented",
+      "matchPackageNames": ["@astrojs/language-server"],
+      "allowedVersions": "2.17.3"
+    },
+    {
       "description": "Hold both Geist variable fonts at 5.3.0 until the 5.3.1 release changes are documented",
       "matchPackageNames": [
         "@fontsource-variable/geist",

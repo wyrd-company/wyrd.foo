@@ -2,6 +2,9 @@ overrides:
   # Match the checker's semver peer range. The npm: dependency below
   # survives this override and supplies the TypeScript 6 API.
   "@astrojs/check>typescript@*": "-"
+  # Hold the previous language server until the new WASM loader and
+  # muggle-string releases can be reviewed.
+  "@astrojs/check>@astrojs/language-server": "2.17.3"
 
 packageExtensions:
   # astro2tsx pins @emnapi/core 1.11.3. Give its WASM loader the matching
