@@ -42,11 +42,13 @@ into the binary.
 | macOS arm64 | `aarch64-apple-darwin` |
 
 ```sh
-version=0.6.0
+version=<version>
 curl -LO "https://github.com/wyrd-company/xolotl/releases/download/$version/xolotl-$version-x86_64-unknown-linux-gnu.tar.gz"
 tar xzf "xolotl-$version-x86_64-unknown-linux-gnu.tar.gz"
 "xolotl-$version-x86_64-unknown-linux-gnu/xolotl" --version
 ```
+
+Replace `<version>` with the release version you want to install (for example `0.8.1`).
 
 You can also use this binary as the CLI on your workstation.
 
@@ -64,7 +66,7 @@ To use it as the CLI of a server on another machine, set `XOLOTL_URL` and
 
 ## Build from source
 
-You need Rust 1.89 or later, and Node 22 with pnpm for the web UI.
+You need Rust 1.95 or later, and Node 22 with pnpm for the web UI.
 
 ```sh
 git clone https://github.com/wyrd-company/xolotl.git && cd xolotl
@@ -106,8 +108,7 @@ reads and writes.
 
 ## Run
 
-Copy `config.example.toml` from the repository (it is also in the release
-archive), set at least `[vault]`, then check it:
+Download [config.example.toml](examples/config.example.toml) (also included in the release archive), set at least `[vault]`, then validate it:
 
 ```sh
 xolotl check-config --config config.toml   # prints the config with credentials redacted
