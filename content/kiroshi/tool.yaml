@@ -1,6 +1,6 @@
 name: Kiroshi
-version: 0.1.1
-docs-version: 0.1.1
+version: 0.2.0
+docs-version: 0.2.0
 tagline: Bring your team's tools into T3 Code Desktop through plugins.
 blurb: An unofficial T3 Code web frontend with additive extension points and a Node.js plugin-host service (Controller and Agents) that serves signed frontend assets and runs JavaScript and WebAssembly plugins.
 status: preview
@@ -40,6 +40,7 @@ nav:
           - getting-started
       - group: How-to guides
         pages:
+          - use-plugins
           - devcontainer
           - mcp-and-codex
           - upgrade-and-rollback
@@ -58,6 +59,7 @@ nav:
       - group: How-to guides
         pages:
           - author-plugins
+          - plugin-settings
       - group: References
         pages:
           - contracts-and-schemas
@@ -76,11 +78,21 @@ owner: wyrd-company/kiroshi
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.1.1
-  date: 2026-12-22T04:25:20.000Z
-  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.1.1
+  version: 0.2.0
+  date: 2026-12-23T03:41:53.000Z
+  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.2.0
   notes: |+
+    ### Breaking
+
+    - Adopt the Application Configuration standard with layered YAML configuration files, native OpenBao/Vault and credential-helper secret sources, `kiroshi config validate` and `kiroshi config show` commands, unified schema-derived CLI flags and environment variables (removing literal secret CLI flags), aligned container and Dev Container packaging, and updated CLI and configuration user documentation.
+    - Add Settings → Plugins to Desktop: sign in to Kiroshi, turn plugins on, approve their permissions and change their settings in one place, replacing the sign-in controls under Settings → About → Legal. Plugin packages declare settings under `kiroshi.configuration`, which team base schemas can tighten, and Kiroshi renders a control for each one. Plugins can add their own panel with the `settings-section` extension point (frontend contract 1.1), and backends read their user's settings with the `config.read` host operation (backend contract and Agent protocol 1.1). API 1.1 adds `configuration` events, and the user documentation gains guides for using plugins and adding settings to one.
+
+    ### Features
+
+    - Extend Kiroshi plugin settings and backend invocation ergonomics ahead of 0.2.0: support `manages` on `settings-section` to hide generic controls for custom-rendered keys with automatic fallback, include human-readable Agent/server `label`s on targets, add `host.openSettings()`, `host.getSettings()`, and `host.onSettingsChange()` across frontend contributions, pass resolved `target` and verified `thread` into backend worker `invoke(message)`, and add server-side `thread.created` backend triggers under `kiroshi.backend.triggers`.
+
     ### Fixes
 
-    - Update Intentional Release to 0.4.1 (256 MB Verdaccio smoke-test limit) and disable inline BuildKit provenance on container image builds so GHCR pushes cleanly alongside GitHub OCI provenance attestations.
+    - Disable Vite source maps in the derived web frontend build and forbid frontend .map files in npm tarballs, shrinking the @wyrd-company/kiroshi package from 108.7 MB (2,129 files) to 78.7 MB (1,207 files).
+    - Prevent the /controller page from silently discarding personal-layer edits, open layer-editor text, or Team Base edits made while a save or publish request is in flight.
 
