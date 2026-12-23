@@ -1,6 +1,6 @@
 name: menagerie
-version: 0.6.0
-docs-version: 0.2.12
+version: 0.6.1
+docs-version: 0.2.13
 tagline: Manage workspaces and fleets of development containers through a web UI.
 blurb: One container that creates workspaces from Toha templates through their interviews, provisions the Wyrwood binding and Xolotl key a template declares, shows every workspace with its devcontainer, starts, stops, rebuilds, upgrades and deletes them, and backs each one up to its own Git branch. Managers sign in through OpenID Connect; Wyrwood supplies its SSH key and registry credentials.
 status: preview
@@ -41,21 +41,58 @@ media:
   - src: assets/t3-code-token.png
     caption: A T3 Code pairing token on its row. This image hides the token's text.
     alt: A workspace row with the time the pairing token ends, a blank block in place of the token, and Copy and Dismiss buttons.
+  - src: assets/backups-register.png
+    caption: Validating a backup repository registration on the Backups screen.
+    alt: The Backups screen with a backup repository registration form validated and ready to save.
+  - src: assets/move-backups.png
+    caption: Moving a workspace's backups to another registered repository.
+    alt: The job console of a completed move-backup job showing verify, commit, backup, and switch phases.
+  - src: assets/policies.png
+    caption: Configuring required policies and policy groups on the Policies screen.
+    alt: The Policies screen showing policies inside the Wyrwood operator key grant and required policy controls.
   - src: assets/delete-workspace.png
     caption: Delete asks for the workspace's name.
     alt: A workspace row with the delete form open, the workspace's name typed and the Delete workspace button enabled.
 nav:
-  - section: Guide
+  - section: Users
     groups:
-      - group: Start
+      - group: Tutorials
+        pages:
+          - first-workspace
+      - group: How-to guides
+        pages:
+          - install
+          - manage-workspaces
+          - manage-templates
+          - manage-backups
+          - manage-policies
+          - configure-operations
+          - troubleshooting
+      - group: Explanation
         pages:
           - overview
-          - install
-      - group: Operate
+          - credentials-and-provisioning
+      - group: References
         pages:
           - configuration
-          - usage
-          - troubleshooting
+          - workspace-commit
+  - section: Developers
+    groups:
+      - group: Tutorials
+        pages:
+          - api-quickstart
+      - group: How-to guides
+        pages:
+          - author-provisioned-templates
+          - automate-workspace-commits
+      - group: Explanation
+        pages:
+          - api-model
+      - group: References
+        pages:
+          - workspace-api
+          - workspace-socket
+          - provisioning-declaration
 logo: assets/logo.svg
 social-image: assets/social-image.png
 release-unit: menagerie
@@ -63,23 +100,11 @@ owner: wyrd-company/menagerie
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.0
-  date: 2026-12-21T21:39:31.000Z
-  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.0
+  version: 0.6.1
+  date: 2026-12-23T08:20:56.000Z
+  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.1
   notes: |+
-    ### Breaking
-
-    - Remove the templates configuration key. If you are upgrading from 0.4.2 or earlier with templates in your configuration, start 0.5.0 first to import them. Remove the templates key and its entries before starting 0.6.0. Register templates in the web interface.
-    - Upgrade to Toha 0.6.0. Menagerie now supports declared template versions, refuses declared-version downgrades, and lets templates use previous answers during upgrades. Toha records the inputs needed to replay earlier renders in line 2 of .toha.json. Once a workspace moves to line 2, Menagerie 0.5.x can no longer read its applied record.
-
-    ### Features
-
-    - Add a Report an issue link in the web interface footer pointing to the Menagerie GitHub repository.
-    - Cancel a create interview while it waits for answers to free the workspace name for a new create.
-
     ### Fixes
 
-    - Back up conflicted upgrades with the conflict markers intact, and preserve applied versions recorded by version checks during Upgrade and Apply branch jobs.
-    - Refuse template repository paths with ambiguous segments or SSH home-relative paths.
-    - Keep policy failures visible for nameless workspaces and retry replaced bindings during provisioning.
+    - Refresh Go and web dependencies to eligible releases under the three-day release cooldown.
 
