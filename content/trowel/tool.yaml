@@ -1,6 +1,6 @@
 name: trowel
-version: 0.3.0
-docs-version: 0.1.1
+version: 0.4.0
+docs-version: 0.1.2
 tagline: Relay webhooks into NATS JetStream, and JetStream messages back out.
 blurb: A small Go service that verifies and transforms incoming webhooks, publishes them to JetStream with an acknowledgement, and delivers JetStream messages to HTTP endpoints or commands with retries, signing, and dead-lettering. Secrets can come from OpenBao or Vault over https or a unix socket.
 status: preview
@@ -25,17 +25,41 @@ kinds:
       - command: docker pull ghcr.io/wyrd-company/trowel:latest
         method: docker
   - kind: devcontainer-feature
-    ref: ghcr.io/wyrd-company/trowel/trowel:0
+    ref: ghcr.io/wyrd-company/trowel-features/trowel:0
 highlights:
   - Accepts webhooks, verifies them with HMAC, Ed25519 or a static token, and answers 202 only after JetStream acknowledges the publish.
   - Reshapes headers and payload with JSONata and expands a subject template for each message.
   - Delivers JetStream messages to an HTTP endpoint, signed if you like, or to a command on stdin.
-  - Keeps one durable consumer per destination, retries failed deliveries, and dead-letters them to a subject when attempts run out.
-  - Reads secrets inline, from files, or from OpenBao or Vault, and reloads the configuration, its conf.d snippets, and every secret without a restart.
+  - Keeps one durable consumer per destination, retries failed deliveries, and attempts a best-effort dead-letter publish before terminating when attempts run out.
+  - Reads secrets inline, from files, or from OpenBao or Vault, and reloads the configuration, conf.d snippets, and mutable *_file or *_vault secrets without a restart.
   - Exports OpenTelemetry traces, metrics and logs, with one trace following each webhook to every destination.
 media:
   - src: assets/demo.gif
     caption: A signed webhook is accepted, published to JetStream and delivered to a command, while a forged one is rejected.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - event-to-command-tutorial
+      - group: How-to guides
+        pages:
+          - install
+          - configure-snippets-and-reload
+          - configure-secrets
+          - run-in-a-dev-container
+          - monitor-and-handle-dead-letters
+      - group: Explanation
+        pages:
+          - overview
+          - how-reload-and-snippets-work
+          - secrets-signing-and-redaction
+          - delivery-and-telemetry
+      - group: References
+        pages:
+          - command-line-and-endpoints
+          - configuration-reference
+          - devcontainer-feature-reference
 logo: assets/icon-light.svg
 logo-dark: assets/icon-dark.svg
 favicon: assets/favicon.svg
@@ -44,6 +68,16 @@ owner: wyrd-company/trowel
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.3.0
-  date: 2026-11-12T11:12:29.000Z
-  url: https://github.com/wyrd-company/trowel/releases/tag/0.3.0
+  version: 0.4.0
+  date: 2026-12-23T16:04:09.000Z
+  url: https://github.com/wyrd-company/trowel/releases/tag/0.4.0
+  notes: |+
+    ### Breaking
+
+    - The Trowel Dev Container Feature moved to `ghcr.io/wyrd-company/trowel-features/trowel`. Replace `ghcr.io/wyrd-company/trowel/trowel:0` with `ghcr.io/wyrd-company/trowel-features/trowel:0` in existing `devcontainer.json` files and rebuild the dev container.
+
+    ### Fixes
+
+    - Preserve HTTP relay span names and destination display URLs across the OpenTelemetry update, omit webhook query strings from traces, and document the changes to HTTP and Go runtime metrics and OTLP endpoint settings.
+    - Use NATS 2.15.3 in the example Compose stack and document how to upgrade and roll back its JetStream volume.
+
