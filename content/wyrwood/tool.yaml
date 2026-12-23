@@ -1,6 +1,6 @@
 name: wyrwood
-version: 0.7.1
-docs-version: 0.1.6
+version: 0.7.2
+docs-version: 0.1.7
 tagline: OpenBao-backed secrets and signing for containers, with nothing stored inside.
 blurb: "A controller that owns policy and an agent on each Docker host that gives every bound container a directory of sockets: an OpenBao endpoint carrying the container's own token and an SSH agent whose keys live in OpenBao."
 status: preview
@@ -122,6 +122,41 @@ media:
   - src: assets/web-settings.png
     caption: Effective controller settings loaded at startup.
     alt: The read-only Settings page with controller, OpenBao, sign-in and update settings.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - operations
+      - group: Explanation
+        pages:
+          - overview
+          - policies-and-contracts
+      - group: References
+        pages:
+          - configuration
+          - policy-reference
+          - cli-reference
+  - section: Developers
+    groups:
+      - group: Tutorials
+        pages:
+          - developer-tutorial
+      - group: How-to guides
+        pages:
+          - developer-guides
+      - group: Explanation
+        pages:
+          - integration-model
+      - group: References
+        pages:
+          - operator-go-reference
+          - agent-controller-protocol-reference
+          - operational-events-reference
 logo: assets/emblem-light.svg
 logo-dark: assets/emblem-dark.svg
 favicon: assets/icon.svg
@@ -130,49 +165,95 @@ owner: wyrd-company/wyrwood
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.7.1
-  date: 2026-11-17T17:13:43.000Z
-  url: https://github.com/wyrd-company/wyrwood/releases/tag/0.7.1
+  version: 0.7.2
+  date: 2026-12-23T08:27:24.000Z
+  url: https://github.com/wyrd-company/wyrwood/releases/tag/0.7.2
   notes: |+
     ## Changelog
-    * 3d3747dfa979bf198559eeb596fa6f7215b29287 chore(deps): refresh Go and release toolchain pins
-    * 3b982e7708d7eda23321dd4081556728bb28e290 chore(deps): refresh frontend dependencies with UI captures
-    * b1708dee265db9c925f9e0d75ecd21277eec1384 chore(release): prepare Wyrwood 0.7.1 and docs 0.1.6
-    * 90cf5d6ed7eac98c03d6eee86da09dacf0f8bde9 chore: record the binding change intent
-    * 618560773450e47d811d5c5451c6ad86061e2afd chore: start epic templates and policies
-    * 18b9b83f50fe5f5b782d06115fda8f41cc0fc5fe ci: check the templates and policies epic branch
-    * 533f2cbfa117dfaad7f750caed0092439a858b36 ci: remove redundant epic push trigger
-    * b234147331ce3fc1666375cba91b20e9a6144fab docs(mockup): prototype editable operator key grants
-    * 7997e51f4eb3506bab8cdca466965c54e9047968 docs(mockup): simplify grants after operator feedback
-    * 07278be012ba5dcf7118641a7374d5f4c74a8e94 docs(operator): say how a pending ChangeBinding finishes
-    * 698821a25eb197a4df992a1a566a1f3994ba9115 docs(operator): say that ActionBind also changes bindings
-    * 278b3753534b092bc5ec1ff983e59a7dcd71b7e9 docs(spikes): record the secret-file-gate spike as a spike document (#160)
-    * 229d12c144da837082ab201d6364214979181344 docs: describe changing a binding over the operator protocol
-    * d949adb8afb35b17c6e4b9b96d27c3aa2c14cfe9 docs: describe editable operator key grants
-    * 9fd9186f429b8040812a9c9ba1811f5754103c81 docs: record screenshots with a generic agent hostname
-    * f9f409e665db744217794854b37cfd7d05d66dc7 docs: record the grant editor, a policy's Operator keys tab and a grant edit on Events
-    * ba5aa1d3fc09b28631be0b6b4f5232a6cfc60964 docs: record the screenshots after the grant history fix
-    * c549ff8dba52bd588551c4c63a8bf506933fd50f docs: refresh screenshots after setup changes
-    * e94c670bb0a7ccf62ba9fdb4b8cd01fb4abf0c45 docs: refresh screenshots for the binding change
-    * eef3a4f29963547ba2de183c7f57150ef3366e2c feat(controller): edit an approved operator key's grant, and choose keys from a policy
-    * 9acee64e1bd13300c876565735cad8927b945bb3 feat(events): add an event for each entry of an operator key grant edit
-    * bb1edea356664cd162e773da5e633a920422cc00 feat(events): record each policy of a binding change before and after
-    * 6420970f65d0a75890b506f0d7114b5cc5642f3d feat(operator): change a binding over the operator protocol
-    * 8bcb178b317cc545e8558bd6d55521809c103275 feat(store): replace approved operator keys' grants from the grant they read
-    * edb8fd681c33a8f8c9b48a825205ae013d8f7f2a feat(web): choose a policy's operator keys on its Operator keys tab
-    * e01e570dca993fecfe2e3a41570367d9d5dfb855 feat(web): edit an approved operator key's grant
-    * 9f231c05391f430455d874a7e85b506c1ea504a4 feat(web): show a grant edit as one Events row with the old and new grant
-    * a7c2f6dd539716e8999d4af77113a9e568a34e33 fix(controller): close a grant change only when every entry is recorded
-    * add0fd7817149374c89e3c62cba1bda96499cd75 fix(operator): check the revision of every binding change
-    * 1ec3e241bbac6cfef69b3c858be238009f32f9fc fix(operator): record every refused binding change with the key
-    * 3d194b62274efff4f4715fb9f01c96dea03b3877 fix(web): keep the Events columns and the grant editor's halves in place
-    * 33080f90083e456e52ddeb4e70371e2e7843e6b2 fix(web): match setup examples to Compose binding key
-    * da8bda6b275c5df3d8fedb9e1f8e316dffac09d8 fix(web): never show a cut-off grant edit as a whole one
-    * 5e5d247e7d6efa2bb8d76c88af19ea8212a2d845 fix(web): say so when a grant edit does not name the grant it started from
-    * f6eb8e1999ea71046fcff93c8ea03ab303c1a757 fix(web): say that the bind action changes bindings
-    * 1f21500f62e26744a252b492bf54368ee6543559 refactor(controller): change a binding as it is stored, and name a stale revision
-    * 59e131f9a057347ef7783bab61a006de637b46da test(agent): join recreate workers before fixture cleanup
-    * f85f1496aa568db1d1daae1de980e3cb9a76f4eb test(integration): change a running container's binding with the operator client
-    * ef89d86caa1b325b849318718fb2cd927d2ac7fd test(mockup): wait for route renders before measuring layouts
-    * 25b80e7db5eba8fc83268377985c6a0276aa5315 test(web): make session expiry independent of render speed
+    * 43cb1787141bfd35bfa74096fb77c286395c7c76 chore(ci): identify the setup-node v7.2.0 pin
+    * f024c92968eb9776c2cd383d5d41ddb82bb806ff chore(deps): lock file maintenance
+    * 4ae44e6630975d08ee1c39575ab35b0c4d4fb135 chore(deps): pin dependencies
+    * c76ac2b6366305267c90c94fd554fb148b5e0acf chore(deps): pin dependencies
+    * 31ad109f117a5adcc6d1ef3deca0f4f7fe014ef9 chore(deps): update actions/setup-go digest to d8cbb80
+    * 2ec0a7bfc491f7bfa5da7ad51bee8bcfe7e0f082 chore(deps): update actions/setup-node digest to 8fccf15
+    * 9dc879b3e0741915b9c82084bacd6205a6befaef chore(deps): update dependency @testing-library/jest-dom to v8
+    * 8d0e051d8a975e375cdad2a4d823b0e3b8a765c6 chore(deps): update dependency @testing-library/user-event to v14.6.14
+    * be028f984432ff4195c1aa6335edaa637e9ac58a chore(deps): update dependency @testing-library/user-event to v14.6.15
+    * 4b4e7951982a063f4ff8882c03396011a913cd41 chore(deps): update dependency @types/node to v26.6.11
+    * 42a60caefe99f88a6573057c203beb2f417c0c68 chore(deps): update dependency @types/node to v26.6.12
+    * eba4f01d1dbef1039e4bb817baf90885eaf2819c chore(deps): update dependency @types/react to v19.3.3
+    * 70863f8af4798d94cd784692645d29ef1ee6fd49 chore(deps): update dependency @types/react to v19.3.4
+    * 8f3be2fcce35277367dd65db66a9c86cc4dfee73 chore(deps): update dependency @vitejs/plugin-react to v6.3.1
+    * 61a5c6e61a4dab849213d6c0b0854a32da802d94 chore(deps): update dependency goreleaser/goreleaser to v2.20.5
+    * 3f0cdfa4fc72d81a22f520fa94ddc2cb9a267c8f chore(deps): update dependency goreleaser/goreleaser to v2.20.6
+    * da2ff9bbd44b61d4d7e572e058d5c0b664a3ef8c chore(deps): update dependency jsdom to v31.3.0
+    * 2a388860b25966020958a139f6de398197b50aff chore(deps): update dependency openbao/openbao to v2.7.3
+    * 165d0cfee456a7828153c0b1d7749fcf5ad5b7c4 chore(deps): update dependency openbao/openbao to v2.7.4
+    * 1811e419c35f71462ea2436f1994bf3240e6c74d chore(deps): update dependency prettier to v3.10.2
+    * f4ca701c3541701d2376d21a85bef1092196291f chore(deps): update dependency prettier to v3.10.3
+    * 199f0bd1a12c56fc09af71b252112b8544757b37 chore(deps): update dependency rumdl to v0.3.11
+    * 44c159539415ba347d4afdd10eee93ad63dd1668 chore(deps): update dependency rumdl to v0.4.2
+    * e2d5682be4447c0f09923207c3a520bbd7594478 chore(deps): update dependency rumdl to v0.4.3
+    * 282b38925707cebf2590e9ca1d76b864d9039e86 chore(deps): update dependency ryl to v0.30.1
+    * 07fab98f3627cd12691cf8a4ecb672eb8ea437bd chore(deps): update dependency tailwind-merge to v3.7.3
+    * a921c4383d7c5a5f2e30e2f6db4c50ed296f809a chore(deps): update dependency typescript to v7.1.2
+    * 6f2e443279bc17b3824b758b5a4684580daeba9b chore(deps): update dependency vite to v8.4.4
+    * d5b6194880f021a440fe13018a6fec299051c66d chore(deps): update dependency vitest to v5.1.2
+    * d634db50d8725b95f8da7383de44d5fb639a3a0f chore(deps): update golang docker tag to v1.27.5
+    * 6ff6fcd12cc2bef1b8a62c23256cf42b4dd51358 chore(deps): update pnpm to v12.30.1
+    * 6d4f990c604db88cc4920fa744d9153a4f7e6def chore(deps): update radix-ui-primitives monorepo
+    * 5c2787da5edf813924858fc9384bb91991aa8d95 chore(deps): update wyrd-company/wyrd.foo action to v2.6.0
+    * b34de018f397a4549ee898dee6ed0e161677d396 chore(release): prepare wyrwood 0.7.2 and wyrwood-docs 0.1.7
+    * b4baf2f996e49ec9c6ec562cb98e37a8eed2f418 ci: retry missing pull request checks
+    * 69bcefa3b43608a77bb00eb379998ccac6718587 ci: trigger a fresh run after the Actions outage
+    * c18fbb7f550facc3b7250735bb7cfd0a26bee7c5 docs(specs): place specification schemas beside design documents
+    * f10b45a52f665c3bb739e97b5fa431a70c13abca docs(user): add audience navigation, generated references, and validated examples
+    * 99885dfa64710e15e1a7e3eba5aa30ca793109c3 docs(user): address review findings on link scanning, tutorials, ACL validation, and pipe escaping
+    * 33554a27ee8f5cfa49b4469a3ddc8909d84f5d8f docs(user): clarify tutorial prerequisites, agent placeholder, and validator directory order
+    * 5db46e074d677a32bef7ef20bd290de49af8e80e docs(user): handle nested image-in-link destinations and streamline tutorials
+    * cea10efdde3d59ac8a793c54612ac82974a00c09 docs(user): use distinct wyrwood-go-tutorial directory in developer tutorial
+    * ae4ad0bb097faf4bf5f168d9c438cc2f98e6461d docs: fix pending-key controls, host-key prompt, and schema constraints
+    * 583273e4fadc6a6228c052deb703360d9917572e docs: record Compose setup fix in release notes
+    * 4601f36e63b95c3ba5bc3fea8742014272674fef docs: record screenshots against OpenBao 2.7.3
+    * 8ca7671c44f6f31f4dd863d551b33f42dd5f6668 docs: record screenshots with the standard demo hostname
+    * 51d9e17739d4e939aeb08aa4da8d723b146f47e1 docs: record wyrwood-docs minor intent for documentation compliance
+    * e2a53549c5eb0d00229e377b7c0c8337a6180b1c docs: refresh screenshots for Prettier update
+    * 41af21de2408f1a43ef7ac2bc26efbe6d25f69be docs: refresh screenshots for Vite 8.4.4
+    * b5800b1421c5b4256fb276f1c5bfb77c56751c0e docs: refresh screenshots for expanded publication checks
+    * 8001f4d6e2687ae6f3f08072290385366292c567 docs: refresh screenshots for jest-dom v8
+    * 569ca0248327f8f14219dacf003557787c94d71a docs: refresh screenshots for lock file maintenance
+    * fdb836b41cfd39d1a7da61e84005b070f69720cc docs: refresh screenshots for nested link scanner
+    * 6b93ddbc670b90e17d366295f25f5cfb24a08c40 docs: refresh screenshots for pinned demo workload
+    * 213f72c12fc4f6af2157d99a00827d010ab59474 docs: refresh screenshots for pnpm 12.30.1
+    * d92ffbd1284fdfb6ca17f98b79a4fcbc325330e2 docs: refresh screenshots for the Node types update
+    * d4adb75553d62e480a5cc7aca8d84ce65e55f21b docs: refresh screenshots for the Node types update
+    * 1115c7a3a064873f593fe4cfbfb71198ca6b3121 docs: refresh screenshots for the Prettier update
+    * 8841e5fb1f8cbab370dd2c6db2d8501ccb275305 docs: refresh screenshots for the React types update
+    * 69a5097330da2f57e64328ff0616511c6551ac42 docs: refresh screenshots for the React types update
+    * ffca27936b78f12ea1e803fd41bdf76b7a457007 docs: refresh screenshots for the TypeScript update
+    * 05ee3f306e1ae4ad6633cba1ab85df4dee440307 docs: refresh screenshots for the Vite React plugin update
+    * b17213e1b033b7b6f47059f9be621c9e34280440 docs: refresh screenshots for the Vitest update
+    * 0fdc82badf645137ebfee2cce2edc64d9480dfdb docs: refresh screenshots for the frontend lockfile update
+    * 49cebd793fa711c2243534f16372ef03fc2c50ae docs: refresh screenshots for the jsdom update
+    * 24b8a231e11fc0e7f1e607e6c42acf55eb307fcc docs: refresh screenshots for the tailwind-merge update
+    * af467ffc57e512179fb850fe403a071ec15937fd docs: refresh screenshots for the user-event update
+    * 6e634a300d2e3d42b6c103edc853e6192149f7a4 docs: refresh screenshots for updated link scanner
+    * c819abf2bc3072df73a8c818bc33ff19f79ff7a3 docs: verify account menu behavior in the screenshot walkthrough
+    * 537ccd67c675e25d1f231c9066988e620e3ee13b fix(ci): align GoReleaser toolchain pins at v2.20.5
+    * 3d084e515cbbcb8d244cbfb4412735020b360006 fix(ci): align GoReleaser toolchain pins at v2.20.6
+    * 370381b9eec11aa2139e2d2fe418a0d7f8e3ce1f fix(ci): align the release validator with the setup-go pin
+    * e7a2f16e58357c16b98fb03df4e406945a5421a8 fix(deps): hold golang.org/x/mod at v0.43.0
+    * 5063d41b94a299135626f4d6acac7c5431b06fca fix(deps): keep the OpenBao demo in step with CI
+    * 422f2be683ff78c5890443ae9fab2d75a3e3ab81 fix(deps): update module charm.land/wish/v2 to v2.0.6
+    * 08a603e759877ef35b919a5c008129b4f177a52f fix(deps): update module github.com/coreos/go-oidc/v3 to v3.22.0
+    * 1b0c42a934a7e5da6c18fa4974886d96652c4d8b fix(deps): update module golang.org/x/crypto to v0.62.0
+    * db360fe2cabd2576dc3136ac73f8d114c018ee8d fix(deps): update module golang.org/x/mod to v0.44.0
+    * 0d51a93cf8fbae46078718d90c50608cd69a9098 fix(deps): update module modernc.org/sqlite to v1.64.0
+    * 3d91edd563d87257985cfe48832237067e627ddb fix(docs): remove trailing spaces from release notes
+    * afca7d5c4c397793e758eb4e605a799197b2447e fix(docs): satisfy rumdl list spacing checks
+    * eb3f5cb35a18737687944543f2f4865b74aafe67 fix(openbao): enable case-sensitive aliases on new admin mounts
+    * b7e4d58827c2edbdfc4069ae07ef14a1dfdcc635 test(docs): reject design-doc links and verify listed asset use
+    * 5ab05234e18d43eae66f456530f76b39c48995e0 test(openbao): accept transit listings without import directories
+    * 3b91b4e436c4c28ec3c0cca064bab0dfe89586a3 test(openbao): point controller policy doc check at policies-and-contracts.md
+    * 4fd3e3eaaf24d6f1d418e2782aa3e18aaac7343d test(ssh): cover pinned host keys with a Curve25519 peer
 

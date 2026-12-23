@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+### Features
+
+- Restructure published documentation into Users and Developers navigation across tutorials, how-to guides, explanation, and generated references, publish generated JSON Schema copies and validated examples, inline the OpenBao namespace admin provisioning ACL, and enforce publication link and asset-use checks.
+
 ## 0.1.6
 
 ### Fixes
@@ -24,24 +30,30 @@
   already open, so letting a tool bind one more policy is one edit: no new key,
   configuration change, restart, or revocation. A save made after another edit of
   the same key is refused and changes nothing.
-  
+
   A policy's new **Operator keys** tab, on **Create policy** and **Edit policy**,
   lists each approved key with its actions. Checking a key gives it the policy,
   and clearing it takes the policy away, when the policy is saved. The key's
   actions do not change, so its Read, Bind, and Policy write then reach the
   policy. A key that holds all policies shows checked and is not changed there.
-  
+
   Each edit is recorded with who made it, when, and the old and new grant: the
   event history has one `operator-key-grant-changed` event per entry of the grant,
   and **Events** shows the edit as one row whose **Old and new grant** compares
   them. Only the web interface changes a grant; a key cannot change its own. The
   approval form no longer says that a grant cannot be changed.
-  
+
   The operational event schema gains the `operator-key-grant-changed` operation
   and the `new-agent`, `action`, and `new-action` fields. Existing operations and
   fields are unchanged; a 0.7.0 controller refuses an event log that holds the
   new operation, so going back after a grant edit needs the event log from before
   the upgrade.
+- For a binding keyed by a Compose service, **Container setup** examples now
+  match the key. The Compose fragment sets the project name and service from the
+  key and omits `container_name`; the `docker run` example supplies matching
+  Compose project and service labels. Anyone who copied either example for such
+  a binding before 0.7.1 should copy it again, because the container it made is
+  not governed by the binding.
 
 ## 0.1.5
 
