@@ -1,5 +1,5 @@
 name: xolotl
-version: 0.8.3
+version: 0.8.4
 docs-version: 0.1.6
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
@@ -78,13 +78,14 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.8.3
-  date: 2026-12-24T02:50:17.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.8.3
+  version: 0.8.4
+  date: 2026-12-24T08:01:54.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.8.4
   notes: |+
     
-    ### Fixes
+    ### Features
 
-    - Populate session keys for Antigravity requests so exchanges can be grouped by conversation.
-    - Update the `url` dependency to 2.5.9 (with `form_urlencoded` 1.2.3), fixing [RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html) ([GHSA-hrj5-67jp-wqp9](https://github.com/advisories/GHSA-hrj5-67jp-wqp9)), a stack overflow in `Url::origin()` on nested `blob:` URLs.
+    - Every provider now has its own path, such as `/claude`, `/codex` and `/grok`. A client pointed there sees and reaches only that provider's models, so Claude Code is no longer offered Claude models that Vercel resells. The shared URL works as before, and is going away in a later release.
+      
+      On the paths that already existed, `/opencode-go` and those of provider accounts such as `/vercel`, two things change. `GET /<provider>/v1/models` lists the models your policy allows instead of the provider's whole list. LLM requests there now follow the policy's renames and aliases, and are checked and re-encoded as on the shared URL instead of being forwarded byte for byte.
 
