@@ -1,6 +1,6 @@
 name: git-operator
-version: 0.1.0
-docs-version: 0.1.0
+version: 0.1.1
+docs-version: 0.1.1
 tagline: Keep each T3 Code thread's git commits attributed to the human operator it works for.
 blurb: A session-start hook for Claude Code and Codex in shared Wyrd workspaces. It tells the agent which operator its T3 Code thread is registered to, or asks it to have the user register one, so plain git, scripts and hooks commit and push as the right person. It needs the workspace git shim and `git operator` command from workspace-dotfiles.
 status: preview
@@ -37,12 +37,13 @@ owner: wyrd-company/agent-marketplace
 licence: MIT
 docs-path: docs/user/git-operator
 release:
-  version: 0.1.0
-  date: 2026-11-13T17:19:41.000Z
-  url: https://github.com/wyrd-company/agent-marketplace/releases/tag/git-operator%400.1.0
-  notes: |
-    ## 0.1.0
+  version: 0.1.1
+  date: 2026-12-24T23:44:34.000Z
+  url: https://github.com/wyrd-company/agent-marketplace/releases/tag/git-operator%400.1.1
+  notes: |+
+    ## 0.1.1
 
     ### Features
 
-    - First release: a SessionStart hook for Claude Code and Codex that tells the agent which git operator its T3 Code thread commits as, or asks it to have the user register one with `git operator set`.
+    - In a thread that commits as its agent's own bot by a Kynes token, repeats what the token says instead of telling the agent to ask for an operator. It needs `git operator bot` from workspace-dotfiles, and works as before without it.
+

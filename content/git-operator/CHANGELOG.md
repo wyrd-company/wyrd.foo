@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+### Features
+
+- In a thread that commits as its agent's own bot by a Kynes token, repeats what the token says instead of telling the agent to ask for an operator. It needs `git operator bot` from workspace-dotfiles, and works as before without it.
+
 ## 0.1.0
 
 ### Features
