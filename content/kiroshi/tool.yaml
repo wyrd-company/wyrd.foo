@@ -1,6 +1,6 @@
 name: Kiroshi
-version: 0.2.2
-docs-version: 0.2.3
+version: 0.3.0
+docs-version: 0.3.0
 tagline: Bring your team's tools into T3 Code Desktop through plugins.
 blurb: An unofficial T3 Code web frontend with additive extension points and a Node.js plugin-host service (Controller and Agents) that serves signed frontend assets and runs JavaScript and WebAssembly plugins.
 status: preview
@@ -78,11 +78,11 @@ owner: wyrd-company/kiroshi
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.2.2
-  date: 2026-12-23T23:01:12.000Z
-  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.2.2
+  version: 0.3.0
+  date: 2026-12-24T06:56:09.000Z
+  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.3.0
   notes: |+
-    ### Features
+    ### Breaking
 
-    - The Dev Container Feature now runs Kiroshi as an s6-overlay service, and `kiroshi-update` installs a new version in the running container without a rebuild. An Agent keeps its identity, approval, and state across updates and rebuilds. The Feature installs the latest Kiroshi unless you set `version`, listens on loopback unless you set `host`, and gains `serviceUser` and `dnsName`. It now needs a Debian or Ubuntu image with s6-overlay 3 and `"overrideCommand": false`. The `readyTimeoutMs` and `maxRestarts` options and the scripts in `/usr/local/share/kiroshi` are gone, and `kiroshi-service` now starts the service; use `kiroshi` for commands. Write `owners` and `pairingOrigins` as comma-separated lists, because the Dev Container CLI removes the quotes from a JSON array. Options that Kiroshi would refuse now fail the build. See the Dev Container guide.
+    - Remove Agent enrollment codes so requesting enrollment and owner approval is the only way to add an Agent. Remove the POST /api/agents/enrollment-codes endpoint, the enrollment-code form on /controller, enrollment-codes.json, the agent.enroll-code configuration setting (along with --agent-enroll-code-* flags and KIROSHI_AGENT_ENROLL_CODE_* variables), and the code field of the Agent enroll message. Remove any agent.enroll-code entries from config.yml and --agent-enroll-code-* flags before upgrading; startup now fails on leftover YAML or CLI code settings. Already-enrolled Agents keep working without re-enrolling, and unenrolled Controllers or Agents older than 0.2.1 can no longer enroll with 0.3.0.
 
