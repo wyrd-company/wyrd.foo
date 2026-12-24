@@ -1,5 +1,5 @@
 name: toha
-version: 0.6.0
+version: 0.6.1
 docs-version: 0.1.4
 tagline: Generate projects and files from templates.
 blurb: Toha uses one interview for terminal users, scripts, agents, and Rust callers.
@@ -135,45 +135,11 @@ owner: wyrd-company/toha
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.0
-  date: 2026-12-21T16:49:05.000Z
-  url: https://github.com/wyrd-company/toha/releases/tag/0.6.0
-  notes: |-
-    ## What's Changed
-    * chore(deps): update actions/setup-go digest to d8cbb80 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/85
-    * chore(deps): update rust crate jiff to v1.1.0 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/88
-    * chore(deps): update taiki-e/install-action digest to b5eb956 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/99
-    * chore(deps): update rust crate globset to v0.4.22 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/100
-    * chore(deps): update rust crate jsonc-parser to v0.34.2 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/101
-    * chore(deps): update rust crate regex to v1.13.2 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/102
-    * chore(deps): update rust crate sha2 to v0.11.3 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/103
-    * chore(deps): update rust crate toml to v1.2.3 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/104
-    * fix(deps): hold gix below 0.91 for Rust 1.88 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/106
-    * fix(deps): update rust crate jsonschema to 0.64.0 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/107
-    * fix(deps): update rust crate minijinja to v3 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/108
-    * chore(deps): update taiki-e/install-action digest to ba5e746 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/109
-    * chore(deps): update rust crate getrandom to v0.4.4 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/110
-    * chore(deps): update rust crate serde_json to v1.0.157 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/111
-    * chore(deps): update taiki-e/install-action digest to 796b71f by @renovate[bot] in https://github.com/wyrd-company/toha/pull/113
-    * chore(deps): update rust crate jiff to v1.1.1 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/114
-    * chore(deps): update taiki-e/install-action digest to 17db323 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/117
-    * chore(deps): update rust crate serde to v1.0.230 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/118
-    * chore(deps): update dependency cargo-zigbuild to v0.25.1 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/119
-    * chore(deps): update taiki-e/install-action digest to 8ec25d6 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/120
-    * chore(deps): update rust crate indexmap to v2.15.0 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/121
-    * fix(deps): update rust crate jsonschema to 0.66.0 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/122
-    * fix(deps): update rust crate jsonschema to 0.67.0 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/123
-    * chore(deps): update rust crate which to v8.0.7 by @renovate[bot] in https://github.com/wyrd-company/toha/pull/105
-    * fix: skip answer constraints for unasked questions by @wyrd-codex[bot] in https://github.com/wyrd-company/toha/pull/129
-    * docs: design versioned template updates and answer replay by @wyrd-codex[bot] in https://github.com/wyrd-company/toha/pull/127
-    * chore(deps): reconcile Renovate updates in one tested dependency graph by @wyrd-claude[bot] in https://github.com/wyrd-company/toha/pull/131
-    * fix(cli): report messages from scripted template updates by @wyrd-codex[bot] in https://github.com/wyrd-company/toha/pull/128
-    * chore(deps): lock file maintenance by @renovate[bot] in https://github.com/wyrd-company/toha/pull/124
-    * feat: carry declared template versions across applications by @wyrd-claude[bot] in https://github.com/wyrd-company/toha/pull/133
-    * fix: publish docs with their release and move the docs version with the docs by @wyrd-claude[bot] in https://github.com/wyrd-company/toha/pull/132
-    * feat: let templates read previous answers and replay skipped answers reproducibly by @wyrd-claude[bot] in https://github.com/wyrd-company/toha/pull/135
-    * chore(release): prepare Toha 0.6.0 and docs 0.1.4 by @wyrd-claude[bot] in https://github.com/wyrd-company/toha/pull/137
-    * feat: prepare Toha 0.6.0 template upgrades by @wyrd-codex[bot] in https://github.com/wyrd-company/toha/pull/126
+  version: 0.6.1
+  date: 2026-12-24T13:39:02.000Z
+  url: https://github.com/wyrd-company/toha/releases/tag/0.6.1
+  notes: |+
+    ### Fixes
 
+    - Run the Windows release executable without installing the Microsoft Visual C++ Redistributable.
 
-    **Full Changelog**: https://github.com/wyrd-company/toha/compare/0.5.1...0.6.0
