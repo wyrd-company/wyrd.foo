@@ -1,5 +1,5 @@
 name: kynes
-version: 0.1.3
+version: 0.1.4
 docs-version: 0.1.2
 tagline: Signed authority that operators grant to agents, and agents verify and delegate.
 blurb: An operator signs a token that states what one agent thread or workflow may do on their behalf. Any agent verifies it with the operator's public key, reads who granted what to whom, and passes a narrower copy to the agents it delegates to.
@@ -67,19 +67,12 @@ owner: wyrd-company/kynes
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.1.3
-  date: 2026-12-23T12:27:33.000Z
-  url: https://github.com/wyrd-company/kynes/releases/tag/0.1.3
+  version: 0.1.4
+  date: 2026-12-24T20:08:48.000Z
+  url: https://github.com/wyrd-company/kynes/releases/tag/0.1.4
   notes: |+
-    ### Features
-
-    - Add kynes health probe command, container HEALTHCHECK, and storage/OpenBao checks in /healthz.
-    - Allow agents to submit token requests via kynes request and operators to review, edit, approve and sign, or deny them in the web interface.
-
     ### Fixes
 
-    - Redact internal database paths and OpenBao addresses from 5xx API responses.
-    - Update the bundled kynes skill for tool-checked tokens, safe Dagu token handoff, bounded unattended exit-3 retries, and kynes request, and add missing vault-auth flag descriptions.
-    - Show the official Kynes mark in the web interface header and sign-in page.
-    - Add a Report an issue link to the web interface.
+    - A configuration error no longer repeats what a file holds: it quotes no value, apart from a valid OpenBao address, and no name that is not a setting, and reports YAML that does not parse by line and column only. Configuration errors and `config show` no longer print the user name or password of a URL setting.
+    - `BAO_TOKEN` and `VAULT_TOKEN` are now used only with the server that their own `BAO_ADDR` or `VAULT_ADDR` names: when that variable is set and another server is in effect, the service refuses to start instead of sending the token there.
 
