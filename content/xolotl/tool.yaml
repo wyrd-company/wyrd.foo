@@ -1,5 +1,5 @@
 name: xolotl
-version: 0.8.2
+version: 0.8.3
 docs-version: 0.1.6
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
@@ -78,16 +78,13 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.8.2
-  date: 2026-12-23T08:48:02.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.8.2
+  version: 0.8.3
+  date: 2026-12-24T02:50:17.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.8.3
   notes: |+
     
     ### Fixes
 
-    - Fix the Homebrew formula so the tap accepts releases.
-    - Update the bundled SQLite to 3.54.1, which fixes [CVE-2026-119375](https://nvd.nist.gov/vuln/detail/CVE-2026-119375), and update other Rust and web UI dependencies. TLS connections now [prefer the hybrid post-quantum `X25519MLKEM768` key exchange, with P-384 as the first classical choice](https://github.com/rustls/rustls/releases/tag/v%2F0.23.48), and outbound TLS 1.3 connections [offer a P-384 key share alongside the post-quantum one](https://github.com/rustls/rustls/releases/tag/v%2F0.23.49).
-    - Building from source requires Rust 1.95, matching the locked dependencies.
-    - Replace Xolotl's direct use of the unmaintained Chrono date-time library with Jiff while preserving stored timestamps, export formats, and local time display in the CLI.
-    - A Codex, Claude or OpenCode Go account now returns to rotation on its own once a usage poll shows its quota is no longer exhausted. This fixes accounts that stayed blocked until the old reset time after a successful usage reset, unless an operator selected Retry. With usage polling on, this happens within one polling interval of the provider reporting the reset.
+    - Populate session keys for Antigravity requests so exchanges can be grouped by conversation.
+    - Update the `url` dependency to 2.5.9 (with `form_urlencoded` 1.2.3), fixing [RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592.html) ([GHSA-hrj5-67jp-wqp9](https://github.com/advisories/GHSA-hrj5-67jp-wqp9)), a stack overflow in `Url::origin()` on nested `blob:` URLs.
 
