@@ -1,6 +1,6 @@
 name: agent-svgtools
-version: 0.2.2
-docs-version: 0.1.1
+version: 0.2.3
+docs-version: 0.1.2
 tagline: Close the loop for agents authoring SVG from images.
 blurb: A machine-first Rust CLI that helps agents reconstruct raster artwork as maintainable SVG by inspecting structure, rendering candidates, scoring visual agreement, and localizing differences.
 status: stable
@@ -44,6 +44,25 @@ highlights:
 media:
   - src: assets/demo.gif
     caption: Agent reconstructing an owl with agent-svgtools
+    alt: Terminal recording showing agent-svgtools colors, foreground judge scores, side-by-side comparison cards, and a final inspect audit across an owl SVG reconstruction.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - usage
+          - automate-visual-checks
+      - group: Explanation
+        pages:
+          - overview
+          - scoring
+      - group: References
+        pages:
+          - commands
 logo: assets/logo.svg
 logo-dark: assets/logo-dark.svg
 favicon: assets/favicon.svg
@@ -53,26 +72,11 @@ owner: wyrd-company/agent-svgtools
 licence: MIT
 docs-path: docs/user
 release:
-  version: 0.2.2
-  date: 2026-12-24T13:35:40.000Z
-  url: https://github.com/wyrd-company/agent-svgtools/releases/tag/0.2.2
+  version: 0.2.3
+  date: 2026-12-25T07:58:25.000Z
+  url: https://github.com/wyrd-company/agent-svgtools/releases/tag/0.2.3
   notes: |+
-    ### Features
-
-    - Default TOON output follows TOON spec v4.4. Empty arrays print as `key: []` instead of `key[0]:`, and strings that start with `#`, such as hex colours, are quoted. A decoder for an earlier TOON spec cannot read the new output.
-
     ### Fixes
 
-    - Update trace to vtracer 1.0 for shared cutout boundaries and revised path fitting. Trace summaries count the paths and fill colors emitted in the SVG.
-    - Install agent-svgtools from npm on Windows when Git Bash is on PATH.
-    - SVG parsing rejects repeated default namespace declarations, reserved XML processing instructions, invalid character references, and elements with more than 65,535 attributes. Rendering also rejects general references to parameter entities.
-    - Render SVG colors written with CSS hwb() syntax and decode lossless WebP references with a width or height of 16,384 pixels.
-    - Building from source now requires Rust 1.89 or later. SVG rendering uses resvg 0.51, which changes the rendering of some filters, clips, markers, dashed paths, and text.
-    - Update SVG rendering to resvg 0.50 for corrected inherited colors, filters, and fractional patterns, and apply stylesheet rules across XML comments.
-      
-      The renderer lowers its SVG tree nesting limit to 256 levels, including elements reached through `<use>`. Some previously accepted SVGs now return a parse error.
-    - Manage versions, changelog entries, and release tags with Intentional.
-    - Add a command reference, score-reading guidance, text handling, and warning signs for unsuitable images to the agent skill.
-    - Run the Windows release executable without installing the Microsoft Visual C++ Redistributable.
-    - Inspect ignores SVG attribute names in other namespaces and prefers href over xlink:href.
+    - Complete --help descriptions for trace coloring modes and max-regions default.
 
