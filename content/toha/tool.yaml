@@ -1,6 +1,6 @@
 name: toha
 version: 0.6.1
-docs-version: 0.1.4
+docs-version: 0.1.5
 tagline: Generate projects and files from templates.
 blurb: Toha uses one interview for terminal users, scripts, agents, and Rust callers.
 status: preview
@@ -89,43 +89,51 @@ media:
     caption: Toha records an application, then updates the project from it.
     alt: Terminal recording of toha applying a template, showing the applied record, and running an update.
 nav:
-  - section: Get started
+  - section: Users
     groups:
-      - group: Basics
+      - group: Tutorials
         pages:
-          - overview
+          - first-template
+      - group: How-to guides
+        pages:
           - install
-  - section: Authoring templates
-    groups:
-      - group: Templates
-        pages:
-          - templates
-      - group: The interview
-        pages:
+          - templates-management
           - template-interviews
           - template-flow
-          - template-jinja
-      - group: Output
-        pages:
           - template-files
           - template-injection
           - template-hooks
-  - section: Using Toha
-    groups:
-      - group: Templates
-        pages:
-          - templates-management
-          - template-registries
-          - configuration
-      - group: Projects
-        pages:
           - updating-projects
           - generating-into-subpaths
-  - section: Library
+          - configuration
+          - template-registries
+      - group: Explanation
+        pages:
+          - overview
+          - templates
+          - template-jinja
+      - group: References
+        pages:
+          - command-line
+          - template-format
+          - jinja-reference
+          - configuration-reference
+          - applied-record
+  - section: Developers
     groups:
-      - group: Library
+      - group: Tutorials
+        pages:
+          - rust-library-tutorial
+      - group: How-to guides
         pages:
           - using-toha-from-rust
+      - group: Explanation
+        pages:
+          - interview-engine-and-protocol
+      - group: References
+        pages:
+          - interview-protocol
+          - rust-library
 logo: assets/logo.svg
 logo-dark: assets/logo-dark.svg
 favicon: assets/favicon.svg
