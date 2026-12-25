@@ -1,0 +1,72 @@
+name: vault-keyring
+version: 0.1.0
+docs-version: 0.1.0
+tagline: A Linux keyring that keeps its entries in OpenBao or HashiCorp Vault.
+blurb: Programs such as gh keep your logins off the disk when the machine has a keyring. Containers and remote workspaces rarely have one. vault-keyring gives them one that outlives the machine, and lets you sign in once and use the login on every machine you choose.
+status: preview
+category: Agent Infrastructure
+kinds:
+  - kind: cli
+    install:
+      - os:
+          - linux
+        command: brew install wyrd-company/tools/vault-keyring
+        method: homebrew
+highlights:
+  - Works with gh, Docker's credential helper, secret-tool, Python's keyring and other programs as they are.
+  - Keeps nothing on disk, so a rebuilt machine finds its logins again.
+  - Shares the logins you choose between machines, and OpenBao policy decides which machines take part.
+  - Keeps a machine with an out-of-date GitHub login from deleting the renewed one.
+  - Runs only while a program uses it, and never asks for a password.
+media:
+  - src: assets/stores.png
+    caption: Each machine keeps its own logins in a private store, and the logins you share in a store that both use.
+    alt: Two machines beside OpenBao. Each is joined to its own private store, and both are joined to one shared store.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - share-a-github-login
+          - keep-docker-logins
+      - group: Explanation
+        pages:
+          - where-logins-live
+  - section: Administration
+    groups:
+      - group: How-to guides
+        pages:
+          - set-up-openbao
+  - section: References
+    groups:
+      - group: References
+        pages:
+          - command-line
+          - configuration
+logo: assets/logo.svg
+logo-dark: assets/logo-dark.svg
+favicon: assets/favicon.svg
+social-image: assets/social-image.png
+release-unit: vault-keyring
+owner: wyrd-company/vault-keyring
+licence: Apache-2.0
+docs-path: docs/user
+release:
+  version: 0.1.0
+  date: 2026-12-25T02:46:02.000Z
+  url: https://github.com/wyrd-company/vault-keyring/releases/tag/0.1.0
+  notes: |
+    ### Breaking
+
+    - First release of vault-keyring, a Linux keyring that keeps its entries in OpenBao or HashiCorp Vault.
+      
+      - **Programs work as they are.** `gh`, Docker's `secretservice` credential helper, `secret-tool`, Python's `keyring` and others reach it through the Secret Service on the D-Bus session bus.
+      - **Nothing is on disk.** Every entry is in OpenBao, where a rebuilt machine finds it again.
+      - **Machines share the logins you choose.** Signing in, renewing and signing out on one takes effect on all of them, and OpenBao policy decides which machines take part.
+      - **A renewed GitHub login is safe** from a machine that still holds the old one.
+      - **It runs only while a program uses it.** `vault-keyring register` sets it up, and the session bus starts it.
+      - **Install it** with `brew install wyrd-company/tools/vault-keyring` on Linux, x86_64 and aarch64, or from the archives of the GitHub release.
