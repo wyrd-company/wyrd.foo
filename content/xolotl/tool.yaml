@@ -1,5 +1,5 @@
 name: xolotl
-version: 0.8.4
+version: 0.9.0
 docs-version: 0.1.6
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
@@ -21,7 +21,7 @@ highlights:
   - Give coding agents one URL and one client key for subscriptions, AI gateways and MCP servers.
   - Keep every real credential in OpenBao, never in the agents' containers.
   - Spread requests over several accounts per provider and move to the next when one reaches its quota.
-  - Translate between the Anthropic Messages, OpenAI Responses and Chat Completions formats, so a client can use a model from another provider.
+  - Give each provider its own path, so a client only ever reaches and pays the provider it was pointed at.
   - Serve one MCP server at /mcp with code-mode access to the upstream MCP servers a key's policy allows.
   - Set providers, models, MCP tools and limits per client key, and administer from a web UI or the CLI.
 media:
@@ -78,14 +78,33 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.8.4
-  date: 2026-12-24T08:01:54.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.8.4
+  version: 0.9.0
+  date: 2026-12-25T07:59:16.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.0
   notes: |+
     
-    ### Features
+    ### Breaking
 
-    - Every provider now has its own path, such as `/claude`, `/codex` and `/grok`. A client pointed there sees and reaches only that provider's models, so Claude Code is no longer offered Claude models that Vercel resells. The shared URL works as before, and is going away in a later release.
+    - An LLM request now always names its provider in the URL. The shared URL is gone: `/v1/...` and `/backend-api/codex/...` answer 404. Change the base URL of every client that uses it. 0.8.4 already serves the new paths, so you can do this before the upgrade; from an older release, upgrade to 0.8.4 first or change the URLs when you upgrade.
       
-      On the paths that already existed, `/opencode-go` and those of provider accounts such as `/vercel`, two things change. `GET /<provider>/v1/models` lists the models your policy allows instead of the provider's whole list. LLM requests there now follow the policy's renames and aliases, and are checked and re-encoded as on the shared URL instead of being forwarded byte for byte.
+      - Claude Code: `ANTHROPIC_BASE_URL=<xolotl>/claude`.
+      - Codex: `base_url = "<xolotl>/codex/v1"` and, if you set it, `model_catalog_url = "<xolotl>/codex/backend-api/codex/models"`.
+      - A client set up with a ChatGPT base URL that ends in `/backend-api`: `<xolotl>/codex/backend-api`.
+      - Grok: `base_url = "<xolotl>/grok/v1"`.
+      - An Anthropic SDK: `<xolotl>/<provider>`, without `/v1`. The provider is `claude` for Claude subscriptions, or the name of a provider account.
+      - An OpenAI SDK or an embeddings client: `<xolotl>/<provider>/v1`.
+      
+      `/mcp`, `/v0/management/` and the web UI stay where they are.
+      
+      xolotl no longer translates between the Anthropic Messages, OpenAI Responses and Chat Completions formats, and a request never moves to another provider. If a client relied on translation, point it at a provider that speaks its format, or change the format it uses.
+      
+      Policies name models with `renames` alone, and each rename belongs to its provider, so two providers can give a model the same name. `precedence`, `winners` and `aliases` are gone. Stored policies are converted when xolotl reads them, and an alias becomes a rename of its first target on each provider. Check policies that use aliases:
+      
+      - A model has one name. An alias is dropped, with a warning in the log, if its model already has a rename or another alias. An alias that only repeats its model's own name gives way without a warning, because that name still works.
+      - A renamed model is listed under its new name only. Its own name still works in requests, unless another model on the same provider has been renamed to it. Then `<provider>/<model>` still reaches it.
+      - An alias could reach a model that the policy's rules deny. A rename can't. The first rule that matches decides, so change the rule that denies the model, or put an allow rule for `<provider>/<model>` above it.
+      - An alias could give the name of a model the provider lists to one it serves without listing it. A rename can't: the listed model keeps its name.
+      - An alias no longer falls back to its other targets.
+      
+      `xolotl policies put` refuses a file that still has a removed field. `translated_endpoints` is gone from the model lists and the admin API. In a policy's view, each entry of `models` has a `provider`, a `name` and a `model` instead of `targets` and `alias`, `taken_by` is the name of a model, and `shared` is gone.
 
