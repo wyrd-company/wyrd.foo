@@ -84,6 +84,9 @@ Before such a product's links and redirects go live,
 `pnpm check:external <key>` fetches every URL they lead to and fails unless
 each answers 2xx after redirects, and unless a made-up path under the site
 and under the docs answers 404 or 410.
+
+To give a product a new key, add its old and new keys to `src/lib/renamed.ts`
+before its first publish under the new one. Its old URLs then redirect.
 The docs contract in `src/schema/` validates `tool.yaml` and page front matter,
 and the Astro content collections (`src/content.config.ts`) read the folders
 through it, so a product that breaks the contract fails the build.
@@ -149,7 +152,7 @@ src/
     ├── index.astro          # front-page catalog
     ├── releases.xml.ts      # RSS feed of every product’s latest release
     ├── releases.astro       # every product's latest release
-    ├── [redirects].ts       # /_redirects: old docs URLs of external products
+    ├── [redirects].ts       # /_redirects: old URLs of external and renamed products
     ├── 404.astro            # the page for every URL that has no page
     ├── tools/[key].astro    # product pages
     ├── tools/[key]/releases.astro  # each product's full changelog
