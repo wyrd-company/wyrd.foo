@@ -250,8 +250,10 @@ async function productOutput(ctx: Context, tree: Tree, key: string, entry: Produ
   const files = new Map<string, Uint8Array>();
   const unitId = releaseUnitOf(key, entry);
   const unit = codeUnit(ctx, key, unitId);
-  if (ctx.config !== undefined && !ctx.config.has(`${key}-docs`)) {
-    ctx.findings.unmet("docs unit", { key, file: INTENTIONAL_CONFIG, message: `has no docs unit ${key}-docs` });
+  // A product that took a new key can keep both its old units, because intentional cannot rename a released one.
+  const docsUnits = [...new Set([`${key}-docs`, `${unitId}-docs`])];
+  if (ctx.config !== undefined && !docsUnits.some((id) => ctx.config!.has(id))) {
+    ctx.findings.unmet("docs unit", { key, file: INTENTIONAL_CONFIG, message: `has no docs unit ${docsUnits.join(" or ")}` });
   }
 
   const changelog = unit === undefined ? undefined : await codeChangelog(ctx, key, unit);
