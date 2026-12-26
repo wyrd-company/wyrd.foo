@@ -1,6 +1,6 @@
 name: Kiroshi
-version: 0.3.0
-docs-version: 0.3.0
+version: 0.3.1
+docs-version: 0.3.1
 tagline: Bring your team's tools into T3 Code Desktop through plugins.
 blurb: An unofficial T3 Code web frontend with additive extension points and a Node.js plugin-host service (Controller and Agents) that serves signed frontend assets and runs JavaScript and WebAssembly plugins.
 status: preview
@@ -78,11 +78,11 @@ owner: wyrd-company/kiroshi
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.3.0
-  date: 2026-12-24T06:56:09.000Z
-  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.3.0
+  version: 0.3.1
+  date: 2026-12-26T07:22:37.000Z
+  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.3.1
   notes: |+
-    ### Breaking
+    ### Features
 
-    - Remove Agent enrollment codes so requesting enrollment and owner approval is the only way to add an Agent. Remove the POST /api/agents/enrollment-codes endpoint, the enrollment-code form on /controller, enrollment-codes.json, the agent.enroll-code configuration setting (along with --agent-enroll-code-* flags and KIROSHI_AGENT_ENROLL_CODE_* variables), and the code field of the Agent enroll message. Remove any agent.enroll-code entries from config.yml and --agent-enroll-code-* flags before upgrading; startup now fails on leftover YAML or CLI code settings. Already-enrolled Agents keep working without re-enrolling, and unenrolled Controllers or Agents older than 0.2.1 can no longer enroll with 0.3.0.
+    - Refresh Kiroshi for upstream T3 Code v0.1.18 and Node.js 26.15.1. Rebuilds the signed custom frontend against T3 Code v0.1.18 so T3 Code Desktop v0.1.18 loads Kiroshi without triggering the version-mismatch recovery page, updates the `@wyrd-company/kiroshi` npm package `engines.node` requirement and `ghcr.io/wyrd-company/kiroshi` container base image to Node.js 26.15.1, and updates the getting-started and container deployment guides.
 
