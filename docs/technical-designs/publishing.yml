@@ -558,7 +558,8 @@ proposed-design:
   release-units: |
     intentional writes both versions into `docs.yml` as committed yaml
     projections. The code unit is the product's release unit; it projects
-    `version`. The docs unit, `<key>-docs`, projects `docs-version`.
+    `version`. The docs unit, `<key>-docs` or `<release-unit>-docs`, projects
+    `docs-version`.
 
     ```yaml
     # .intentional/config.yml
@@ -584,8 +585,11 @@ proposed-design:
 
     - `version` is the code unit's version: the version a user installs.
     - `docs-version` is the docs unit's version. The docs unit is
-      `<key>-docs`, at path `docs/user`, with `depends-on: [<code unit>]` and
-      the tag `<key>-docs@{version}`. Projection file paths are root-relative:
+      `<key>-docs`, or `<release-unit>-docs` for a product that kept its
+      units when it took a new key. It is at path `docs/user`, with
+      `depends-on: [<code unit>]` and the tag `{id}@{version}`. Its id is also
+      what the calling workflow's tag pattern names. Projection file paths are
+      root-relative:
       a leading `/` names a path from the repo root, whatever the unit's
       path. A docs-only intent moves only `docs-version`, so docs
       release on their own, with their own intents, changelog and tags.
@@ -736,7 +740,8 @@ proposed-design:
     ```
 
     - The triggers are the repo's release workflow completing, a push of a
-      `<key>-docs@*` tag, and a manual run. The release workflow runs only
+      `<docs unit>@*` tag (`<key>-docs@*`, or `<release-unit>-docs@*` when
+      that is the unit's id), and a manual run. The release workflow runs only
       for release tags, so a successful run from a push names a release tag
       as its head branch, and the publisher reads that tag's GitHub Release
       after the release workflow creates it. The `if:` guard accepts a
