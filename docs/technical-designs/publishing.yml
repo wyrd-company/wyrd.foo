@@ -54,8 +54,10 @@ proposed-design:
       tag. A draft Release does not count. Feature entries are the exception:
       see `feature-entries`.
     - Each product, except a feature entry or an external product, has a
-      docs unit, `<key>-docs`. Docs units are tag-only: they have no GitHub
-      Release, so the repo's Releases list shows only what users install.
+      docs unit, `<key>-docs` or `<release-unit>-docs`. The second lets a
+      product take a new key and keep its released units, which intentional
+      cannot rename. Docs units are tag-only: they have no GitHub Release, so
+      the repo's Releases list shows only what users install.
 
     In publish mode an unmet requirement is an error. In local mode it is a
     warning.
@@ -158,7 +160,7 @@ proposed-design:
     | --- | --- | --- |
     | `name` | yes | Display name, one line. |
     | `version` | yes | The installed version, from the product's code unit. SemVer 2.0.0. Written by intentional. |
-    | `docs-version` | yes | The docs version, from the docs unit `<key>-docs`. SemVer 2.0.0. Written by intentional. |
+    | `docs-version` | yes | The docs version, from the docs unit `<key>-docs` or `<release-unit>-docs`. SemVer 2.0.0. Written by intentional. |
     | `release-unit` | no | The product's code release unit. Default: the product key. |
     | `tagline`, `blurb` | yes | One line, and the description in the hero. |
     | `status` | yes | `stable`, `preview` or `planned`. |

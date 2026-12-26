@@ -244,7 +244,7 @@ export const navSchema = z
 export const productEntryShape = {
   name: oneLine,
   version: semver.describe("The installed version, from the code unit. Written by intentional."),
-  "docs-version": semver.describe("The docs version, from the docs unit <key>-docs. Written by intentional."),
+  "docs-version": semver.describe("The docs version, from the docs unit <key>-docs or <release-unit>-docs. Written by intentional."),
   "release-unit": releaseUnitId.optional().describe("The code release unit. Default: the product key."),
   tagline: oneLine,
   blurb: z.string().min(1),

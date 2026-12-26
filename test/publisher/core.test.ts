@@ -152,6 +152,25 @@ describe("publisher core: checks", () => {
     assert.ok(local.findings.some((finding) => finding.severity === "warning" && finding.requirement === "docs unit" && finding.key === "alpha-cli"));
   });
 
+  it("the docs unit can carry the name of the product's release unit", async () => {
+    const files = alphaFiles();
+    const docs = parse(files["docs/user/docs.yml"].toString());
+    docs.products["alpha-cli"]["release-unit"] = "old-name";
+    files["docs/user/docs.yml"] = stringify(docs);
+    const config = parse(files[".intentional/config.yml"].toString());
+    const units = config["release-units"];
+    config["release-units"] = { ...units, "old-name": units["alpha-cli"], "old-name-docs": units["alpha-cli-docs"] };
+    delete config["release-units"]["alpha-cli"];
+    delete config["release-units"]["alpha-cli-docs"];
+    files[".intentional/config.yml"] = stringify(config);
+    const docsFindings = async () => (await computeRepo(input(files))).findings.filter((finding) => finding.key === "alpha-cli" && finding.requirement === "docs unit").map((finding) => finding.message);
+    assert.deepEqual(await docsFindings(), []);
+
+    delete config["release-units"]["old-name-docs"];
+    files[".intentional/config.yml"] = stringify(config);
+    assert.deepEqual(await docsFindings(), ["has no docs unit alpha-cli-docs or old-name-docs"]);
+  });
+
   it("a page without front matter fails the repo; the docs changelog needs none", async () => {
     const files = { ...alphaFiles(), "docs/user/alpha-cli/notes.md": "# No front matter\n" };
     const result = await computeRepo(input(files));
