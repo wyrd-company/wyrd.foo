@@ -353,7 +353,8 @@ proposed-design:
     A product that takes a new key leaves its old one to redirects.
     `src/lib/renamed.ts` maps each old key to its new one, and `/_redirects`
     sends `/docs/<old>`, `/tools/<old>`, `/tools/<old>.md` and everything
-    under the first two to the same place under the new key, with a 301. The
+    under `/docs/<old>/`, `/tools/<old>/` and `/assets/<old>/` to the same
+    place under the new key, with a 301. The
     rules appear once the site publishes the new key and no longer the old
     one, so the entry can land before the product's first release under its
     new name. Entries are not removed.

@@ -25,5 +25,6 @@ export function renamedRedirects(published: ReadonlySet<string>, renamed: Readon
       { from: `/tools/${from}`, to: `/tools/${to}`, status: 301 },
       { from: `/tools/${from}.md`, to: `/tools/${to}.md`, status: 301 },
       { from: `/tools/${from}/*`, to: `/tools/${to}/:splat`, status: 301 },
+      { from: `/assets/${from}/*`, to: `/assets/${to}/:splat`, status: 301 },
     ]);
 }

@@ -4,7 +4,7 @@ import { redirectsFile } from "../src/lib/external";
 import { RENAMED_PRODUCTS, renamedRedirects } from "../src/lib/renamed";
 
 describe("a renamed product", () => {
-  it("sends every old docs and product URL to the same place under the new key", () => {
+  it("sends every old docs, product and asset URL to the same place under the new key", () => {
     expect(redirectsFile(renamedRedirects(new Set(["toha", "dcbuild"])))).toBe(
       [
         "/docs/dcb /docs/dcbuild 301",
@@ -12,6 +12,7 @@ describe("a renamed product", () => {
         "/tools/dcb /tools/dcbuild 301",
         "/tools/dcb.md /tools/dcbuild.md 301",
         "/tools/dcb/* /tools/dcbuild/:splat 301",
+        "/assets/dcb/* /assets/dcbuild/:splat 301",
         "",
       ].join("\n"),
     );
