@@ -1,5 +1,5 @@
 name: toha
-version: 0.6.1
+version: 0.6.2
 docs-version: 0.1.6
 tagline: Generate projects and files from templates.
 blurb: Toha uses one interview for terminal users, scripts, agents, and Rust callers.
@@ -143,11 +143,11 @@ owner: wyrd-company/toha
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.1
-  date: 2026-12-24T13:39:02.000Z
-  url: https://github.com/wyrd-company/toha/releases/tag/0.6.1
+  version: 0.6.2
+  date: 2026-12-27T16:12:14.000Z
+  url: https://github.com/wyrd-company/toha/releases/tag/0.6.2
   notes: |+
     ### Fixes
 
-    - Run the Windows release executable without installing the Microsoft Visual C++ Redistributable.
+    - Document every public item of the Rust library, so its API reference on docs.rs explains each type, function, field and error.
 
