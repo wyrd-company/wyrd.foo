@@ -1,6 +1,6 @@
 name: deck
-version: 0.1.3
-docs-version: 0.1.2
+version: 0.1.4
+docs-version: 0.1.3
 tagline: Discord conversations for agent sessions.
 blurb: An agent-friendly Discord client that posts questions, reads replies and connects each conversation to its local session. A separate service holds bot tokens and publishes activity to NATS JetStream; the CLI authenticates with an OpenBao or Vault Transit key.
 status: preview
@@ -34,7 +34,7 @@ kinds:
       - os:
           - macos
           - linux
-        command: See https://github.com/wyrd-company/deck/releases for archives and checksums.txt.
+        command: See https://github.com/wyrd-company/deck/releases for archives and SHA256SUMS.
         method: archive
   - kind: app
     install:
@@ -49,6 +49,44 @@ highlights:
 media:
   - src: assets/demo.gif
     caption: An offline, synthetic conversation through the real CLI, with posting, listening, unread cursors and session resolution.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - configuration
+          - authentication
+          - posting
+          - reading
+          - service
+      - group: Explanation
+        pages:
+          - overview
+          - sessions-and-cursors
+          - service-architecture
+      - group: References
+        pages:
+          - command-line
+          - configuration-reference
+  - section: Developers
+    groups:
+      - group: Tutorials
+        pages:
+          - event-relay-tutorial
+      - group: How-to guides
+        pages:
+          - events
+      - group: Explanation
+        pages:
+          - event-delivery-and-transport
+      - group: References
+        pages:
+          - activity-events
+          - grpc-api
 logo: assets/icon-light.svg
 logo-dark: assets/icon-dark.svg
 favicon: assets/favicon.svg
@@ -58,19 +96,26 @@ owner: wyrd-company/deck
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.1.3
-  date: 2026-11-17T07:31:03.000Z
-  url: https://github.com/wyrd-company/deck/releases/tag/0.1.3
+  version: 0.1.4
+  date: 2026-12-27T17:24:31.000Z
+  url: https://github.com/wyrd-company/deck/releases/tag/0.1.4
   notes: |+
-    
+    ## deck 0.1.4
+
     ### Fixes
 
-    - Publish the APT and RPM packages as wyrd-deck: install with
-      `apt install wyrd-deck` or `dnf install wyrd-deck`. Ubuntu and Debian ship a
-      different program as `deck`, which `apt install deck` would install instead.
-      The command is still `deck`, and wyrd-deck conflicts with the other `deck`
-      package because both install /usr/bin/deck. Earlier releases stay in the
-      repositories under the old name. To upgrade from the `deck` package, run
-      `sudo dnf swap deck wyrd-deck` on Fedora; `sudo apt install wyrd-deck`
-      removes `deck` once you confirm.
+    - NATS startup failover with TLS after INFO uses the configured server list until a connection authenticates. List multiple reachable servers for startup failover.
+    - Update Deck's YAML parser to v4, which tightens YAML syntax checks. Add a space before an inline comment that immediately follows a quoted configuration value. Double-quoted strings now accept escaped slashes (`\/`). Remove the backslash before an apostrophe (`\'`) inside a double-quoted value.
+    - Report the exact configuration field for an invalid alias or persona name
+
+    ## deck-docs 0.1.3
+
+    ### Features
+
+    - Publish generated command, configuration, activity, and gRPC reference pages, downloadable schemas and examples, audience/kind navigation, and dedicated CLI captures
+
+    ### Fixes
+
+    - Add a Docker Compose example for running the service
+    - Document the JetStream consumer limit for Deck deployments on NATS Server 2.15
 
