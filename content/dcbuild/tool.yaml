@@ -1,0 +1,108 @@
+name: dcbuild
+version: 0.5.0
+docs-version: 0.1.5
+release-unit: dcb
+tagline: Build and run development containers from devcontainer.json.
+blurb: A single Go binary that builds devcontainer images on Docker's built-in BuildKit and creates, starts, and runs lifecycle commands in development containers through the Docker Engine API. Commands other than outdated, upgrade, features info, features resolve-dependencies, features test, features publish, templates metadata, and templates generate-docs write one JSON result line, except help, a valid exec and archive exports to stdout, so scripts and agents can read the outcome.
+status: preview
+category: Dev Containers
+order: 9
+kinds:
+  - kind: cli
+    install:
+      - os:
+          - macos
+          - linux
+        default: true
+        command: brew install wyrd-company/tools/dcbuild
+        method: homebrew
+      - os:
+          - macos
+          - linux
+        command: npm install --global @wyrd-company/dcbuild
+        method: npm
+      - os:
+          - linux
+        label: Debian, Ubuntu
+        command: sudo apt install dcbuild
+        method: apt
+      - os:
+          - linux
+        label: Fedora, RHEL
+        command: sudo dnf install dcbuild
+        method: rpm
+      - os:
+          - linux
+        command: paru -S dcbuild-bin
+        method: aur
+highlights:
+  - Reads the same devcontainer.json as the Dev Container CLI and installs the same OCI features.
+  - "One static binary: no Node.js and no docker command, only a reachable Docker Engine."
+  - Builds on the daemon's built-in BuildKit, with each feature as a separate cached step.
+  - Commands other than outdated, upgrade, features info, features resolve-dependencies, features test, features publish, templates metadata, and templates generate-docs write one JSON result line, except help, a valid exec and archive exports to stdout, so scripts and agents read the outcome without parsing logs.
+  - Creates containers that carry the upstream labels, so upstream tools and editors find them.
+media:
+  - src: assets/getting-started.gif
+    caption: Starting a dev container with dcbuild up, verifying it with dcbuild exec, and removing it with dcbuild down.
+    alt: Terminal recording showing dcbuild up starting a dev container, dcbuild exec verifying the remote user, workspace path, and postCreateCommand marker, and dcbuild down removing the container.
+  - src: assets/up-exec-down.png
+    caption: Bring up a container, run a command in it and remove it.
+    alt: Terminal output of dcbuild up and dcbuild down, each ending in a JSON result line, and of dcbuild exec printing the remote user, workspace path, and lifecycle marker.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - build-and-export-images
+          - create-before-first-start
+          - run-lifecycle-hooks-and-commands
+          - pass-secrets-at-startup
+          - install-dotfiles-on-startup
+          - install-agent-skill
+          - configure-workspace-mounts-and-labels
+          - manage-feature-lockfiles
+          - test-features
+          - package-and-document-features
+          - publish-features
+      - group: Explanation
+        pages:
+          - overview
+          - devcontainer-timeline
+          - git-workspace-discovery
+      - group: References
+        pages:
+          - command-line
+          - configuration
+  - section: Developers
+    groups:
+      - group: Tutorials
+        pages:
+          - go-library-tutorial
+      - group: How-to guides
+        pages:
+          - embed-hosts-and-registry-auth
+      - group: Explanation
+        pages:
+          - build-and-host-architecture
+      - group: References
+        pages:
+          - go-library
+logo: assets/logo.svg
+logo-dark: assets/logo-dark.svg
+favicon: assets/favicon.svg
+social-image: assets/social.png
+owner: wyrd-company/devcontainer-builder
+docs-path: docs/user
+release:
+  version: 0.5.0
+  date: 2026-12-27T05:03:58.000Z
+  url: https://github.com/wyrd-company/devcontainer-builder/releases/tag/0.5.0
+  notes: |
+    
+    ### Breaking
+
+    - The `dcb` command and packages are now called `dcbuild`. Follow the [installation guide](https://wyrd.foo/docs/dcbuild/install#upgrade-from-dcb) to upgrade your package and agent skill. Your existing containers and Compose projects still work.

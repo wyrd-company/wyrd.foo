@@ -1,0 +1,6 @@
+{
+  "name": "dcbuild-quickstart",
+  "image": "mcr.microsoft.com/devcontainers/base:alpine",
+  "remoteUser": "vscode",
+  "postCreateCommand": "echo ready > /tmp/dcbuild-ready"
+}
