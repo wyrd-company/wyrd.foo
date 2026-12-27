@@ -1,6 +1,6 @@
 name: Kiroshi
-version: 0.3.1
-docs-version: 0.3.1
+version: 0.3.2
+docs-version: 0.3.2
 tagline: Bring your team's tools into T3 Code Desktop through plugins.
 blurb: An unofficial T3 Code web frontend with additive extension points and a Node.js plugin-host service (Controller and Agents) that serves signed frontend assets and runs JavaScript and WebAssembly plugins.
 status: preview
@@ -78,11 +78,19 @@ owner: wyrd-company/kiroshi
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.3.1
-  date: 2026-12-26T07:22:37.000Z
-  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.3.1
+  version: 0.3.2
+  date: 2026-12-27T15:38:51.000Z
+  url: https://github.com/wyrd-company/kiroshi/releases/tag/0.3.2
   notes: |+
     ### Features
 
-    - Refresh Kiroshi for upstream T3 Code v0.1.18 and Node.js 26.15.1. Rebuilds the signed custom frontend against T3 Code v0.1.18 so T3 Code Desktop v0.1.18 loads Kiroshi without triggering the version-mismatch recovery page, updates the `@wyrd-company/kiroshi` npm package `engines.node` requirement and `ghcr.io/wyrd-company/kiroshi` container base image to Node.js 26.15.1, and updates the getting-started and container deployment guides.
+    - Let plugins act in T3 Code from their own controls, in frontend extension contract `1.2`: read the unsent message, open their own right panel tab, open a project file at a line, show a notification, and start a new thread with a prompt for the user to send. Starting a thread never sends the message or replaces text the user wrote.
+    - Let plugins keep data that all their users share, with the `shared.list`, `shared.read`, `shared.write` and `shared.delete` host operations in backend contract `1.2` and Agent protocol `1.3`. Users approve reading and changing shared data separately from private data, Kiroshi records who made each change, and a change to an entry someone else has edited is refused instead of overwriting it. Update Agents to run plugins that use shared data there; other plugins keep working on earlier Agents.
+    - Let plugins put text at the cursor of the message box with `host.insertComposerText(text, { thread })`, in frontend extension contract `1.2`. The call never sends the message or removes selected text, and refuses when the message box shows another thread, is hidden or takes no text. Plugins written for contract `1.0` and `1.1` keep working.
+    - Let plugins add a button to the message box that opens their own popup, with the `composer-button` extension point in frontend extension contract `1.2`. When space is short, buttons move into a Kiroshi menu before T3 Code's own controls give way. It works in the main view, popped-out windows, side chats and new threads.
+
+    ### Fixes
+
+    - Show Kiroshi without the unofficial label in the header or the attribution disclaimer on loading and startup recovery screens. Attribution remains in Settings → About → Legal and the bundled NOTICE.txt.
+    - Plugin calls and background jobs that finished are no longer sometimes reported as failed with "The plugin backend failed during execution."
 
