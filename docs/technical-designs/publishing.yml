@@ -56,11 +56,12 @@ proposed-design:
     - Each product, except a feature entry or an external product, has a
       docs unit, `<key>-docs` or `<release-unit>-docs`. The second lets a
       product take a new key and keep its released units, which intentional
-      cannot rename. Docs units are tag-only: they have no GitHub Release, so
-      the repo's Releases list shows only what users install.
+      cannot rename.
 
     In publish mode an unmet requirement is an error. In local mode it is a
     warning.
+
+    A docs unit needs no GitHub Release to publish, and the publisher does not look for one. The release chain (wyrd-company/intentional-release) gives a release that carries only docs units one all the same, on the docs tag and with the release's notes. It leaves GitHub's Latest label on the product's release, so `releases/latest` still leads users to what they install.
   docs-folder: |
     Public docs live in `docs/user/`: `docs/user/docs.yml` and
     `docs/user/**/*.md`. Everything under `docs/user/` is published. Nothing
