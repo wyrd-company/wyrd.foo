@@ -41,6 +41,8 @@ is the server's within-thread find and requires `orchestration:read`. When resum
 
 To read only selected records, call `orchestration.getThreadProjection` with `fields`. The thread record still comes back, with empty arrays for unrequested records. Use `subagentId` to narrow the `subagents` slice and `omitCheckpointFiles` when checkpoint IDs and ordinals are sufficient. For within-thread find, pass `providerInstanceId` to choose which provider's catalog supplies skill labels. Explicit `skills` take precedence.
 
+With `threadFind` on stock 0.1.18, pass `noneSelectedLabel` to search for the translated label on answered cards with no selection. The default is “None selected”. The option also works with `orchestration.searchThreadStream` and requires `orchestration:read`.
+
 ## Watching threads
 
 `T3Client.create` accepts optional connection timing: `backoff` (the exported
@@ -70,8 +72,11 @@ a connection error.
 (the assistant text so far and what the last update appended),
 `approval-requested`, `user-input-requested`, `request-resolved`,
 `turn-settled`, `decode-error`, and `reconnected` after the socket was lost
-and the subscription resumed from the last sequence. Pass `afterSequence`
-to resume from a sequence you stored.
+and the subscription resumed from the last sequence.
+
+To resume from a stored cursor, pass `afterSequence` with its `eventLogId`. For a thread, get the ID from the socket's `synchronized` marker or a bounded HTTP thread snapshot. For the shell, get it from a snapshot or a `synchronized` marker. Keep the previous ID when a marker omits it. When the server sends a replacement snapshot, replace cached rows and use its sequence even if it is lower. If `shell.watch` with `httpSnapshotFallback` yields `snapshot-required`, read a new shell snapshot and resume with its sequence and ID.
+
+On stock 0.1.18, thread detail can name `launchedFrom`, and messages and notifications can identify the originating thread. Command notifications can report `commandCount`, including when the server uses the legacy `background_command` spelling. Expanded command output can include `savedOutputPath`. A tool item with `outputExpired: true` has lost its saved result, so skip fetching the result again.
 
 `startTurn` takes `delivery`: `auto` (default) lets the server steer or queue
 the message when a run is active, `steer` and `restart` target the active
@@ -85,6 +90,8 @@ later automatic agent message into the active run while that queue entry waits.
 Mention paths and review comment paths keep their leading and trailing spaces.
 
 When you dispatch `runtime-request.respond` directly with `orchestration:operate`, stock WebSocket access stamps `createdBy: "user"`. It takes the supplied `creationSource` or defaults it to `web`. For live questions, a recorded answer with text carries that attribution. An ordinary approval decision resolves the request.
+
+On stock 0.1.18, send an optional `answeredBy` thread reference with a user-input answer to record where it came from. Use `stoppedBy` on a direct `run.interrupt` or `thread.stop` to record the initiating thread on a stop item. These commands require `orchestration:operate`, and `thread.stop` also needs a server that advertises `threadStop`. A reference can include the environment ID and title alongside the thread ID.
 
 When a push needs approval to run repository hooks, an `approval-requested`
 event can carry `item.pushHooks` with the branch, hook files and configured
@@ -153,7 +160,7 @@ To continue on a linked server, use [thread handoff](guide-remote-access.md#move
 
 Subscribe with `client.rpc.stream("subscribeWorktreeSetup", { threadId, includeProjectCheck: true })` and `orchestration:read` to include the `check-project` stage when the server resolves a worktree base. The schedule and deferred-message workspace inputs still require `baseRef` for new worktrees.
 
-For a workspace change through `threads.update`, pass `continuation: { messageId, resumeRunId }` to let stock interrupt and resume the named active run. It refuses the workspace change if another run has taken over. The existing `{ messageId, text }` queues a new message. The update requires `orchestration:operate`.
+For a workspace change through `threads.update`, pass `continuation: { messageId, resumeRunId }` to let stock interrupt and resume the named active run. It refuses the workspace change if another run has taken over. On stock 0.1.18, send a new message after the update completes. The update requires `orchestration:operate`.
 
 ## Group threads
 
@@ -238,6 +245,10 @@ Check `environment.capabilities.scheduledTaskGateScripts` before relying on a ga
 When reading a scheduled task, use `sendMode ?? "queue"` for the stored mode, including on older servers. Stock 0.1.17 uses that mode only when continuing a thread. New-thread and fresh-session runs queue. If `lastRunStatus` is `succeeded`, also check `lastRunQueued` and `lastRunInProgress` before showing the turn as complete.
 
 When the server advertises `scheduledTaskSendMode`, set `sendMode: "auto"` in an upsert or update to let future deliveries steer an eligible active run in the continuing thread. Set `"queue"` to queue instead, or omit the field to keep the stored mode. This requires `orchestration:operate` and the update method also reads the task with `orchestration:read`.
+
+When creating a task on stock 0.1.18, use `client.scheduledTasks.upsert` with `createdFrom: { threadId }` to record its originating thread. This requires `orchestration:operate`. Stock keeps the original attribution on every later save. The separate `threadId` on the upsert sets the delivery target.
+
+When writing a webhook filter on stock 0.1.18, use nonempty path segments such as `body.action` or `headers.x-event`. A stored filter with an empty or trailing segment can still be read. Correct its path before sending it in a new filter list.
 
 Use `gateScript` with `client.scheduledTasks.upsert` or `update` to run a shell command on the server in the target thread's working directory or the task's project context before a timed run. The server uses `/bin/sh -c` or Windows `cmd.exe /d /s /c` and gives the command 60 seconds. Exit zero lets the timed run proceed. A nonzero exit skips the occurrence. If the command cannot start or times out, the server skips the occurrence and records the cause in `lastRunError`. Run Now and webhook deliveries bypass the timed gate.
 

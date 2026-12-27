@@ -1,6 +1,6 @@
 name: t3mcp
-version: 0.3.1
-docs-version: 0.1.12
+version: 0.3.2
+docs-version: 0.1.13
 release-unit: t3code-mcp
 tagline: Inspect and control T3 Code through complementary MCP tools.
 blurb: A stdio MCP server for direct webhook addresses, delivery diagnostics, thread inspection, queue recovery, provider status and historical usage. Connect through the same saved profiles as t3c, beside the built-in T3 Code MCP server.
@@ -230,14 +230,19 @@ media:
     caption: t3mcp combines T3 Code tools with the Model Context Protocol.
     alt: t3mcp lettering above the MCP mark.
 nav:
-  - section: Get started
+  - section: Users
     groups:
-      - group: Setup
+      - group: Tutorials
         pages:
           - getting-started
-  - section: Reference
-    groups:
-      - group: Tools
+      - group: How-to guides
+        pages:
+          - configure-hosts
+          - inspect-and-recover
+      - group: Explanation
+        pages:
+          - overview
+      - group: References
         pages:
           - tools
 logo: assets/logo.svg
@@ -246,14 +251,15 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3mcp
 release:
-  version: 0.3.1
-  date: 2026-12-19T09:53:38.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.3.1
+  version: 0.3.2
+  date: 2026-12-27T00:30:18.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-mcp%400.3.2
   notes: |+
-    ## 0.3.1
+    ## 0.3.2
 
     ### Fixes
 
-    - Target stock T3 Code 0.1.17 with orchestration protocol 2 and refresh the companion tool compatibility inventory and guides.
-    - Inspect queued and in-progress schedule deliveries in scheduled_task_configuration and originating run IDs in thread_status. Use the native schedule_task tool to set scheduled send mode.
+    - Return the JSON-RPC Invalid params error when MCP request parameters fail protocol validation.
+    - Document T3 Code 0.1.18 as the target for t3c and t3code-mcp.
+    - Cap process display names at 500 characters alongside commands in the companion MCP server_processes and server_resource_history tools.
 

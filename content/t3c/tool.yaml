@@ -1,6 +1,6 @@
 name: t3c
-version: 0.3.3
-docs-version: 0.4.14
+version: 0.3.4
+docs-version: 0.4.15
 release-unit: t3code-cli
 tagline: Run T3 Code conversations from your terminal and automation.
 blurb: A Node command-line client and TypeScript library for stock T3 Code. Pair named servers, run or continue conversations, inspect threads, and preserve clear output and exit codes in automation.
@@ -31,42 +31,46 @@ media:
   - src: assets/demo.gif
     caption: Pairing a profile, starting and waiting for a thread, continuing it, and listing projects.
 nav:
-  - section: Get started
+  - section: Users
     groups:
-      - group: Basics
+      - group: Tutorials
         pages:
           - getting-started
-          - auth
       - group: How-to guides
         pages:
+          - auth
           - watch-approvals
-  - section: Reference
-    groups:
-      - group: Using t3c
+          - automation
+          - webhooks
+          - providers-and-usage
+          - dagu
+      - group: Explanation
+        pages:
+          - profiles-and-credentials
+          - policy
+          - complementary-tools
+      - group: References
         pages:
           - commands
           - credential-settings
-          - policy
-          - dagu
-          - complementary-tools
-          - automation
-  - section: Library guides
+  - section: Developers
     groups:
-      - group: Start
+      - group: Tutorials
         pages:
           - guide-quick-start
-          - guide-threads
-          - guide-sessions-and-errors
-      - group: Server features
+      - group: How-to guides
         pages:
+          - guide-threads
           - guide-server-calls
           - guide-browser-and-devices
           - guide-providers
           - guide-source-control
           - guide-remote-access
-  - section: Developers
-    groups:
-      - group: Library
+      - group: Explanation
+        pages:
+          - guide-overview
+          - guide-sessions-and-errors
+      - group: References
         pages:
           - library-reference
           - library-client
@@ -75,43 +79,35 @@ nav:
           - library-errors
           - library-types
           - library-types-2
-      - group: Workspace facades
-        pages:
           - library-projects
-          - library-vcs
-          - library-terminal
-      - group: Threads
-        pages:
           - library-threads
           - library-thread-lifecycle
           - library-thread-runs
           - library-thread-state
           - library-shell
-      - group: Server and automation
-        pages:
           - library-server-summary
           - library-server
           - library-server-methods
           - library-schedules
           - library-peer-links
           - library-guest-shares
+          - library-vcs
+          - library-terminal
 logo: assets/logo.svg
 favicon: assets/logo.svg
 owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3c
 release:
-  version: 0.3.3
-  date: 2026-12-19T09:55:46.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.3
+  version: 0.3.4
+  date: 2026-12-27T00:29:30.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.4
   notes: |+
-    ## 0.3.3
-
-    ### Features
-
-    - Set scheduled send mode with --send-mode on create or update and inspect it with schedule show. Schedule show and run display queued and in-progress delivery, with the original status and flags retained in JSON. Thread status JSON retains the run ID that started background work.
+    ## 0.3.4
 
     ### Fixes
 
-    - Target stock T3 Code 0.1.17 with orchestration protocol 2 and refresh the companion tool compatibility inventory and guides.
+    - Correct empty webhook filter path segments in JSON passed to `t3c schedule create` or `t3c schedule update`: the input is now rejected before connecting. Existing stored filters remain readable.
+    - Document T3 Code 0.1.18 as the target for t3c and t3code-mcp.
+    - Bring published t3c and t3mcp documentation into compliance with the user documentation standard and complete CLI help descriptions.
 

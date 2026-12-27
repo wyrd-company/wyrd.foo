@@ -20,7 +20,7 @@ Probe server health through RPC.
 async probe(signal?: AbortSignal): Promise<void>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+getConfig"></a>
 
 ### serverApi.getConfig()
@@ -31,7 +31,7 @@ Read server configuration, including provider instances and models.
 getConfig(signal?: AbortSignal): Promise<RpcSuccess<RpcMethods, "server.getConfig">>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+getSettings"></a>
 
 ### serverApi.getSettings()
@@ -42,7 +42,48 @@ Read server settings, which the server serves as part of its configuration.
 async getSettings(signal?: AbortSignal): Promise<ServerSettings>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
+<a name="ServerApi+getWrappedHistory"></a>
+
+### serverApi.getWrappedHistory()
+
+Read this host's annual activity and estimated API-price spend when the server advertises `wrappedHistory`. Requires `diagnostics:read` and `orchestration:read`. Rows use indexes into `threads` and `models`. The server can fetch public model prices when its cached table is stale and omits `spend` when rates are unavailable.
+
+```ts
+getWrappedHistory(
+    signal?: AbortSignal,
+  ): Promise<RpcSuccess<RpcMethods, "server.getWrappedHistory">>;
+```
+
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
+<a name="ServerApi+reportClientError"></a>
+
+### serverApi.reportClientError()
+
+Report a web or desktop error with `orchestration:read`. Pass an error class as `errorTag`. At Full telemetry the server can queue the error class and app frames for delivery to T3 Code. The result is false below Full or when the server throttles a repeat.
+
+```ts
+reportClientError(
+    input: RpcPayload<RpcMethods, "server.reportClientError">,
+    signal?: AbortSignal,
+  ): Promise<boolean>;
+```
+
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
+<a name="ServerApi+setTelemetryTier"></a>
+
+### serverApi.setTelemetryTier()
+
+Save the host's telemetry choice with `settings:write` when the server advertises `telemetryTiers`. The server drops queued data the lower tier disallows. Set `raise` after the user opts into more data being sent from this host. A successful call can return the previous status when the host skips the write. Compare `configuredTier` with the requested tier. An environment or policy lock yields `TelemetryLockedError`.
+
+```ts
+setTelemetryTier(
+    input: RpcPayload<RpcMethods, "server.setTelemetryTier">,
+    signal?: AbortSignal,
+  ): Promise<RpcSuccess<RpcMethods, "server.setTelemetryTier">>;
+```
+
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+refreshProviders"></a>
 
 ### serverApi.refreshProviders()
@@ -63,7 +104,7 @@ refreshProviders(
   ): Promise<RpcSuccess<RpcMethods, "server.refreshProviders">>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+getProviderRuntimeModeLimits"></a>
 
 ### serverApi.getProviderRuntimeModeLimits()
@@ -77,7 +118,7 @@ getProviderRuntimeModeLimits(
   ): Promise<RpcSuccess<RpcMethods, "server.getProviderRuntimeModeLimits">>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+getNpmRelease"></a>
 
 ### serverApi.getNpmRelease()
@@ -94,7 +135,7 @@ getNpmRelease(
   ): Promise<RpcSuccess<RpcMethods, "server.getNpmRelease">>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+prepareTriage"></a>
 
 ### serverApi.prepareTriage()
@@ -111,12 +152,14 @@ prepareTriage(
   ): Promise<RpcSuccess<RpcMethods, "server.prepareTriage">>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+watchConfig"></a>
 
 ### serverApi.watchConfig()
 
 Watch configuration changes with inline model options. Decode failures remain stream items.
+
+Use `serverConfigSnapshotDigest` with the same subscription options to reuse a full snapshot. If stock replies with `snapshotUnchanged`, apply it to the cached config with `expandSnapshotUnchangedConfig`.
 
 ```ts
 async *watchConfig(
@@ -124,7 +167,7 @@ async *watchConfig(
   ): AsyncIterable<DecodedStreamItem<ServerConfigWatchEvent>>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+watchLifecycle"></a>
 
 ### serverApi.watchLifecycle()
@@ -137,7 +180,7 @@ watchLifecycle(
   ): AsyncIterable<DecodedStreamItem<RpcSuccess<RpcMethods, "subscribeServerLifecycle">>>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+watchDatabaseStorage"></a>
 
 ### serverApi.watchDatabaseStorage()
@@ -150,7 +193,7 @@ watchDatabaseStorage(
   ): AsyncIterable<DecodedStreamItem<RpcSuccess<RpcMethods, "server.getDatabaseStorage">>>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+environment"></a>
 
 ### serverApi.environment()
@@ -161,7 +204,7 @@ Read the public environment descriptor over HTTP.
 environment(signal?: AbortSignal): Promise<ExecutionEnvironmentDescriptorType>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+providers"></a>
 
 ### serverApi.providers()
@@ -172,7 +215,7 @@ List configured provider instances.
 async providers(signal?: AbortSignal): Promise<ServerProvider[]>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+providerStatus"></a>
 
 ### serverApi.providerStatus()
@@ -186,7 +229,7 @@ install, refresh or consume reset credits.
 async providerStatus(instanceId?: string, signal?: AbortSignal): Promise<ServerProvider[]>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+usageSummary"></a>
 
 ### serverApi.usageSummary()
@@ -202,7 +245,7 @@ holds the filter a user saved, and the result echoes the filter applied.
 usageSummary(input: UsageSummaryInput, signal?: AbortSignal): Promise<UsageSummary>;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)  
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)  
 <a name="ServerApi+findModel"></a>
 
 ### serverApi.findModel()
@@ -218,4 +261,4 @@ async findModel(
   >;
 ```
 
-**Kind**: instance method of [<code>ServerApi</code>](https://wyrd.foo/docs/t3c/library-server#ServerApi)
+**Kind**: instance method of [<code>ServerApi</code>](library-server.md#ServerApi)
