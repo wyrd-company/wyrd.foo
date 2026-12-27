@@ -1,5 +1,5 @@
 name: intentional
-version: 0.6.7
+version: 0.6.8
 tagline: Intent-driven polyglot releases.
 status: stable
 category: Release & Versioning
@@ -25,11 +25,11 @@ release-unit: intentional
 owner: wyrd-company/intentional-cli
 licence: Apache-2.0
 release:
-  version: 0.6.7
-  date: 2026-12-24T20:16:18.000Z
-  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.7
+  version: 0.6.8
+  date: 2026-12-27T23:54:08.000Z
+  url: https://github.com/wyrd-company/intentional-cli/releases/tag/0.6.8
   notes: |+
     ### Features
 
-    - Allow primary and workspace tag templates to use v-prefixed versions so repositories can adopt Intentional without changing their existing tag format.
+    - Distribute `@wyrd-company/intentional` binaries as platform-specific npm optional dependencies with no `postinstall` script and no separate GitHub download at install time, enabling installation with `npm`, `npx`, and `pnpm` without lifecycle scripts.
 
