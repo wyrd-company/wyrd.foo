@@ -1,5 +1,5 @@
 name: menagerie
-version: 0.6.1
+version: 0.6.2
 docs-version: 0.2.14
 tagline: Manage workspaces and fleets of development containers through a web UI.
 blurb: One container that creates workspaces from Toha templates through their interviews, provisions the Wyrwood binding and Xolotl key a template declares, shows every workspace with its devcontainer, starts, stops, rebuilds, upgrades and deletes them, and backs each one up to its own Git branch. Managers sign in through OpenID Connect; Wyrwood supplies its SSH key and registry credentials.
@@ -100,11 +100,11 @@ owner: wyrd-company/menagerie
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.1
-  date: 2026-12-23T08:20:56.000Z
-  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.1
+  version: 0.6.2
+  date: 2026-12-27T08:50:40.000Z
+  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.2
   notes: |+
     ### Fixes
 
-    - Refresh Go and web dependencies to eligible releases under the three-day release cooldown.
+    - Reuse workspace images built by devcontainer-builder v0.5.0 by matching its new default image tag.
 
