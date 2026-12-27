@@ -61,7 +61,7 @@ proposed-design:
     In publish mode an unmet requirement is an error. In local mode it is a
     warning.
 
-    A docs unit needs no GitHub Release to publish, and the publisher does not look for one. The release chain (wyrd-company/intentional-release) gives a release that carries only docs units one all the same, on the docs tag and with the release's notes. When a product's release has GitHub's Latest label, a docs-only release leaves it there, so `releases/latest` still leads users to what they install. A repository's first published release takes the label.
+    A docs unit needs no GitHub Release to publish, and the publisher does not look for one. The release chain (wyrd-company/intentional-release) gives a release that carries only docs units one all the same, on the docs tag and with the release's notes. When a product's release has GitHub's Latest label, a docs-only release leaves it there, so `releases/latest` still leads users to what they install. When no release has the label, the first stable release takes it, whichever unit it is for.
   docs-folder: |
     Public docs live in `docs/user/`: `docs/user/docs.yml` and
     `docs/user/**/*.md`. Everything under `docs/user/` is published. Nothing
