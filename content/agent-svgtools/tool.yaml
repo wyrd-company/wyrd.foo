@@ -1,5 +1,5 @@
 name: agent-svgtools
-version: 0.2.3
+version: 0.2.4
 docs-version: 0.1.2
 tagline: Close the loop for agents authoring SVG from images.
 blurb: A machine-first Rust CLI that helps agents reconstruct raster artwork as maintainable SVG by inspecting structure, rendering candidates, scoring visual agreement, and localizing differences.
@@ -72,11 +72,11 @@ owner: wyrd-company/agent-svgtools
 licence: MIT
 docs-path: docs/user
 release:
-  version: 0.2.3
-  date: 2026-12-25T07:58:25.000Z
-  url: https://github.com/wyrd-company/agent-svgtools/releases/tag/0.2.3
+  version: 0.2.4
+  date: 2026-12-27T23:54:22.000Z
+  url: https://github.com/wyrd-company/agent-svgtools/releases/tag/0.2.4
   notes: |+
     ### Fixes
 
-    - Complete --help descriptions for trace coloring modes and max-regions default.
+    - Distribute prebuilt npm binaries as platform-specific optional dependencies so installation works with pnpm and npm without postinstall scripts.
 
