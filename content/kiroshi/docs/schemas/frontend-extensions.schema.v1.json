@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wyrd-company:kiroshi:frontend-extensions:schema:v1",
-  "title": "Kiroshi frontend extension contract 1.2",
+  "title": "Kiroshi frontend extension contract 1.3",
   "description": "Every value that crosses the Kiroshi frontend extension contract. The root validates a plugin declaration: a plugin definition without its functions. frontend-extensions.yml specifies the functions and the rules that this schema cannot express, such as unique contribution IDs.",
   "$ref": "#/$defs/PluginDeclaration",
   "$defs": {
@@ -11,12 +11,12 @@
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
     },
     "ExtensionPointId": {
-      "description": "Where a contribution appears. `settings-section` arrived with contract version 1.1, and `composer-button` with 1.2.",
-      "enum": ["sidebar-widget", "sidebar-page", "thread-details-widget", "right-panel-tab", "thread-field", "settings-section", "composer-button"]
+      "description": "Where a contribution appears. `settings-section` arrived with contract version 1.1, `composer-button` with 1.2 and `message-check` with 1.3.",
+      "enum": ["sidebar-widget", "sidebar-page", "thread-details-widget", "right-panel-tab", "thread-field", "settings-section", "composer-button", "message-check"]
     },
     "ViewPointId": {
       "description": "Extension points whose contributions mount a view into a host element.",
-      "enum": ["sidebar-widget", "sidebar-page", "thread-details-widget", "right-panel-tab", "settings-section", "composer-button"]
+      "enum": ["sidebar-widget", "sidebar-page", "thread-details-widget", "right-panel-tab", "settings-section", "composer-button", "message-check"]
     },
     "PluginId": {
       "description": "Lowercase letters and digits in runs joined by single `.` or `-`, at most 64 characters.",
@@ -113,6 +113,67 @@
     },
     "ThreadDetailsWidgetScope": { "$ref": "#/$defs/ThreadScope" },
     "ComposerButtonScope": { "$ref": "#/$defs/ThreadScope" },
+    "MessageDelivery": {
+      "description": "What a message does in its thread: it begins a turn, it waits in the thread's queue for a turn of its own, or it joins the turn in progress.",
+      "enum": ["new-turn", "queue", "running-turn"]
+    },
+    "CheckedMessage": {
+      "description": "A message a person sends from the composer. It says where the message goes and nothing of what it says.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "description": "The ID the message has in its thread once it is sent.",
+          "$ref": "#/$defs/Identifier"
+        },
+        "thread": {
+          "description": "The thread the message goes to. A new thread already has the ID it keeps.",
+          "$ref": "#/$defs/ThreadRef"
+        },
+        "project": { "$ref": "#/$defs/ProjectRef" },
+        "isServerThread": {
+          "description": "False when the message begins its thread.",
+          "type": "boolean"
+        },
+        "providerInstanceId": { "$ref": "#/$defs/Identifier" },
+        "model": { "$ref": "#/$defs/Identifier" },
+        "delivery": { "$ref": "#/$defs/MessageDelivery" }
+      },
+      "required": ["messageId", "thread", "project", "isServerThread", "providerInstanceId", "model", "delivery"],
+      "additionalProperties": false
+    },
+    "MessageVerdict": {
+      "description": "What a check says of a message. `send` lets it go. `ask` shows the plugin's choices, and keeps the draft in the composer unless the message joins the turn in progress.",
+      "type": "object",
+      "properties": {
+        "action": { "enum": ["send", "ask"] }
+      },
+      "required": ["action"],
+      "additionalProperties": false
+    },
+    "MessageCheckScope": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "description": "The thread the composer is for.",
+          "$ref": "#/$defs/ThreadRef"
+        },
+        "project": { "oneOf": [{ "$ref": "#/$defs/ProjectRef" }, { "type": "null" }] },
+        "isServerThread": {
+          "description": "False for a draft that has no server thread yet.",
+          "type": "boolean"
+        },
+        "limitReached": {
+          "description": "True while T3 Code says that the thread's last turn ended at a usage limit.",
+          "type": "boolean"
+        },
+        "message": {
+          "description": "The message the check asked about, until it is sent, edited or closed. One whose delivery is `running-turn` has gone already, and is here while that turn runs.",
+          "oneOf": [{ "$ref": "#/$defs/CheckedMessage" }, { "type": "null" }]
+        }
+      },
+      "required": ["thread", "project", "isServerThread", "limitReached", "message"],
+      "additionalProperties": false
+    },
     "RightPanelTabScope": {
       "type": "object",
       "properties": {
@@ -261,40 +322,6 @@
       "required": ["thread", "value"],
       "additionalProperties": false
     },
-    "FieldFilter": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": { "op": { "enum": ["has-value", "no-value"] } },
-          "required": ["op"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "enum": ["equals", "contains"] }, "value": { "type": "string" } },
-          "required": ["op", "value"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "enum": ["eq", "lt", "lte", "gt", "gte"] }, "value": { "type": "number" } },
-          "required": ["op", "value"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "is" }, "value": { "type": "boolean" } },
-          "required": ["op", "value"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": { "op": { "const": "in" }, "values": { "type": "array", "items": { "type": "string" } } },
-          "required": ["op", "values"],
-          "additionalProperties": false
-        }
-      ]
-    },
     "SettingKey": {
       "description": "A setting key declared under `kiroshi.configuration.settings`.",
       "type": "string",
@@ -303,10 +330,10 @@
       "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"
     },
     "ViewContributionDeclaration": {
-      "description": "A view contribution (other than `settings-section` and `composer-button`) without its `mount` function.",
+      "description": "A view contribution (other than `sidebar-page`, `settings-section`, `composer-button` and `message-check`) without its `mount` function.",
       "type": "object",
       "properties": {
-        "point": { "enum": ["sidebar-widget", "sidebar-page", "thread-details-widget", "right-panel-tab"] },
+        "point": { "enum": ["sidebar-widget", "thread-details-widget", "right-panel-tab"] },
         "id": { "$ref": "#/$defs/ContributionId" },
         "title": { "$ref": "#/$defs/Title" },
         "order": { "$ref": "#/$defs/Order" }
@@ -339,6 +366,22 @@
       "maxLength": 8192,
       "pattern": "http://www\\.w3\\.org/2000/svg"
     },
+    "SidebarPageDeclaration": {
+      "description": "A sidebar page contribution without its `mount` function.",
+      "type": "object",
+      "properties": {
+        "point": { "const": "sidebar-page" },
+        "id": { "$ref": "#/$defs/ContributionId" },
+        "title": { "$ref": "#/$defs/Title" },
+        "order": { "$ref": "#/$defs/Order" },
+        "icon": {
+          "description": "What opens the page in the sidebar's icon row. Required since 1.3, which added it.",
+          "$ref": "#/$defs/SvgIcon"
+        }
+      },
+      "required": ["point", "id", "title"],
+      "additionalProperties": false
+    },
     "ComposerButtonDeclaration": {
       "description": "A composer button contribution without its `mount` function, which fills the popup the button opens.",
       "type": "object",
@@ -352,6 +395,30 @@
       "required": ["point", "id", "title", "icon"],
       "additionalProperties": false
     },
+    "ChoicesTone": {
+      "description": "How the choices look: as T3 Code's own neutral notices above the composer, or as its warnings.",
+      "enum": ["neutral", "warning"]
+    },
+    "MessageCheckDeclaration": {
+      "description": "A message check contribution without its `check` function and its `mount` function, which draws the choices.",
+      "type": "object",
+      "properties": {
+        "point": { "const": "message-check" },
+        "id": { "$ref": "#/$defs/ContributionId" },
+        "title": { "$ref": "#/$defs/Title" },
+        "order": { "$ref": "#/$defs/Order" },
+        "progress": {
+          "description": "What the composer says while the check runs, such as `Checking the budget`.",
+          "$ref": "#/$defs/Title"
+        },
+        "tone": {
+          "description": "Defaults to `neutral`.",
+          "$ref": "#/$defs/ChoicesTone"
+        }
+      },
+      "required": ["point", "id", "title", "progress"],
+      "additionalProperties": false
+    },
     "TextFieldDeclaration": {
       "description": "A text thread field without its `observe` function.",
       "type": "object",
@@ -360,6 +427,18 @@
         "id": { "$ref": "#/$defs/ContributionId" },
         "title": { "$ref": "#/$defs/Title" },
         "order": { "$ref": "#/$defs/Order" },
+        "icon": {
+          "description": "The field's icon in the sidebar's filter menu. Required since 1.3, which added it.",
+          "$ref": "#/$defs/SvgIcon"
+        },
+        "singular": {
+          "description": "One of what the field holds, as it stands within a phrase, such as `budget`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
+        "plural": {
+          "description": "Several of them, such as `budgets`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
         "valueType": { "const": "text" },
         "capabilities": { "$ref": "#/$defs/FieldCapabilities" }
       },
@@ -374,6 +453,18 @@
         "id": { "$ref": "#/$defs/ContributionId" },
         "title": { "$ref": "#/$defs/Title" },
         "order": { "$ref": "#/$defs/Order" },
+        "icon": {
+          "description": "The field's icon in the sidebar's filter menu. Required since 1.3, which added it.",
+          "$ref": "#/$defs/SvgIcon"
+        },
+        "singular": {
+          "description": "One of what the field holds, as it stands within a phrase, such as `budget`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
+        "plural": {
+          "description": "Several of them, such as `budgets`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
         "valueType": { "const": "number" },
         "capabilities": { "$ref": "#/$defs/FieldCapabilities" }
       },
@@ -388,6 +479,18 @@
         "id": { "$ref": "#/$defs/ContributionId" },
         "title": { "$ref": "#/$defs/Title" },
         "order": { "$ref": "#/$defs/Order" },
+        "icon": {
+          "description": "The field's icon in the sidebar's filter menu. Required since 1.3, which added it.",
+          "$ref": "#/$defs/SvgIcon"
+        },
+        "singular": {
+          "description": "One of what the field holds, as it stands within a phrase, such as `budget`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
+        "plural": {
+          "description": "Several of them, such as `budgets`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
         "valueType": { "const": "boolean" },
         "capabilities": { "$ref": "#/$defs/FieldCapabilities" }
       },
@@ -402,10 +505,22 @@
         "id": { "$ref": "#/$defs/ContributionId" },
         "title": { "$ref": "#/$defs/Title" },
         "order": { "$ref": "#/$defs/Order" },
+        "icon": {
+          "description": "The field's icon in the sidebar's filter menu. Required since 1.3, which added it.",
+          "$ref": "#/$defs/SvgIcon"
+        },
+        "singular": {
+          "description": "One of what the field holds, as it stands within a phrase, such as `budget`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
+        "plural": {
+          "description": "Several of them, such as `budgets`. Required since 1.3, which added it.",
+          "$ref": "#/$defs/Title"
+        },
         "valueType": { "const": "choice" },
         "capabilities": { "$ref": "#/$defs/FieldCapabilities" },
         "choices": {
-          "description": "One to 50 choices with distinct values, in group order.",
+          "description": "One to 50 choices with distinct values, in group order. `FieldSink.setChoices` replaces them while the field runs.",
           "type": "array",
           "items": { "$ref": "#/$defs/FieldChoice" },
           "minItems": 1,
@@ -418,8 +533,10 @@
     "ContributionDeclaration": {
       "oneOf": [
         { "$ref": "#/$defs/ViewContributionDeclaration" },
+        { "$ref": "#/$defs/SidebarPageDeclaration" },
         { "$ref": "#/$defs/SettingsSectionDeclaration" },
         { "$ref": "#/$defs/ComposerButtonDeclaration" },
+        { "$ref": "#/$defs/MessageCheckDeclaration" },
         { "$ref": "#/$defs/TextFieldDeclaration" },
         { "$ref": "#/$defs/NumberFieldDeclaration" },
         { "$ref": "#/$defs/BooleanFieldDeclaration" },
@@ -465,6 +582,42 @@
               "contributions": {
                 "type": "array",
                 "items": { "not": { "type": "object", "properties": { "point": { "const": "composer-button" } }, "required": ["point"] } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "type": "object", "properties": { "contractVersion": { "enum": ["1.0", "1.1", "1.2"] } }, "required": ["contractVersion"] },
+          "then": {
+            "type": "object",
+            "properties": {
+              "contributions": {
+                "type": "array",
+                "items": {
+                  "not": { "type": "object", "properties": { "point": { "const": "message-check" } }, "required": ["point"] },
+                  "if": { "type": "object", "properties": { "point": { "enum": ["sidebar-page", "thread-field"] } }, "required": ["point"] },
+                  "then": { "type": "object", "properties": { "icon": false, "singular": false, "plural": false } }
+                }
+              }
+            }
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "contributions": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "if": { "type": "object", "properties": { "point": { "const": "sidebar-page" } }, "required": ["point"] },
+                      "then": { "type": "object", "properties": { "icon": true }, "required": ["icon"] }
+                    },
+                    {
+                      "if": { "type": "object", "properties": { "point": { "const": "thread-field" } }, "required": ["point"] },
+                      "then": { "type": "object", "properties": { "icon": true, "singular": true, "plural": true }, "required": ["icon", "singular", "plural"] }
+                    }
+                  ]
+                }
               }
             }
           }

@@ -82,7 +82,7 @@ T3 Code asks once on each computer, however many windows you have open. It asks 
 
 ![A form covers a thread with an unsent message. It takes an SSH public key, and after Allow and finish the thread is there again with the message](assets/setup-first.gif)
 
-A service owner can put a plugin's setup before everything else in T3 Code. A screen then covers the window until you have finished. It can come while you work. Everything beneath goes on: turns and terminals run, unsent messages stay, and an approval or a question waits for you.
+A service owner can put a plugin's setup before everything else in T3 Code. A screen then covers the window until you have finished. It can come while you work. Everything beneath goes on: turns and terminals run, unsent messages stay, and an approval, a question or a plugin's choice about a message waits for you.
 
 1. When you are not signed in, choose **Sign in**. Your browser opens your identity provider and brings you back.
 2. Fill in **Your details** and choose **Allow and finish**, as [above](#set-up-a-plugin-that-your-team-requires). With several plugins, the next one follows, and the screen says how many are left.
@@ -106,6 +106,10 @@ Open a plugin from the list and use the switch at the top of its page. Your team
 A plugin that is on also needs your permission before it runs. Its page asks for it under **Waiting for you**, with everything the plugin has to be able to do. **Allow** gives it at once, and is yours alone to choose: turning a plugin on or changing its settings never does.
 
 **What it can do** lists what you allowed. **Stop allowing** takes it back and stops the plugin's running work. While a plugin is off, you find **Allow** there too, so you can allow it before you turn it on. A permission marked **Optional** has a button of its own, and the plugin works without it.
+
+**See when you send a message, and hold it back** lets a plugin [ask about a message](#when-a-plugin-asks-about-your-message) before it goes.
+
+**Run another plugin (example.votes)** lets a plugin use the one in brackets as you do, with everything you allowed that one, and what it does there counts as done by you. **Run any plugin you use** is every plugin you use, also those that you turn on later. What comes this way does not count as done by you, so a service that keeps some actions for people refuses them.
 
 **About** names the version, who published it and every place it runs. A place where it does not run says why.
 
@@ -136,6 +140,32 @@ The plugin's page says so:
 | Kiroshi could not connect | Turn the plugin off and on again to try once more. When that does not help, tell a service owner what the page says went wrong |
 
 T3 Code does not repeat a failed attempt by itself while nothing has changed.
+
+## Find plugins in the sidebar
+
+![T3 Code's sidebar with an icon for the Releases page at the end of the row at the bottom, and the filter menu open with a section for releases](assets/sidebar-plugins.png)
+
+**Pages.** A plugin's page has an icon in the row at the bottom of the sidebar, after T3 Code's own. Press it to open the page, and again to return to your last thread. When there are more pages than fit, the last icon opens a menu with the rest.
+
+**Filter.** A plugin can say something about each thread, such as the release it belongs to. The filter button beside the thread search has a section for it. Untick what you do not want to see. A project filter applies as well. The chip below the search names the filter, and pressing it clears it.
+
+**Group.** Open **Not grouped** in the same menu and choose what to group by. Snoozed and settled threads stay below the groups.
+
+**On each thread.** A thread's row has room for one of these. **Show the release on each thread**, at the end of its section, puts it there in place of another.
+
+## When a plugin asks about your message
+
+![A message that was not sent. Above it, a plugin says that Codex has had its 40 messages of today, and offers to continue with Claude, a few more messages, or to send it and wait](assets/message-check.png)
+
+A plugin that you allowed to **See when you send a message, and hold it back** can ask what to do before a message goes. Your message then stays in the message box, and the plugin's choices stand above it. Kiroshi does not give the plugin what you wrote. Like every plugin, it runs in T3 Code's window, so allow only plugins that you trust.
+
+- **Choose** when you like. The message waits, also while you are in another thread.
+- **Edit the message, press Escape or close the choices** to go on writing. Nothing is sent.
+- **When a turn has begun meanwhile,** your message goes into the queue behind it.
+- **A message for the turn in progress** goes at once. The choices beside it are about what comes next.
+- **When the plugin does not answer** within two seconds, your message goes.
+
+In a thread that was stopped at a limit, a plugin's choices can stand where T3 Code says **Usage limit reached**.
 
 ## Change a setting
 
