@@ -19,7 +19,7 @@ The recording above runs the published `dagu-verification.yaml` and `dagu-contin
 
 ## Configure the harness block
 
-The Dagu custom harness starts one `t3c run` process, supplies its prompt on stdin, and reads the final assistant message from stdout. Progress and thread IDs go to stderr, and `t3c` preserves distinct exit codes (`0` through `10`); exit code `124` remains Dagu's own timeout code.
+The Dagu custom harness starts one `t3c run` process, supplies its prompt on stdin, and reads the final assistant message from stdout. Progress and thread IDs go to stderr. The harness preserves the exit codes from `t3c run` (`0` through `10`). Exit code `124` remains Dagu's own timeout code.
 
 ```yaml
 binary: t3c
@@ -36,6 +36,21 @@ Pass `T3_TOKEN` and `T3_SERVER_URL` through Dagu's masked `secrets` entries. `t3
 To continue an existing conversation in a pushback step, pass `thread: <thread-id>` instead of `project-path`. Thread IDs printed on stderr remain available even when a run detaches, times out, blocks on a request, or loses its connection.
 
 Without `--timeout`, `t3c run` waits indefinitely. The CLI `--timeout` (which interrupts the run with `holdQueue` and exits `6`) and Dagu's own timeout (which signals the process, exiting `4` on the first signal) are independent controls. User-input requests always require explicit replies via `t3c thread respond`.
+
+## Retry a thread start or send
+
+When a job needs to record a thread ID before the thread exists, use `t3c thread start --thread-id`. Save the IDs and the rest of the invocation before dispatch so the job can recover after losing the reply.
+
+```sh
+t3c thread start --thread-id sample-thread --command-id sample-start-1 \
+  --message-id sample-message-1 --model gpt-6-luna --json 'List three basic colors.'
+t3c thread send sample-thread --command-id sample-send-2 \
+  --message-id sample-message-2 --json 'Put them in alphabetical order.'
+```
+
+To recover an accepted command, repeat it on the same server with the same arguments. T3 Code keeps the original thread and message and the CLI reports the original run. Elapsed time and streaming output describe each invocation. Use a fresh command ID and message ID for each new prompt, and a fresh thread ID for each new thread.
+
+Pass `--command-id` whenever you pass `--message-id`. With `--command-id`, an omitted message ID takes the command ID's value, as does an omitted thread ID on `thread start`. If a command returns exit `11` with `error.code` set to `id_conflict`, choose fresh IDs for new work. To retry an accepted command, reuse its original IDs. See the [command-line reference](commands.md#t3c-thread-start) for the full options.
 
 ## Run the sample Dagu workflows
 

@@ -1,6 +1,6 @@
 name: t3c
-version: 0.3.4
-docs-version: 0.4.15
+version: 0.3.5
+docs-version: 0.4.16
 release-unit: t3code-cli
 tagline: Run T3 Code conversations from your terminal and automation.
 blurb: A Node command-line client and TypeScript library for stock T3 Code. Pair named servers, run or continue conversations, inspect threads, and preserve clear output and exit codes in automation.
@@ -99,15 +99,17 @@ owner: wyrd-company/t3code-client
 licence: MIT
 docs-path: docs/user/t3c
 release:
-  version: 0.3.4
-  date: 2026-12-27T00:29:30.000Z
-  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.4
+  version: 0.3.5
+  date: 2026-12-28T04:46:32.000Z
+  url: https://github.com/wyrd-company/t3code-client/releases/tag/t3code-cli%400.3.5
   notes: |+
-    ## 0.3.4
+    ## 0.3.5
+
+    ### Features
+
+    - Choose thread, command and message IDs for t3c thread starts and sends so scripts can retry an accepted command and recover its original run.
 
     ### Fixes
 
-    - Correct empty webhook filter path segments in JSON passed to `t3c schedule create` or `t3c schedule update`: the input is now rejected before connecting. Existing stored filters remain readable.
-    - Document T3 Code 0.1.18 as the target for t3c and t3code-mcp.
-    - Bring published t3c and t3mcp documentation into compliance with the user documentation standard and complete CLI help descriptions.
+    - Update internal dependency `t3code-lib` to `0.13.1`.
 

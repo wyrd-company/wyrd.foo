@@ -470,6 +470,34 @@
           ],
           "options": [
             {
+              "name": "thread-id",
+              "flags": ["--thread-id"],
+              "kind": "option",
+              "value": {
+                "type": "string"
+              },
+              "description": "Choose the ID of the new thread. Conflicts with --thread."
+            },
+            {
+              "name": "command-id",
+              "flags": ["--command-id"],
+              "kind": "option",
+              "value": {
+                "type": "string"
+              },
+              "description": "Choose a command ID. Retry a start with the same thread, command and message IDs."
+            },
+            {
+              "name": "message-id",
+              "flags": ["--message-id"],
+              "kind": "option",
+              "value": {
+                "type": "string"
+              },
+              "description": "Choose the ID of the first user message. Requires --command-id.",
+              "requires": ["command-id"]
+            },
+            {
               "name": "prompt-file",
               "flags": ["--prompt-file"],
               "kind": "option",
@@ -607,8 +635,9 @@
               "value": {
                 "type": "string"
               },
-              "description": "Continue an existing thread.",
+              "description": "Continue an existing thread. Conflicts with --thread-id.",
               "conflicts-with": [
+                "thread-id",
                 "project",
                 "project-path",
                 "worktree",
@@ -671,6 +700,9 @@
               "description": "Wait for the started run to settle, using the same timeout and output policies as run."
             }
           ],
+          "notes": [
+            "A retry of an accepted command reports its original run. If the first invocation reported exit 6 after interrupting that run on timeout, a retry with the same IDs reports the interrupted run with exit 4."
+          ],
           "output": {
             "modes": [
               {
@@ -731,6 +763,10 @@
               {
                 "code": 10,
                 "meaning": "Thread, project or model not found."
+              },
+              {
+                "code": 11,
+                "meaning": "An ID conflicts with an earlier command or was already rejected. JSON reports id_conflict."
               }
             ]
           },
@@ -772,6 +808,25 @@
           ],
           "options": [
             {
+              "name": "command-id",
+              "flags": ["--command-id"],
+              "kind": "option",
+              "value": {
+                "type": "string"
+              },
+              "description": "Choose a command ID. Retry a send with the same command and message IDs."
+            },
+            {
+              "name": "message-id",
+              "flags": ["--message-id"],
+              "kind": "option",
+              "value": {
+                "type": "string"
+              },
+              "description": "Choose the ID of the user message. Requires --command-id.",
+              "requires": ["command-id"]
+            },
+            {
               "name": "model-option",
               "flags": ["--model-option"],
               "kind": "option",
@@ -807,6 +862,9 @@
               "default": "interrupt",
               "description": "Action to take when --timeout expires: detach (leave running, exit 5) or interrupt (request interruption, exit 6)."
             }
+          ],
+          "notes": [
+            "A retry of an accepted command reports its original run. If the first invocation reported exit 6 after interrupting that run on timeout, a retry with the same IDs reports the interrupted run with exit 4."
           ],
           "output": {
             "modes": [
@@ -868,6 +926,10 @@
               {
                 "code": 10,
                 "meaning": "Thread, project or model not found."
+              },
+              {
+                "code": 11,
+                "meaning": "An ID conflicts with an earlier command or was already rejected. JSON reports id_conflict."
               }
             ]
           }
