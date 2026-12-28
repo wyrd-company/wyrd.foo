@@ -1,6 +1,6 @@
 name: xolotl
-version: 0.9.2
-docs-version: 0.1.8
+version: 0.9.3
+docs-version: 0.1.9
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
 status: preview
@@ -39,6 +39,7 @@ nav:
           - web-ui
           - accounts
           - policies-and-keys
+          - choose-models
           - clients
           - mcp-gateway
           - forward-proxy
@@ -79,19 +80,19 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.9.2
-  date: 2026-12-28T07:29:42.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.2
+  version: 0.9.3
+  date: 2026-12-28T12:38:17.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.3
   notes: |+
-    ## xolotl 0.9.2
+    ## xolotl 0.9.3
 
     ### Features
 
-    - Added the `budget` scope for a service that divides subscription usage between conversations. A key with it reads the closed usage intervals and each account's latest windows and held resets with their expiry, asks which client key has a given SHA-256, and puts Claude Code and Codex conversations on hold. A held conversation's next request is refused with the reopening time in the form its client stops on. Turns in progress and subagents go on, and holds end 15 seconds after they were last sent. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+    - Added `GET /models`, which answers which models can do a piece of work, cheapest first. An owner says how far they trust each effort of a model with each work type, on the new **Trust** page under **Models**, with `xolotl models trust` or in `[catalog.trust]`, and can add work types. Scores and the cost of a task come from Artificial Analysis and OpenRouter with keys of your own, set on that page or with `xolotl scores set-key`. They are fetched once a week, and when an account you choose lists a new model. Without a key, models are ordered by list price. The model catalog has moved to **Models → Catalog**. `models` is now a reserved provider name: rename a provider account of that name before you upgrade, because xolotl skips it when it is in OpenBao and doesn't start when it is in the configuration file. See [Choose models for agents](https://wyrd.foo/docs/xolotl/choose-models).
 
-    ## xolotl-docs 0.1.8
+    ## xolotl-docs 0.1.9
 
     ### Fixes
 
-    - Added the `budget` scope for a service that divides subscription usage between conversations. A key with it reads the closed usage intervals and each account's latest windows and held resets with their expiry, asks which client key has a given SHA-256, and puts Claude Code and Codex conversations on hold. A held conversation's next request is refused with the reopening time in the form its client stops on. Turns in progress and subagents go on, and holds end 15 seconds after they were last sent. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+    - Added `GET /models`, which answers which models can do a piece of work, cheapest first. An owner says how far they trust each effort of a model with each work type, on the new **Trust** page under **Models**, with `xolotl models trust` or in `[catalog.trust]`, and can add work types. Scores and the cost of a task come from Artificial Analysis and OpenRouter with keys of your own, set on that page or with `xolotl scores set-key`. They are fetched once a week, and when an account you choose lists a new model. Without a key, models are ordered by list price. The model catalog has moved to **Models → Catalog**. `models` is now a reserved provider name: rename a provider account of that name before you upgrade, because xolotl skips it when it is in OpenBao and doesn't start when it is in the configuration file. See [Choose models for agents](https://wyrd.foo/docs/xolotl/choose-models).
 
