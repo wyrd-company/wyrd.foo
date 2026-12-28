@@ -1,6 +1,6 @@
 name: wyrwood
-version: 0.7.3
-docs-version: 0.1.8
+version: 0.7.4
+docs-version: 0.1.9
 tagline: OpenBao-backed secrets and signing for containers, with nothing stored inside.
 blurb: "A controller that owns policy and an agent on each Docker host that gives every bound container a directory of sockets: an OpenBao endpoint carrying the container's own token and an SSH agent whose keys live in OpenBao."
 status: preview
@@ -165,20 +165,19 @@ owner: wyrd-company/wyrwood
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.7.3
-  date: 2026-12-27T16:45:10.000Z
-  url: https://github.com/wyrd-company/wyrwood/releases/tag/0.7.3
+  version: 0.7.4
+  date: 2026-12-28T13:28:43.000Z
+  url: https://github.com/wyrd-company/wyrwood/releases/tag/0.7.4
   notes: |+
-    ## wyrwood 0.7.3
+    ## wyrwood 0.7.4
 
-    ### Features
+    ### Fixes
 
-    - `wyrwood bind --directory NAME` and `BindRequest.Directory` in the Go `operator` package give a consumer directory name to a dev container or Compose key, as **Bind by typed key** does in the web interface. The agent then prepares the directory and its sockets before the container exists, so the first start of a container that a script sets up finds working sockets. A binding returns its `directory`. A bind without a directory name works as before. A bind that names a directory the binding does not have fails with exit status 10. Upgrade the controller before you use the option: an earlier controller refuses it. An agent also reports a container again when a binding moves it to another directory, so **Container setup** names the new directory at once and not only after the next container event.
+    - Building against the Wyrwood Go operator package now requires Go 1.27.5 or later.
 
-    ## wyrwood-docs 0.1.8
+    ## wyrwood-docs 0.1.9
 
-    ### Features
+    ### Fixes
 
-    - `wyrwood bind --directory NAME` and `BindRequest.Directory` in the Go `operator` package give a consumer directory name to a dev container or Compose key, as **Bind by typed key** does in the web interface. The agent then prepares the directory and its sockets before the container exists, so the first start of a container that a script sets up finds working sockets. A binding returns its `directory`. A bind without a directory name works as before. A bind that names a directory the binding does not have fails with exit status 10. Upgrade the controller before you use the option: an earlier controller refuses it. An agent also reports a container again when a binding moves it to another directory, so **Container setup** names the new directory at once and not only after the next container event.
-    - Specify the operator SSH protocol, and publish `operator-message.schema.json`, a JSON Schema for each request, response, and error of the `wyrwood-operator` subsystem.
+    - Building against the Wyrwood Go operator package now requires Go 1.27.5 or later.
 
