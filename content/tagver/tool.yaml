@@ -1,8 +1,8 @@
 name: tagver
 version: 0.1.8
-docs-version: 0.1.0
+docs-version: 0.1.1
 tagline: SemVer from your Git tags. Zero dependencies.
-blurb: A fast Rust CLI and library that calculates version numbers from Git tags and commit height. MinVer-inspired, built on gitoxide, a single static binary with JSON output and a GitHub Action.
+blurb: A fast Rust CLI and library that calculates version numbers from Git tags and commit height. MinVer-inspired, built on gitoxide, a single native binary with JSON output and a GitHub Action.
 status: stable
 category: Release & Versioning
 order: 4
@@ -19,7 +19,7 @@ kinds:
           - macos
           - linux
           - windows
-        command: cargo install tagver-cli
+        command: cargo install tagver-cli --locked
         method: cargo
       - os:
           - linux
@@ -42,12 +42,45 @@ highlights:
   - Follows the first parent, so merge commits do not inflate the height.
   - Sets tag prefix, auto-increment, pre-release identifiers, minimum major.minor and build metadata with flags or TAGVER_ environment variables.
   - Prints the version as text, or as JSON for CI scripts.
-  - Ships as one binary with no runtime dependencies, from Homebrew, Cargo or a GitHub release archive.
+  - Ships as a single native binary from Homebrew, Cargo, or a GitHub release archive (no git CLI required).
   - Runs as a GitHub Action that exposes the version and its parts as step outputs.
 media:
   - src: assets/demo.gif
     caption: tagver prints the version one commit after the 1.2.3 tag.
     alt: Terminal recording of tagver printing the version as text and as JSON one commit after the 1.2.3 tag.
+nav:
+  - section: Users
+    groups:
+      - group: Tutorials
+        pages:
+          - getting-started
+      - group: How-to guides
+        pages:
+          - install
+          - configure-versioning
+          - github-action
+      - group: Explanation
+        pages:
+          - overview
+      - group: References
+        pages:
+          - usage
+          - config
+          - github-action-reference
+  - section: Developers
+    groups:
+      - group: Tutorials
+        pages:
+          - rust-library-tutorial
+      - group: How-to guides
+        pages:
+          - embed-version-in-rust
+      - group: Explanation
+        pages:
+          - library-architecture
+      - group: References
+        pages:
+          - rust-library
 logo: assets/logo.svg
 logo-dark: assets/logo-dark.svg
 favicon: assets/favicon.svg
