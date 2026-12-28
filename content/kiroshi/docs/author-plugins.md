@@ -79,7 +79,7 @@ A plugin with only a frontend bundle runs no code in these places. They decide w
 
 ## 2. Implement a backend
 
-Declare the backend contract version you write against. Version `1.1` adds the `config.read` host operation and `backend.triggers` to `1.0`, version `1.2` adds [shared data](#share-data-between-users), and version `1.3` lets a package with a backend [say where it is meant to run](#say-where-your-plugin-runs). A package must declare a version that has everything it uses.
+Declare the backend contract version you write against. Version `1.1` adds the `config.read` host operation and `backend.triggers` to `1.0`, version `1.2` adds [shared data](#share-data-between-users), version `1.3` lets a package with a backend [say where it is meant to run](#say-where-your-plugin-runs), and version `1.4` adds [settings of each user and of service owners alone](plugin-settings.md#ask-each-user-or-only-service-owners), [connections of your plugin's own](#keep-secrets-out-of-settings-and-stored-data) and [a check of what is left to do on a host](#say-what-is-left-to-do-on-a-host). A package must declare a version that has everything it uses.
 
 Both runtimes execute inside disposable worker processes under strict memory, message, host-operation, and deadline ceilings (see [Runtime error reference](runtime-errors.md)).
 
@@ -151,7 +151,60 @@ Your backend then gets `{ error: { code: "backend_failed", message } }`. The use
 
 Settings, `state.*` and `shared.*` are for data that is not secret. The Controller stores the values as they are, and shows settings in a form and gives them to your code as plain JSON. Never ask for a password, a token or a private key in a setting, and never save one with `state.write` or `shared.write`. Names, email addresses and SSH public keys are not secret.
 
-When your backend calls a service that needs a credential, use `connection.call`. A service owner registers the connection with the service's address and credential, and your backend names it. Kiroshi adds the credential to the request and does not give it to your plugin.
+When your backend calls a service that needs a credential, declare the service in `kiroshi.connections` of your `package.json` and call it with `connection.call`:
+
+```json
+"connections": [{ "name": "issues", "title": "Issue tracker", "actions": ["list"], "credential": true }]
+```
+
+The connection's full name is your plugin's ID, a dot and this name, such as `example.tracker.issues`. Ask for the access `connection.call:example.tracker.issues`, and name the connection the same way in the call. A service owner [enters the service's address and credential](manage-plugins-and-policies.md#connect-a-plugin-to-a-service) on your plugin's page, and only your plugin can use them. The page shows the connection's `title`. Kiroshi adds the credential to the request and does not give it to your plugin. A call answers `denied` until there is an address, and `backend_failed` when Kiroshi cannot read the credential. Declaring connections needs `backendContract` 1.4.
+
+### Say what is left to do on a host
+
+Some plugins need something on a server that Kiroshi cannot do, such as a program that has to be installed there. Give your backend an operation that looks for it, and name that operation as `check`:
+
+```json
+"backend": {
+  "runtime": "javascript",
+  "module": "backend.mjs",
+  "backendContract": "1.4",
+  "operations": [
+    { "name": "example.notes/v1/left-to-do", "input": { "type": "object" }, "result": { "type": "object" }, "access": [], "thread": "none" }
+  ],
+  "check": "example.notes/v1/left-to-do"
+}
+```
+
+The operation answers `{ state: "ready" }` when nothing is left, or one step with `state: "action-needed"`:
+
+```js
+import { existsSync } from "node:fs";
+import { delimiter, join } from "node:path";
+
+const isInstalled = (program) => (process.env.PATH ?? "").split(delimiter).some((folder) => existsSync(join(folder, program)));
+
+function leftToDo(target) {
+  if (target.kind === "controller" || isInstalled("notes-helper")) return { state: "ready" };
+  return {
+    state: "action-needed",
+    title: "Install the notes helper",
+    text: "Notes opens your files through a small helper program.",
+    command: "npm install --global @example/notes-helper",
+  };
+}
+
+export const invoke = ({ target }) => [0, leftToDo(target)];
+export const resume = (outcome) => [0, outcome];
+```
+
+A service owner sees the step on [your plugin's page](manage-plugins-and-policies.md#do-what-a-plugin-needs-on-a-server), beside the server it is about, and runs the command there. Kiroshi never runs it.
+
+- **`title` has up to 100 characters, `text` and `command` up to 1,000 each.** All three are required and shown as plain text. A line break and a tab in the `command` are kept. Any other character that people cannot see, such as a zero-width or a no-break space or the invisible part of some emoji, spoils the answer: owners have to see all that they copy. With any other answer, the page says that Kiroshi does not understand it.
+- **Answer one step at a time.** When there are several, answer the first one that is left. The owner has the server checked again after it, and sees the next.
+- **Kiroshi alone runs the check,** once your plugin runs in a place, again when the server or its Agent was away, and when an owner asks. A call, a job, a trigger or another plugin cannot name the operation, and it cannot have a `tool`.
+- **It gets `{}` as `input` and no user and no thread.** Its `access` is empty, `thread` is `none`, and every host operation it asks for is `denied`.
+- **It sees the server as Kiroshi does.** Its `PATH`, home folder and account are those of the Agent that runs there, which can differ from those of a terminal. A program that your command installs into a folder outside the Agent's `PATH` is not found, so look in that folder as well, or say in the `text` what to start again.
+- **It has 10 seconds.** Only look, and change nothing: it runs again and again. It runs beside people's calls on the same machine, so keep it light, such as looking for a file or a program. When it throws or takes longer, your plugin goes on working and the page says why Kiroshi cannot tell what is left. It ends earlier when the server or its Agent goes away, and runs again when they are back.
 
 ## 3. Implement frontend contributions (optional)
 
@@ -174,3 +227,37 @@ Call backend operations through `host.callOperation(operationName, { target, inp
 ## 4. Validate against the published schemas
 
 Validate your `package.json`, frontend contribution declarations, and API payloads against the published JSON Schemas in [Contracts and JSON Schemas](contracts-and-schemas.md), then stage and bind the package locally on a development Controller as described in [Manage plugins, policies, and layered configuration](manage-plugins-and-policies.md).
+
+## 5. Publish it, and tell owners what is new
+
+Add the keyword `kiroshi-plugin` to your `package.json`, so service owners find the plugin under **Add plugin**, and publish it on npm. When you publish a newer version under the `latest` tag, Kiroshi offers it to the owners who installed the plugin from there.
+
+To keep a plugin inside your GitHub organization, publish it in GitHub's npm registry instead. Name the package after the organization, in lowercase, and point it there:
+
+```json
+{
+  "name": "@acme-robotics/kiroshi-robot-logs",
+  "keywords": ["kiroshi-plugin"],
+  "publishConfig": { "registry": "https://npm.pkg.github.com" }
+}
+```
+
+The keyword is needed there too, because GitHub leaves the `kiroshi` manifest out of what it says of a package, and Kiroshi downloads only the packages that have the keyword. An owner sees the plugin once they [add the organization](manage-plugins-and-policies.md#list-the-plugins-of-a-github-organization). GitHub's [guide to its npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) says how to log in, and how a workflow publishes with its own token.
+
+A package can be 16 MB large, on npm and on GitHub.
+
+Pack a `CHANGELOG.md` with a heading for each version. Before an update, an owner reads the sections between their version and yours:
+
+```markdown
+## 1.1.0
+
+- Notes can be pinned to a thread.
+
+## 1.0.1
+
+- Fixes notes that lost their line breaks.
+```
+
+The version can stand in brackets, after a `v`, or before a date, as in `## [1.1.0] - 2026-12-27`. Headings, lists, bold text, code and `https` links are drawn. Everything else shows as you wrote it.
+
+An update changes the plugin for everyone at once and has no way back, so a new version has to read the data that earlier ones stored. A new required permission stops the plugin for each user until they approve it.

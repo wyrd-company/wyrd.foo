@@ -16,7 +16,7 @@ Choose **Sign in**, in the line at the bottom of the sidebar or in **Settings �
 
 The first time on a computer, and when the account changes, T3 Code asks whether to continue as that person. Choose **That's not me** when it is somebody else's.
 
-You stay signed in for 30 days, or for as long as your service owner chose, also when you close Desktop. Chats, tools and every other setting work without signing in. **Sign out** in **Settings → Plugins** ends the session and removes your plugins from the window.
+You stay signed in for 30 days, or for as long as your service owner chose, also when you close Desktop. Chats, tools and every other setting work without signing in, unless your team put [a setup before everything else](#when-the-setup-comes-before-everything-else). **Sign out** in **Settings → Plugins** ends the session and removes your plugins from the window.
 
 ### When T3 Code does not open
 
@@ -39,10 +39,11 @@ Type the code only in a T3 Code window where you started signing in yourself. If
 
 The recording starts at the list, where Standup Notes says **Needs permission**. Choosing **Review** opens its page, which names what it wants to do. After **Allow**, the page says **You allowed this**. **Plugins** at the top leads back to the list, where the plugin is **On**.
 
-The list shows every installed plugin. Those that wait for something from you come first and have a **Review** button, and the others follow by name. The sentence under a name says what is wrong, or what the plugin does when nothing is. A dot beside **Plugins** in the navigation of Settings says that a plugin waits for you.
+The list shows every installed plugin. Those that wait for something from you come first and have a **Set up** or **Review** button, and the others follow by name. The sentence under a name says what is wrong, or what the plugin does when nothing is. A dot beside **Plugins** in the navigation of Settings says that a plugin waits for you.
 
 | State | Meaning | What to do |
 | --- | --- | --- |
+| Set up needed | Your team requires it, and it lacks details or a permission from you | Choose **Set up**. See [Set up a plugin that your team requires](#set-up-a-plugin-that-your-team-requires) |
 | On | The plugin works for you. The sentence names a server where it does not, because the server is offline or not connected, or a widget or thread field that failed in this window | For a failed widget or field, choose **Try again** on the plugin's page. For a server, its page says what helps |
 | Connecting | It runs only on a T3 Code server that Kiroshi is being connected to now | Nothing. It takes a moment |
 | Not connected | It runs only on a T3 Code server that Kiroshi could not be connected to | See [Plugins that run on your T3 Code servers](#plugins-that-run-on-your-t3-code-servers) |
@@ -57,9 +58,50 @@ The list shows every installed plugin. Those that wait for something from you co
 | Not installed | Your settings name a plugin that nobody has installed | Ask a service owner to add it, or choose **Reset to team defaults** on its page |
 | Paused | Kiroshi does not answer. Everything else in T3 Code works | Choose **Try again**, or wait |
 
+## Set up a plugin that your team requires
+
+![A question about Git Identity over a thread with an unsent message. Its form already has the name and email, takes an SSH public key, and says that the plugin is set up. The message is still there afterwards](assets/required-plugin.gif)
+
+A service owner can require a plugin for everyone and choose what each person fills in. When you have not done so yet, T3 Code asks, as soon as it opens or in the middle of your work. Your thread, a running turn and an unsent message stay as they are.
+
+1. Choose **Set it up**. The plugin's page opens in **Settings → Plugins**. With **Later**, nothing changes, and the line at the bottom of the sidebar keeps offering **Set it up**.
+2. Fill in **Your details**. Your name and email may be there already, **From your sign-in.** Change them when they are not right. A setting marked **(optional)** can stay empty.
+3. Read what the plugin will be able to do, and choose **Allow and finish**. Kiroshi saves your details and then gives the plugin these permissions. The page says that the plugin is set up.
+
+![The form that sets up Git Identity, with the name and email from the sign-in, an SSH public key, and an optional list of emails for other owners or hosts](assets/required-plugin.png)
+
+When something is missing or not accepted, the plugin is not allowed anything yet. The form goes to the first setting to correct and says what it needs.
+
+Kiroshi keeps your details for you, not for one computer. On another computer, sign in, and the plugin is already set up. You change your details later on the plugin's page.
+
+T3 Code asks once on each computer, however many windows you have open. It asks again when your team requires something more, and then the form has what you entered before. A plugin that your team requires has no switch. When you choose **Stop allowing** on its page, it stops for you, and T3 Code offers to set it up again.
+
+**Settings to repair** in the form lists settings of yours that do not suit your team's, also of another plugin. Change each one or choose **Undo my change**. **Allow and finish** saves them together with your details.
+
+### When the setup comes before everything else
+
+![A form covers a thread with an unsent message. It takes an SSH public key, and after Allow and finish the thread is there again with the message](assets/setup-first.gif)
+
+A service owner can put a plugin's setup before everything else in T3 Code. A screen then covers the window until you have finished. It can come while you work. Everything beneath goes on: turns and terminals run, unsent messages stay, and an approval or a question waits for you.
+
+1. When you are not signed in, choose **Sign in**. Your browser opens your identity provider and brings you back.
+2. Fill in **Your details** and choose **Allow and finish**, as [above](#set-up-a-plugin-that-your-team-requires). With several plugins, the next one follows, and the screen says how many are left.
+3. The screen goes away, and you are where you were.
+
+A thread in its own window is covered as well and says that the setup is open in the main window. It comes back by itself.
+
+![The screen that sets up Git Identity, with the form, whose account is in use, and Restore Bundled Frontend at its lower edge](assets/setup-first.png)
+
+| When you cannot finish | What to do |
+| --- | --- |
+| Kiroshi does not answer, or your plugins could not be loaded | Choose **Go on without it**. T3 Code works without your plugins, and the screen comes back when Kiroshi answers. What you typed is still there then, unless Kiroshi was started again: Desktop loads the window anew after that |
+| Your identity provider cannot be reached, or something else is in the way | Choose **Restore Bundled Frontend**, in Desktop. T3 Code opens without Kiroshi, on the same thread. To return, choose **View → Use Custom Frontend…** and enter the address of your team's Kiroshi |
+| It is somebody else's account | Choose **Sign out**, then sign in as yourself |
+| You are a service owner and want to change this | Choose **Change who uses it**. Your browser opens the plugin's **People** page |
+
 ## Turn a plugin on or off
 
-Open a plugin from the list and use the switch at the top of its page. Your team may already have turned it on for you.
+Open a plugin from the list and use the switch at the top of its page. Your team may already have turned it on for you. A plugin that your team requires says **Required by your team** there instead.
 
 A plugin that is on also needs your permission before it runs. Its page asks for it under **Waiting for you**, with everything the plugin has to be able to do. **Allow** gives it at once, and is yours alone to choose: turning a plugin on or changing its settings never does.
 
@@ -97,12 +139,14 @@ T3 Code does not repeat a failed attempt by itself while nothing has changed.
 
 ## Change a setting
 
-![The page of the Git identity plugin, with its switch, its settings, the identities it found on your machines and what it can do](assets/settings-plugin.png)
+![The page of Git Identity, with its switch and Ben's details: a name, a default email, another email for one owner, and an SSH public key](assets/settings-plugin.png)
 
-Change a value on the plugin's page and it saves at once. Under each setting, the page says who chose its value: **Your team's choice** or **Changed by you**.
+Most changes save at once. For a setting only you can set, the plugin may start with your name or email **From your sign-in.** Review or edit those details and choose **Save changes** to keep them.
 
-- Choose **Undo my change** under a setting to return it to your team's choice. **Reset to team defaults** returns the whole plugin, its switch included.
-- When a value is not allowed, the page keeps it as a draft and marks the setting. Correct it and choose **Save changes**, or choose **Discard draft**.
+- **Set by your team** marks a setting your team locked. The value appears as text.
+- **Your team's choice** marks a value you can change. When it says **Changed by you**, choose **Undo my change** to return to the team's choice. **Reset to team defaults** returns the whole plugin, its switch included.
+- Some settings take several lines, rows of two entries, or groups of fields. Use **Add an entry** or **Add an item** to extend those lists. Fill in the new item and choose **Save changes** to keep it.
+- When a value is refused, the page keeps it as a draft and shows what to correct beside the setting. Correct it and choose **Save changes**, or choose **Discard draft**.
 - When another window saved first, the page loads the latest values and keeps your change as a draft, so nothing is overwritten.
 
 You can change the settings of a plugin that is off, offline or not allowed yet.

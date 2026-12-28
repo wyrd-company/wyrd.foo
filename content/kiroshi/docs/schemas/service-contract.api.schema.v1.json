@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1",
-  "title": "Kiroshi service API 1.2",
-  "description": "Every value that crosses the Kiroshi service API between a caller and the Kiroshi Controller: sign-in, people, published plugins and adding one, calls and their errors, events, operations, policies, bindings, Agent tags, effective assignments, recorded sessions, job records and worker reports. service-contract.yml specifies the endpoints and the rules this schema cannot express, such as the order of the access decision. The root validates any one API message. Validation is strict for the version the caller declared: a Controller answers each caller with only what that version defines.",
+  "title": "Kiroshi service API 1.3",
+  "description": "Every value that crosses the Kiroshi service API between a caller and the Kiroshi Controller: sign-in, people, published plugins with their sources, adding one and updating it, the connections of a plugin, who has set up a required plugin, what is left to do on a target, calls and their errors, events, operations, policies, bindings, Agent tags, effective assignments, recorded sessions, job records and worker reports. service-contract.yml specifies the endpoints and the rules this schema cannot express, such as the order of the access decision. The root validates any one API message. Validation is strict for the version the caller declared: a Controller answers each caller with only what that version defines.",
   "oneOf": [
     { "$ref": "#/$defs/CallRequest" },
     { "$ref": "#/$defs/CallResult" },
@@ -31,7 +31,20 @@
     { "$ref": "#/$defs/PluginStageRequest" },
     { "$ref": "#/$defs/StagedPlugin" },
     { "$ref": "#/$defs/PluginAddRequest" },
-    { "$ref": "#/$defs/PluginAddResult" }
+    { "$ref": "#/$defs/PluginAddResult" },
+    { "$ref": "#/$defs/PluginUpdateStageRequest" },
+    { "$ref": "#/$defs/StagedUpdate" },
+    { "$ref": "#/$defs/PluginUpdateRequest" },
+    { "$ref": "#/$defs/PluginSourceList" },
+    { "$ref": "#/$defs/PluginSourceRecord" },
+    { "$ref": "#/$defs/PluginSourceAdd" },
+    { "$ref": "#/$defs/PluginSourceToken" },
+    { "$ref": "#/$defs/PluginConnectionList" },
+    { "$ref": "#/$defs/PluginConnection" },
+    { "$ref": "#/$defs/PluginConnectionSet" },
+    { "$ref": "#/$defs/PluginPeople" },
+    { "$ref": "#/$defs/PluginCheckRequest" },
+    { "$ref": "#/$defs/PluginCheck" }
   ],
   "$defs": {
     "ApiVersion": {
@@ -239,16 +252,16 @@
       "enum": ["plugin_disabled", "grant_missing", "no_pairing", "thread_context_required", "tool_not_approved", "not_owner", "outside_session_scope"]
     },
     "UnavailableReason": {
-      "description": "Why a call cannot run on its target. Nothing ran, and the caller can retry once the reason clears. API 1.2 adds `identity_provider_unreachable` and `too_many_sign_ins`, which answer only the start of a sign-in, and `source_unreachable`, which answers only staging a listed package. Each names the Controller as the target.",
-      "enum": ["not_assigned", "incompatible", "exposure_unconfirmed", "no_agent", "agent_pending", "agent_disconnected", "agent_revoked", "server_unavailable", "server_unconfirmed", "server_changed", "reconciling", "identity_provider_unreachable", "too_many_sign_ins", "source_unreachable"]
+      "description": "Why a call cannot run on its target. Nothing ran, and the caller can retry once the reason clears. API 1.2 adds `identity_provider_unreachable` and `too_many_sign_ins`, which answer only the start of a sign-in, and `source_unreachable`, which answers only staging a listed package and, since API 1.3, a newer version and adding a source. API 1.3 adds `secrets_unreachable`, which answers entering and removing a secret, when OpenBao or Vault does not answer. A caller of an earlier version receives `server_unavailable` in its place. Each names the Controller as the target.",
+      "enum": ["not_assigned", "incompatible", "exposure_unconfirmed", "no_agent", "agent_pending", "agent_disconnected", "agent_revoked", "server_unavailable", "server_unconfirmed", "server_changed", "reconciling", "identity_provider_unreachable", "too_many_sign_ins", "source_unreachable", "secrets_unreachable"]
     },
     "InterruptionReason": {
       "description": "Why a running invocation stopped before its result.",
       "enum": ["access_revoked", "withdrawn", "agent_revoked", "server_lost", "connection_lost", "controller_restart"]
     },
     "RefusalReason": {
-      "description": "Why the Controller refused a change. The error names the policies, bindings, targets or Agents involved. API 1.2 adds `exposure_unconfirmed` (what the change exposes is not what the caller confirmed), `revision_conflict` (the `assignment` or the `team-base`, as `names` says, changed since the caller read it), `managed_policy` (the Controller manages the policy, and `plugin.place` changes it), `invalid_package` (the package holds no valid plugin, or its bytes differ from its integrity hash) and `unknown_user`. A caller of an earlier version receives `policy_in_use` in place of `managed_policy`; the others answer only requests that API 1.2 adds.",
-      "enum": ["policy_in_use", "plugin_in_policy", "incompatible_upgrade", "runtime_unknown", "unknown_policy", "unknown_plugin", "unknown_version", "unknown_agent", "unknown_binding", "agent_not_pending", "stale_confirmation", "identity_unreported", "identity_in_use", "unknown_session", "exposure_unconfirmed", "revision_conflict", "managed_policy", "invalid_package", "unknown_user"]
+      "description": "Why the Controller refused a change. The error names the policies, bindings, targets or Agents involved. API 1.2 adds `exposure_unconfirmed` (what the change exposes is not what the caller confirmed), `revision_conflict` (the `assignment` or the `team-base`, as `names` says, changed since the caller read it), `managed_policy` (the Controller manages the policy, and `plugin.place` changes it), `invalid_package` (the package holds no valid plugin, or its bytes differ from its integrity hash) and `unknown_user`. A caller of an earlier version receives `policy_in_use` in place of `managed_policy`; the others answer only requests that API 1.2 adds. API 1.3 adds `source_exists` and `unknown_source` (the organization is a source already, or is none), `source_refused` (GitHub knows no such organization, or the token cannot read its packages), `unknown_connection` (the plugin declares no such connection), `connection_exists` (the name belongs to a connection that every plugin can call, or to one of a plugin), and, for a secret, `secret_refused` (OpenBao or Vault does not let Kiroshi write it), `secret_changed` (someone replaced it there since Kiroshi wrote it) and `secret_unreadable` (nothing can be read at the path and key given). The last three name the source or connection, and the message names the path. A caller of an earlier version, which can register and remove a connection that every plugin can call, receives `policy_in_use` in place of `connection_exists` and of the three for a secret; the others answer only requests that API 1.3 adds.",
+      "enum": ["policy_in_use", "plugin_in_policy", "incompatible_upgrade", "runtime_unknown", "unknown_policy", "unknown_plugin", "unknown_version", "unknown_agent", "unknown_binding", "agent_not_pending", "stale_confirmation", "identity_unreported", "identity_in_use", "unknown_session", "exposure_unconfirmed", "revision_conflict", "managed_policy", "invalid_package", "unknown_user", "source_exists", "unknown_source", "source_refused", "unknown_connection", "connection_exists", "secret_refused", "secret_changed", "secret_unreadable"]
     },
     "InvalidInputError": {
       "type": "object",
@@ -341,7 +354,8 @@
         "reason": { "$ref": "#/$defs/RefusalReason" },
         "names": { "type": "array", "items": { "type": "string", "maxLength": 128 }, "description": "The policies, bindings, targets or Agents the refusal concerns." },
         "exposure": { "type": "array", "items": { "$ref": "#/$defs/ExposureItem" }, "description": "API 1.2. Present exactly when the reason is `exposure_unconfirmed`: what the change exposes now, to confirm instead." },
-        "revision": { "$ref": "#/$defs/Revision", "description": "API 1.2. The assignment revision `exposure` was listed at." }
+        "revision": { "$ref": "#/$defs/Revision", "description": "API 1.2. The assignment revision `exposure` was listed at." },
+        "conflicts": { "type": "array", "minItems": 1, "items": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/ConfigurationConflict" }, "description": "API 1.3. Present when the reason is `incompatible_upgrade` because the version does not accept the team settings: what it does not accept, to correct in the same change." }
       },
       "required": ["code", "message", "reason", "names"],
       "additionalProperties": false
@@ -455,6 +469,13 @@
       "required": ["type", "subscriptionId", "topic"],
       "additionalProperties": false
     },
+    "SubscribePlugins": {
+      "description": "API 1.3. Subscribes to changes of the installed plugins. Only a user session may subscribe.",
+      "type": "object",
+      "properties": { "type": { "const": "subscribe" }, "subscriptionId": { "$ref": "#/$defs/Identifier" }, "topic": { "const": "plugins" } },
+      "required": ["type", "subscriptionId", "topic"],
+      "additionalProperties": false
+    },
     "Unsubscribe": {
       "type": "object",
       "properties": { "type": { "const": "unsubscribe" }, "subscriptionId": { "$ref": "#/$defs/Identifier" } },
@@ -463,7 +484,7 @@
     },
     "ClientMessage": {
       "description": "A message a caller sends on the event WebSocket.",
-      "oneOf": [{ "$ref": "#/$defs/ClientHello" }, { "$ref": "#/$defs/SubscribeThread" }, { "$ref": "#/$defs/SubscribeAvailability" }, { "$ref": "#/$defs/SubscribeConfiguration" }, { "$ref": "#/$defs/Unsubscribe" }]
+      "oneOf": [{ "$ref": "#/$defs/ClientHello" }, { "$ref": "#/$defs/SubscribeThread" }, { "$ref": "#/$defs/SubscribeAvailability" }, { "$ref": "#/$defs/SubscribeConfiguration" }, { "$ref": "#/$defs/SubscribePlugins" }, { "$ref": "#/$defs/Unsubscribe" }]
     },
     "ServerWelcome": {
       "type": "object",
@@ -515,7 +536,18 @@
       "required": ["topic", "baseRevision", "latestBaseRevision", "personalRevision"],
       "additionalProperties": false
     },
-    "Event": { "oneOf": [{ "$ref": "#/$defs/ThreadEvent" }, { "$ref": "#/$defs/AvailabilityEvent" }, { "$ref": "#/$defs/ConfigurationEvent" }] },
+    "PluginChange": {
+      "description": "API 1.3. What changed about a plugin. `update_changed` (a newer version was found, or the one found is gone) and `check_changed` (a target answered what is left to do there) reach service owners alone.",
+      "enum": ["installed", "updated", "removed", "update_changed", "check_changed"]
+    },
+    "PluginsEvent": {
+      "description": "API 1.3. An installed plugin changed. It carries no detail; the caller reloads `GET /plugins`.",
+      "type": "object",
+      "properties": { "topic": { "const": "plugins" }, "pluginId": { "$ref": "#/$defs/PluginId" }, "change": { "$ref": "#/$defs/PluginChange" } },
+      "required": ["topic", "pluginId", "change"],
+      "additionalProperties": false
+    },
+    "Event": { "oneOf": [{ "$ref": "#/$defs/ThreadEvent" }, { "$ref": "#/$defs/AvailabilityEvent" }, { "$ref": "#/$defs/ConfigurationEvent" }, { "$ref": "#/$defs/PluginsEvent" }] },
     "EventMessage": {
       "description": "One event. `seq` starts at 1 for each subscription and increases by one, so a gap cannot pass unnoticed.",
       "type": "object",
@@ -1163,8 +1195,11 @@
       "additionalProperties": false
     },
     "PluginSource": {
-      "description": "API 1.2. Where a listed package comes from.",
-      "enum": ["npm"]
+      "description": "API 1.2. Where a listed package comes from: `npm`. API 1.3 adds a GitHub organization, as `github:` and its name in lowercase. A caller of an earlier version is given the packages of npm alone.",
+      "oneOf": [
+        { "const": "npm" },
+        { "type": "string", "pattern": "^github:[a-z0-9](?:-?[a-z0-9]){0,38}$" }
+      ]
     },
     "PackageName": {
       "description": "An npm package name.",
@@ -1208,14 +1243,14 @@
       "additionalProperties": false
     },
     "PluginCatalog": {
-      "description": "API 1.2. `GET /plugin-catalog?query=<words>`: the published plugins that match, for a service owner, with a state for each source. A source that is `unreachable` lists nothing and leaves the others listed.",
+      "description": "API 1.2. `GET /plugin-catalog?query=<words>`: the published plugins that match, for a service owner, with a state for each source. A source that is `unreachable` lists nothing and leaves the others listed. So does one that is `refused`, which API 1.3 adds: GitHub does not accept the token any more, and an owner gives it another. API 1.3 also adds `&source=<source>`, which asks one source alone. Without it, the full name of a package in the scope of an organization among the sources goes to npm only when GitHub has no such package, and `sources` then names the ones that were asked.",
       "type": "object",
       "properties": {
         "sources": {
           "type": "array",
           "items": {
             "type": "object",
-            "properties": { "source": { "$ref": "#/$defs/PluginSource" }, "state": { "enum": ["listed", "unreachable"] } },
+            "properties": { "source": { "$ref": "#/$defs/PluginSource" }, "state": { "enum": ["listed", "unreachable", "refused"] } },
             "required": ["source", "state"],
             "additionalProperties": false
           }
@@ -1226,7 +1261,7 @@
       "additionalProperties": false
     },
     "PluginStageRequest": {
-      "description": "API 1.2. `POST /plugins/stage` for a listed package, for a service owner: fetches and checks it, and runs nothing. Refused with `unavailable`, reason `source_unreachable`, when the source does not answer, and with `refused` when the version is not there (`unknown_version`), holds no valid plugin (`invalid_package`) or needs another Kiroshi (`incompatible_upgrade`).",
+      "description": "API 1.2. `POST /plugins/stage` for a listed package, for a service owner: fetches and checks it, and runs nothing. Refused with `unavailable`, reason `source_unreachable`, when the source does not answer, and with `refused` when the version is not there (`unknown_version`), holds no valid plugin (`invalid_package`) or needs another Kiroshi (`incompatible_upgrade`). A package of an organization is also refused when that is no source any more (`unknown_source`) or GitHub does not accept its token (`source_refused`).",
       "type": "object",
       "properties": { "source": { "$ref": "#/$defs/PluginSource" }, "packageName": { "$ref": "#/$defs/PackageName" }, "version": { "$ref": "#/$defs/PackageVersion" } },
       "required": ["source", "packageName", "version"],
@@ -1292,6 +1327,7 @@
           "required": ["required", "optional"],
           "additionalProperties": false
         },
+        "suggestedRequired": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "API 1.3. The settings that each person is asked for when the plugin is added as `required`." },
         "hasFrontend": { "type": "boolean", "description": "Whether it has a browser bundle, whose code can read what the T3 Code window shows." },
         "controllerReach": { "$ref": "#/$defs/Reach", "description": "What its backend's code can reach on the Controller, which loads it there once to check it, wherever it is placed. Absent without a backend." },
         "placeKinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/PlaceKind" }, "description": "The kinds of target `everywhere` reaches, also for a server that joins later." },
@@ -1309,7 +1345,7 @@
         "requestId": { "$ref": "#/$defs/Identifier", "description": "Chosen by the caller, unique among its requests to add." },
         "stagedId": { "$ref": "#/$defs/Identifier" },
         "places": { "$ref": "#/$defs/Places" },
-        "use": { "enum": ["on", "off"], "description": "`on` for everyone until a person turns it off, or `off` until a person turns it on. The team base records it as the plugin's `enabled`." },
+        "use": { "enum": ["on", "off", "required"], "description": "`on` for everyone until a person turns it off, or `off` until a person turns it on. The team base records it as the plugin's `enabled`. API 1.3 adds `required`: on for everyone, and nobody turns it off. People are reminded to fill in the settings that the plugin suggests." },
         "confirm": { "type": "array", "items": { "$ref": "#/$defs/ExposureItem" }, "description": "The `exposure` of each place that is chosen or marked `byPolicy`, in the order of the staged plugin's `places`; for `everywhere`, of each available one." },
         "expectedRevision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `confirm` was listed at." },
         "expectedBaseRevision": { "$ref": "#/$defs/Revision", "description": "The team base revision the caller read." }
@@ -1318,16 +1354,376 @@
       "additionalProperties": false
     },
     "PluginAddResult": {
-      "description": "API 1.2. The plugin is added. Its targets install it afterwards, as `GET /v1/assignment` shows.",
+      "description": "API 1.2. The plugin is added, or, since API 1.3, updated. Its targets install it afterwards, as `GET /v1/assignment` shows.",
       "type": "object",
       "properties": {
         "requestId": { "$ref": "#/$defs/Identifier" },
         "pluginId": { "$ref": "#/$defs/PluginId" },
         "version": { "$ref": "#/$defs/PackageVersion" },
         "revision": { "$ref": "#/$defs/Revision", "description": "The new assignment revision." },
-        "baseRevision": { "$ref": "#/$defs/Revision", "description": "The new team base revision." }
+        "baseRevision": { "$ref": "#/$defs/Revision", "description": "The team base revision afterwards. An update without `base` leaves it as it was." }
       },
       "required": ["requestId", "pluginId", "version", "revision", "baseRevision"],
+      "additionalProperties": false
+    },
+    "SettingKey": {
+      "description": "The name of a plugin's setting, in the form the layered configuration contract gives it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"
+    },
+    "NamedSetting": {
+      "description": "API 1.3. A setting with its label.",
+      "type": "object",
+      "properties": { "key": { "$ref": "#/$defs/SettingKey" }, "title": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Absent when the plugin gives it none." } },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "PluginUpdate": {
+      "description": "API 1.3. The `latest` version of an installed plugin's package at the source it came from, when it is higher than the pinned one: the `update` that a service owner gets with each plugin in `GET /plugins`, which is null when there is none. Nobody else is told of a newer version.",
+      "type": "object",
+      "properties": { "version": { "$ref": "#/$defs/PackageVersion" }, "publishedAt": { "$ref": "#/$defs/Timestamp" } },
+      "required": ["version", "publishedAt"],
+      "additionalProperties": false
+    },
+    "PluginUpdateStageRequest": {
+      "description": "API 1.3. `POST /plugins/stage` for a newer version of an installed plugin, for a service owner: fetches it from the source the plugin came from and checks it, and runs nothing. Refused as staging a listed package is, and with `unknown_plugin` when the plugin is not installed and `incompatible_upgrade` when the version is not newer.",
+      "type": "object",
+      "properties": { "pluginId": { "$ref": "#/$defs/PluginId" }, "version": { "$ref": "#/$defs/PackageVersion" } },
+      "required": ["pluginId", "version"],
+      "additionalProperties": false
+    },
+    "BlockedTarget": {
+      "description": "API 1.3. A target where an installed plugin runs and a newer version of it would not: it cannot (`incompatible`), nobody knows whether it can, because the Agent never reported a runtime (`runtime_unknown`), or it is not meant to run on that kind of target any more (`not_meant`).",
+      "type": "object",
+      "properties": {
+        "target": { "$ref": "#/$defs/LabeledTarget" },
+        "reason": { "enum": ["incompatible", "runtime_unknown", "not_meant"] },
+        "requirement": { "$ref": "#/$defs/Requirement", "description": "What the target lacks. Present exactly when the reason is `incompatible`." },
+        "policies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/Name" }, "description": "The owner's own policies that keep the plugin there, which the owner changes first: no update is taken before. Without any, the update can stop running the plugin there." }
+      },
+      "required": ["target", "reason", "policies"],
+      "additionalProperties": false
+    },
+    "UpdateOffer": {
+      "description": "API 1.3. What an update does to where a plugin runs unless its owner chooses other places. It holds for a plugin with only a browser bundle too, which runs no code on its targets.",
+      "type": "object",
+      "properties": {
+        "places": { "$ref": "#/$defs/Places", "description": "What to send as `places`. Present when the plugin has to leave a target." },
+        "adds": { "type": "array", "items": { "$ref": "#/$defs/LabeledTarget" }, "description": "Each target where the plugin does not run now and the update starts it, such as a server when the version is also meant for servers." },
+        "confirm": { "type": "array", "items": { "$ref": "#/$defs/ExposureItem" }, "description": "What to send as `confirm`." }
+      },
+      "required": ["adds", "confirm"],
+      "additionalProperties": false
+    },
+    "StagedUpdate": {
+      "description": "API 1.3. A staged newer version of an installed plugin: everything an owner reads before updating it. Restarting the Controller drops it.",
+      "type": "object",
+      "properties": {
+        "stagedId": { "$ref": "#/$defs/Identifier" },
+        "plugin": { "$ref": "#/$defs/PublishedPlugin" },
+        "installed": { "$ref": "#/$defs/PackageVersion", "description": "The pinned version. There is no way back to it afterwards." },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "version": { "$ref": "#/$defs/PackageVersion" }, "text": { "type": "string", "maxLength": 20000, "description": "Markdown the package's author wrote." } },
+            "required": ["version", "text"],
+            "additionalProperties": false
+          },
+          "description": "What is new: the sections of the package's `CHANGELOG.md` after the installed version, up to this one, the newest first. Empty when it has none, and the caller then links to `plugin.repository` or to the package at its source."
+        },
+        "access": {
+          "type": "object",
+          "description": "How the permissions each person is asked for change.",
+          "properties": {
+            "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "Newly required. The plugin waits for each person until they approve them." },
+            "optional": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "Newly offered." },
+            "removed": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } }
+          },
+          "required": ["required", "optional", "removed"],
+          "additionalProperties": false
+        },
+        "peopleToAsk": { "type": "integer", "minimum": 0, "description": "How many people who use the plugin have to approve something, besides this owner, for whom the update approves it." },
+        "settings": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "The settings of each person's own that this version adds." },
+        "configuration": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/PluginConfigurationSchema", "description": "This version's settings, as the team base tightens them. Absent when it declares none." },
+        "conflicts": { "type": "array", "items": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/ConfigurationConflict" }, "description": "What this version does not accept of the team settings, apart from its patterns: the Controller runs none of a package that nobody has trusted, and checks them with the update. An update with any left is refused." },
+        "hasFrontend": { "type": "boolean", "description": "Whether it has a browser bundle, whose code can read what the T3 Code window shows." },
+        "controllerReach": { "$ref": "#/$defs/Reach", "description": "What its backend's code can reach on the Controller, which loads it there once to check it, wherever it is placed. Absent without a backend." },
+        "grows": { "type": "array", "uniqueItems": true, "items": { "enum": ["browser-bundle", "javascript"] }, "description": "What lets its code read more than the installed version's: a first browser bundle, or a JavaScript backend in place of WebAssembly or of none." },
+        "blocked": { "type": "array", "items": { "$ref": "#/$defs/BlockedTarget" }, "description": "Each target that the plugin would leave. With any, an update has to say in `places` where the plugin runs from now on, and one that an owner's own policy keeps refuses the update until that policy changes." },
+        "offer": { "$ref": "#/$defs/UpdateOffer" },
+        "placeKinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/PlaceKind" }, "description": "The kinds of target `everywhere` reaches, also for a server that joins later." },
+        "places": { "type": "array", "items": { "$ref": "#/$defs/PlaceOption" }, "description": "Where this version can run, as for a staged package from the list." },
+        "revision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `places` and `blocked` were read at." },
+        "baseRevision": { "$ref": "#/$defs/Revision", "description": "The latest team base revision, which `conflicts` was read at." }
+      },
+      "required": ["stagedId", "plugin", "installed", "notes", "access", "peopleToAsk", "settings", "conflicts", "hasFrontend", "grows", "blocked", "offer", "placeKinds", "places", "revision", "baseRevision"],
+      "additionalProperties": false
+    },
+    "PluginUpdateRequest": {
+      "description": "API 1.3. `POST /plugins/update`, for a service owner: trusts and pins a staged newer version and approves the permissions it adds for this owner, as one change. A version that is not newer, that would not run on a target where the plugin does, unless `places` gives that target up, or that does not accept the team settings is refused with `incompatible_upgrade`, and so is one of another package or from another source than the installed plugin. The installed version goes on running. It is answered with a `PluginAddResult`. A request with a known `requestId` is answered with the first result and changes nothing.",
+      "type": "object",
+      "properties": {
+        "requestId": { "$ref": "#/$defs/Identifier", "description": "Chosen by the caller, unique among its requests to add and to update." },
+        "stagedId": { "$ref": "#/$defs/Identifier" },
+        "places": { "$ref": "#/$defs/Places", "description": "Where the plugin runs from now on, which the owner chooses when the staged update has a `blocked` target. Without it, the plugin runs where it did." },
+        "base": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/TeamBaseCorrection", "description": "The team settings to publish with the update, to correct what the new version does not accept. Without it, the team settings stay as they are." },
+        "confirm": { "type": "array", "items": { "$ref": "#/$defs/ExposureItem" }, "description": "The `exposure` of each of the staged version's `places` where the plugin will run, in their order." },
+        "expectedRevision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `confirm` was listed at." },
+        "expectedBaseRevision": { "$ref": "#/$defs/Revision", "description": "The team base revision the caller read." }
+      },
+      "required": ["requestId", "stagedId", "confirm", "expectedRevision", "expectedBaseRevision"],
+      "additionalProperties": false
+    },
+    "SecretEntry": {
+      "description": "API 1.3. A secret as a service owner gives it: the secret itself, which the Controller keeps and never shows again, or where OpenBao or Vault already holds it.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "value": { "type": "string", "minLength": 1, "maxLength": 8192 } },
+          "required": ["value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mount": { "type": "string", "minLength": 1, "maxLength": 128, "description": "The KV mount, when it is another than `vault.mount`." },
+            "path": { "type": "string", "minLength": 1, "maxLength": 512, "description": "The path inside the mount." },
+            "key": { "type": "string", "minLength": 1, "maxLength": 128 }
+          },
+          "required": ["path", "key"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SecretDestination": {
+      "description": "API 1.3. Where the Controller keeps a secret that an owner enters next: in OpenBao or Vault at this path, or in its own store when it has no `vault` connection. Only with `vault` can an owner name a secret instead.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kept": { "const": "vault" }, "mount": { "type": "string", "minLength": 1, "maxLength": 128 }, "path": { "type": "string", "minLength": 1, "maxLength": 512 } },
+          "required": ["kept", "mount", "path"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kept": { "const": "controller" } },
+          "required": ["kept"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "StoredSecret": {
+      "description": "API 1.3. How a secret is kept. No answer holds the secret itself.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kept": { "const": "vault" },
+            "mount": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "key": { "type": "string", "minLength": 1, "maxLength": 128 }
+          },
+          "required": ["kept", "mount", "path", "key"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kept": { "const": "controller" } },
+          "required": ["kept"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PluginSourceRecord": {
+      "description": "API 1.3. A place where the Controller finds plugins: npm, which is always there, or a GitHub organization with its token.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "source": { "const": "npm" } },
+          "required": ["source"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "source": { "type": "string", "pattern": "^github:" }, "token": { "$ref": "#/$defs/StoredSecret" } },
+          "required": ["source", "token"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PluginSourceList": {
+      "description": "API 1.3. `GET /plugin-sources`, for a service owner, and the answer to `DELETE /plugin-sources/{organization}`, which leaves installed plugins running without updates.",
+      "type": "object",
+      "properties": {
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/PluginSourceRecord" } },
+        "keepsTokens": { "$ref": "#/$defs/SecretDestination", "description": "Where a token goes. The organization's name in lowercase is added to the path." }
+      },
+      "required": ["sources", "keepsTokens"],
+      "additionalProperties": false
+    },
+    "PluginSourceAdd": {
+      "description": "API 1.3. `POST /plugin-sources`, for a service owner: lists the organization's packages with the token, and adds it as a source when that works. It is answered with its `PluginSourceRecord`.",
+      "type": "object",
+      "properties": {
+        "organization": { "type": "string", "pattern": "^[A-Za-z0-9](?:-?[A-Za-z0-9]){0,38}$" },
+        "token": { "$ref": "#/$defs/SecretEntry" }
+      },
+      "required": ["organization", "token"],
+      "additionalProperties": false
+    },
+    "PluginSourceToken": {
+      "description": "API 1.3. `PUT /plugin-sources/{organization}`, for a service owner: gives a source another token, once listing with it works. Until then the old one stays in use. It is answered with the source's `PluginSourceRecord`.",
+      "type": "object",
+      "properties": { "token": { "$ref": "#/$defs/SecretEntry" } },
+      "required": ["token"],
+      "additionalProperties": false
+    },
+    "PluginConnection": {
+      "description": "API 1.3. An outside service that a plugin declares in its manifest, with what an owner entered for it.",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/OperationName", "description": "The plugin's own name for it. The connection is `<plugin ID>.<name>`." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "actions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 128 }, "description": "The actions the plugin uses. The connection allows no other." },
+        "needsCredential": { "type": "boolean" },
+        "url": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 2048 }, { "type": "null" }], "description": "The service's address, or null until an owner enters it. Until then every call on it is `denied`." },
+        "credential": { "oneOf": [{ "$ref": "#/$defs/StoredSecret" }, { "type": "null" }] },
+        "keepsCredential": { "$ref": "#/$defs/SecretDestination" }
+      },
+      "required": ["name", "title", "actions", "needsCredential", "url", "credential", "keepsCredential"],
+      "additionalProperties": false
+    },
+    "PluginConnectionList": {
+      "description": "API 1.3. `GET /plugins/{pluginId}/connections`, for a service owner: each connection the pinned version declares.",
+      "type": "object",
+      "properties": { "pluginId": { "$ref": "#/$defs/PluginId" }, "connections": { "type": "array", "items": { "$ref": "#/$defs/PluginConnection" } } },
+      "required": ["pluginId", "connections"],
+      "additionalProperties": false
+    },
+    "PluginConnectionSet": {
+      "description": "API 1.3. `PUT /plugins/{pluginId}/connections/{name}`, for a service owner: enters the service's address and its credential. It is answered with the `PluginConnection`. `DELETE` on the same path removes both and is answered the same way.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "credential": { "oneOf": [{ "$ref": "#/$defs/SecretEntry" }, { "type": "null" }], "description": "Without it, the credential stays as it is. Null removes it." }
+      },
+      "required": ["url"],
+      "additionalProperties": false
+    },
+    "MissingSetup": {
+      "description": "API 1.3. What keeps a person from having set up a plugin: the settings that they must fill in and that have no value a save would accept now, and the permissions the plugin requires and they have not approved. It holds no value of a setting.",
+      "type": "object",
+      "properties": {
+        "settings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SettingKey" } },
+        "access": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } }
+      },
+      "required": ["settings", "access"],
+      "additionalProperties": false
+    },
+    "RequiredSetup": {
+      "description": "API 1.3. How far the caller is with a required plugin: the `setup` of each one in `GET /plugins`, which leaves it out for a plugin that is not required.",
+      "type": "object",
+      "properties": {
+        "first": { "type": "boolean", "description": "Whether setting it up comes before everything else in T3 Code. Otherwise the caller is reminded." },
+        "finished": { "type": "boolean", "description": "Whether nothing is missing." },
+        "missing": { "$ref": "#/$defs/MissingSetup" }
+      },
+      "required": ["first", "finished", "missing"],
+      "additionalProperties": false
+    },
+    "PluginPeople": {
+      "description": "API 1.3. `GET /plugins/{pluginId}/people`, for a service owner: everyone who has an account, and how far each is with the plugin. It holds no value of a setting. Refused with `unknown_plugin` when the plugin is not installed.",
+      "type": "object",
+      "properties": {
+        "pluginId": { "$ref": "#/$defs/PluginId" },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "user": { "$ref": "#/$defs/Account" },
+              "lastSeenAt": { "$ref": "#/$defs/Timestamp", "description": "When a session of the person last made a request. Absent when none was recorded." },
+              "enabled": { "type": "boolean", "description": "Whether the plugin is on for this person, including when the service owner requires it." },
+              "finished": { "type": "boolean", "description": "Whether nothing is missing." },
+              "missing": { "$ref": "#/$defs/MissingSetup" },
+              "unset": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SettingKey" }, "description": "Every setting of the person's own that has no value a save would accept now, required or not. It tells an owner whom a further requirement would ask." }
+            },
+            "required": ["user", "enabled", "finished", "missing", "unset"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["pluginId", "people"],
+      "additionalProperties": false
+    },
+    "ServiceConfiguration": {
+      "description": "The signed asset `/kiroshi-config.json`, which tells a T3 Code window where the service is. A window reads it before it agrees on a version with the Controller, so it takes the members it knows.",
+      "type": "object",
+      "properties": {
+        "kind": { "const": "kiroshi-service-configuration" },
+        "version": { "const": 1 },
+        "origin": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "apiUrl": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "eventsUrl": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "signInRequired": { "type": "boolean", "description": "API 1.3. Whether people have to sign in before everything else: true while the setup of any required plugin comes first. It names no plugin." }
+      },
+      "required": ["kind", "version", "origin", "apiUrl", "eventsUrl"],
+      "additionalProperties": false
+    },
+    "CheckAnswer": {
+      "description": "API 1.3. What a plugin's check returns: nothing is left to do on the target's host, or one step is. All of it is plain text, and Kiroshi never runs the command.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "state": { "const": "ready" } },
+          "required": ["state"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": { "const": "action-needed" },
+            "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "command": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "What a person runs on the host." }
+          },
+          "required": ["state", "title", "text", "command"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "UnknownCheckReason": {
+      "description": "API 1.3. Why it is not known what is left to do on a target: no check has answered yet, the target's Agent speaks an Agent protocol without checks, the check failed, it gave no answer in ten seconds, or its answer is no `CheckAnswer`.",
+      "enum": ["not_checked", "agent_protocol", "failed", "timeout", "invalid_answer"]
+    },
+    "PluginCheck": {
+      "description": "API 1.3. What is left to do for a plugin on one target. For a service owner, `GET /plugins` gives a plugin that declares a check one for each target where it is active, as `checks`, and `POST /plugins/{pluginId}/check` answers with one.",
+      "type": "object",
+      "properties": {
+        "target": { "$ref": "#/$defs/LabeledTarget" },
+        "result": {
+          "oneOf": [
+            { "$ref": "#/$defs/CheckAnswer" },
+            {
+              "type": "object",
+              "properties": { "state": { "const": "unknown" }, "reason": { "$ref": "#/$defs/UnknownCheckReason" } },
+              "required": ["state", "reason"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["target", "result"],
+      "additionalProperties": false
+    },
+    "PluginCheckRequest": {
+      "description": "API 1.3. `POST /plugins/{pluginId}/check`, for a service owner: asks the Controller to check one target again now. It names no operation and no input. Refused with `unknown_plugin` when the plugin is not installed, `unknown_operation` when it declares no check, and `unavailable` with a call's reasons when it is not active on the target.",
+      "type": "object",
+      "properties": { "target": { "$ref": "#/$defs/ResolvedTarget" } },
+      "required": ["target"],
       "additionalProperties": false
     }
   }

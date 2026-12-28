@@ -16,32 +16,35 @@ Kiroshi publishes machine-readable JSON Schemas for its runtime configuration, p
 | --- | --- | --- | --- |
 | Kiroshi runtime configuration | [configuration.schema.v1.json](schemas/configuration.schema.v1.json) | 5 | Runtime YAML configuration files, derived environment variables and CLI flags, shared secret sources (`file`, `vault`, `command`, `value`), OpenBao/Vault defaults and authentication, supervisor timings, and MCP adapter settings |
 | Kiroshi frontend extension contract 1.2 | [frontend-extensions.schema.v1.json](schemas/frontend-extensions.schema.v1.json) | 48 | Frontend plugin declarations, the seven Desktop UI extension points, settings section scopes, lifecycle payloads, and thread field values |
-| Kiroshi layered configuration 1.0 | [layered-configuration.schema.v1.json](schemas/layered-configuration.schema.v1.json) | 28 | Plugin settings schemas, team base layers, personal layers, plugin enablement entries, effective configuration provenance, and conflict diagnostics |
-| Kiroshi plugin packages and trust 1.0 | [plugin-packages.schema.v1.json](schemas/plugin-packages.schema.v1.json) | 28 | Package `kiroshi` manifests, settings schemas, backend runtime declarations, operation schemas, MCP tool metadata, and background job definitions |
-| Kiroshi service API 1.2 | [service-contract.api.schema.v1.json](schemas/service-contract.api.schema.v1.json) | 151 | Versioned API requests and responses (`Kiroshi-Api-Version: 1.2`), sign-in, published plugins, `CallResult`, `ApiError`, `/ws` events, sessions, policies, assignments, and job records |
-| Kiroshi Agent protocol 1.3 | [service-contract.agent.schema.v1.json](schemas/service-contract.agent.schema.v1.json) | 54 | Controller-to-Agent `/ws/agent` enrollment, reconciliation, package transfer, invocation dispatch, deletion acknowledgements, and worker journal reports |
+| Kiroshi layered configuration 1.0 | [layered-configuration.schema.v1.json](schemas/layered-configuration.schema.v1.json) | 42 | Plugin settings schemas, team base layers, personal layers, plugin enablement entries, effective configuration provenance, and conflict diagnostics |
+| Kiroshi plugin packages and trust 1.0 | [plugin-packages.schema.v1.json](schemas/plugin-packages.schema.v1.json) | 30 | Package `kiroshi` manifests, settings schemas, backend runtime declarations, operation schemas, MCP tool metadata, and background job definitions |
+| Kiroshi service API 1.3 | [service-contract.api.schema.v1.json](schemas/service-contract.api.schema.v1.json) | 180 | Versioned API requests and responses (`Kiroshi-Api-Version: 1.3`), sign-in, published plugins, `CallResult`, `ApiError`, `/ws` events, sessions, policies, assignments, and job records |
+| Kiroshi Agent protocol 1.4 | [service-contract.agent.schema.v1.json](schemas/service-contract.agent.schema.v1.json) | 57 | Controller-to-Agent `/ws/agent` enrollment, reconciliation, package transfer, invocation dispatch, deletion acknowledgements, and worker journal reports |
 
 ## API versioning and authentication headers
 
-- Every `/api/v1/*` HTTP route requires `Authorization: Bearer <token>` and a `Kiroshi-Api-Version` header. The current version is `1.2`, and the Controller also accepts `1.1` and `1.0`.
+- Every `/api/v1/*` HTTP route requires `Authorization: Bearer <token>` and a `Kiroshi-Api-Version` header. The current version is `1.3`, and the Controller also accepts `1.2`, `1.1` and `1.0`.
 - Requests must match the Controller's configured `--origin` host and send either no `Origin` header, `t3code://app`, or the Controller's own origin. Kiroshi never sets cookies or wildcard CORS headers.
-- The event WebSocket at `/ws` expects an initial contract `hello` message carrying the bearer session token before subscribing to `thread` or `availability` streams, or to `configuration` changes with API version `1.1` and a user session.
+- The event WebSocket at `/ws` expects an initial contract `hello` message carrying the bearer session token before subscribing to `thread` or `availability` streams, to `configuration` changes with API version `1.1` and a user session, or to `plugins`, changes of the installed plugins, with API version `1.3` and a user session.
 
 ## Core API route summary
 
 | Route | Auth | Purpose |
 | --- | --- | --- |
 | `GET /healthz` | Public | Service status, signing fingerprint, active build, and known-good build |
-| `GET /kiroshi-config.json` | Signed frontend | Credential-free `origin`, `apiUrl`, and `eventsUrl` for the Desktop window |
+| `GET /kiroshi-config.json` | Signed frontend | Credential-free `origin`, `apiUrl`, and `eventsUrl` for the Desktop window, and `signInRequired`, whether people have to sign in before everything else |
 | `POST /api/auth/sign-in` | Public, API version `1.2` | Start a sign-in with `{ client }`, `desktop` or `page`, and get its secret and the identity provider's address |
 | `POST /api/auth/sign-in/<attemptId>` | Public, API version `1.2` | Present the secret with what the browser brought back, and get the session once |
 | `GET /api/auth/session` | User session | Current signed-in user identity and expiry |
 | `GET /api/people`, `POST /api/people/<userId>/sign-out` | Owner + API version `1.2` | List who has an account and when each was last seen; end every session, thread session and running call of one person |
 | `GET /api/pairings`, `POST /api/pairings` | User session | List or create T3 Code server pairings |
-| `GET /api/configuration`, `POST /api/configuration/base`, `PUT /api/configuration/personal` | User / Owner | Read effective configuration and provenance; publish base or personal layers |
+| `GET /api/configuration`, `POST /api/configuration/base`, `PUT /api/configuration/personal` | User / Owner | Read effective configuration and provenance; publish the base, with what is required, locked and set for owners alone, or personal layers |
 | `POST /api/configuration/preview` | User / Owner | Check proposed personal layers or a proposed base without saving them |
-| `GET /api/plugins` | User session | Installed plugins with their settings schema, declared access, your grants, and assigned targets. Owners also read where each one can run and how many people use it |
-| `GET /api/plugin-catalog` | Owner + API version `1.2` | List the plugins published on npm |
+| `GET /api/plugins` | User session | Installed plugins with their settings schema, declared access, your grants, and assigned targets. A required plugin says in `setup` what you still have to do. Owners also read where each one can run and how many people use it |
+| `GET /api/plugins/<pluginId>/people` | Owner + API version `1.3` | Whether the plugin is on for each person and which settings and permissions are missing, without any setting values |
+| `POST /api/plugins/<pluginId>/check` | Owner + API version `1.3` | Ask a plugin again what is left to do on the Controller or beside one server |
+| `GET /api/plugin-catalog` | Owner + API version `1.2` | List the plugins published on npm and, with API version `1.3`, in the GitHub organizations that an owner added |
+| `GET /api/plugin-sources`, `POST /api/plugin-sources`, `PUT /api/plugin-sources/<organization>`, `DELETE /api/plugin-sources/<organization>` | Owner + API version `1.3` | List where plugins come from; add a GitHub organization with its token, give it another token, and remove it |
 | `POST /api/plugins/stage` | Owner, with API version `1.2` for a listed plugin | Check a package without running it, and list where it can run |
 | `POST /api/plugins/add` | Owner + API version `1.2` | Trust, pin, place and turn on a staged package as one change |
 | `POST /api/plugins/<pluginId>/grants`, `DELETE /api/plugins/<pluginId>/grants` | User session | Approve or revoke your own permission grants |

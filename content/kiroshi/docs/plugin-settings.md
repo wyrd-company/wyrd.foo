@@ -76,10 +76,14 @@ A plugin with no `frontend` gets the same page. The settings stay editable while
 | `number`, `integer` | `minimum`, `maximum` | Number field |
 | `array` of `string`, `number` or `integer` | `minItems`, `maxItems` | List with add and remove |
 | `array` whose `items` declare `enum` | `minItems`, `maxItems` | List with a menu of those values to add. It keeps their order and can repeat one |
-| any other `array`, and `object` | `minItems`, `maxItems` for an array | JSON editor |
+| `array` of `boolean` | `minItems`, `maxItems` | The same list, with a menu of **On** and **Off** |
+| `array` of objects whose `items` declare `properties` | `minItems`, `maxItems` | Labelled fields grouped by item |
+| `object` with `entries` | | Paired inputs for text keys and values |
+| Other arrays and objects | `minItems`, `maxItems` for an array | JSON editor |
 
 - Any type can declare `enum`, which renders a menu of those values.
-- `items` declares an array's item `type` and optional `enum`.
+- `items` declares an array's item `type` and optional `enum`. For object items, `items.properties` names the scalar settings inside each item.
+- `entries` gives `key` and `value` a `title` each. The `value` can also declare a string `format`.
 - `title` (at most 100 characters) labels the control, and `description` (at most 300) explains it. Without a title, the setting's key is the label.
 - A setting key starts with a letter and continues with letters, digits, `.`, `_` or `-`, at most 64 characters.
 - There is no default value in the schema. A setting no one has set is absent, so choose your fallback in code or ask the service owner to set it in the team base.
@@ -95,6 +99,46 @@ Each entry in `constraints` compares two settings after the layers combine, and 
 | `forbid_when` | `setting` equal to `forbiddenValue` while `whenSetting` equals `equals` |
 
 Staging refuses a manifest whose schema has an unknown member, limits no value can meet, or an `enum` value of another type. The [plugin package and configuration schemas](contracts-and-schemas.md) define every member.
+
+### Check the form of a text
+
+Set `format` on a `string` to use `email`, `uri`, or `multiline`. An email needs one `@` with text on both sides. A URI needs a scheme and the rest of the address. Both forbid whitespace. Multiline shows a taller input. T3 Code trims text typed or pasted into a formatted or patterned field before checking it.
+
+A `string` can have a `pattern`: a regular expression that the whole value has to match, with a `patternHint` that people read when it does not. A package that uses it needs `backendContract` `1.4`:
+
+```json
+"ticket": { "type": "string", "title": "Ticket prefix", "maxLength": 20, "pattern": "[A-Z]{2,10}-", "patternHint": "Two to ten capital letters and a dash." }
+```
+
+Write patterns that are quick for every text, also one that does not match. The Controller checks everybody's values, and gives all values of your plugin together 0.1 seconds. It refuses the ones it could not check in that time, and says so to the person who saved them. Two habits keep a pattern quick:
+
+- Do not repeat something that repeats itself, such as `(a+)+` or `(.*,)*`. The time can double with each letter.
+- Give the setting a `maxLength`. A value that is too long is refused before its pattern is looked at.
+
+A setting has a `pattern` or an `enum`, not both.
+
+### Ask each user, or only service owners
+
+Some settings belong to each user, such as a name, and some are nobody's business but the service owners'. A package that says so needs `backendContract` `1.4`:
+
+```json
+"configuration": {
+  "title": "Git identity",
+  "suggestedRequired": ["name"],
+  "settings": {
+    "name": { "type": "string", "title": "Name", "own": true, "minLength": 1 },
+    "signCommits": { "type": "boolean", "title": "Sign commits" }
+  },
+  "ownerSettings": {
+    "project": { "type": "string", "title": "Project", "maxLength": 20 }
+  }
+}
+```
+
+- `own` marks a setting that each user fills in. `suggestedRequired` names the ones to ask for when an owner requires your plugin. Add `suggest: "account.name"` or `suggest: "account.email"` to a personal string to fill an unset field from the user's sign-in. The suggestion takes effect when the user saves it.
+- `ownerSettings` are for service owners alone, who set them [on your plugin's page](manage-plugins-and-policies.md#set-a-plugins-values-for-everyone) with the same controls. Kiroshi shows nobody else that they exist, gives no browser bundle their values, and gives them to your backend, as the next step shows. They take the members of any other setting except `own` and `suggest`.
+
+Kiroshi keeps both as plain text, so neither is a place for a password or a token.
 
 ## 2. Read the settings in the backend
 
@@ -115,7 +159,7 @@ export function resume(outcome) {
 }
 ```
 
-The result is `{ baseRevision, personalRevision, settings }`. `settings` holds only values that some layer sets, after validation. Read it in each invocation instead of keeping a copy in plugin state, because a user can change a setting at any time.
+The result is `{ baseRevision, personalRevision, settings }`. `settings` holds only values that some layer sets, after validation. For a package with `backendContract` `1.4`, `owner` holds the values of the owner settings, for every user who calls your plugin. Do not return them to a user who should not know them. Read it in each invocation instead of keeping a copy in plugin state, because a user can change a setting at any time.
 
 A Controller or Agent that speaks only backend contract `1.0` cannot run the package. The Controller reports the plugin as incompatible on such an Agent until you update it.
 
@@ -196,7 +240,7 @@ A new scope can arrive while the panel still waits for an earlier discovery, and
 
 ### Claim keys your panel renders itself
 
-Add `manages: ["defaultIdentity"]` to a `settings-section` declaration to tell Kiroshi that your panel renders those setting keys. While your `settings-section` is mounted, Kiroshi hides its generic controls (such as raw JSON editors for structured objects or duplicate text fields) for those keys, while keeping schema validation, layering, provenance and resets intact. Whenever the section is suspended, failed or unmounted, Kiroshi automatically falls back to the generic controls so the user can still edit or repair those settings.
+Add `manages: ["defaultIdentity"]` to a `settings-section` declaration to tell Kiroshi that your panel renders those setting keys. While your `settings-section` is mounted, Kiroshi hides its generic controls (such as raw JSON editors for structured objects or duplicate text fields) for those keys, while keeping schema validation, layering, provenance and resets intact. Whenever the section is suspended, failed or unmounted, Kiroshi automatically falls back to the generic controls so the user can still edit or repair those settings. If your team locks a setting listed in `manages`, Kiroshi uses its own rows for the section, with the locked value displayed as text.
 
 ### Read settings and open Settings from other widgets
 
