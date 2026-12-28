@@ -1,6 +1,6 @@
 name: xolotl
-version: 0.9.0
-docs-version: 0.1.6
+version: 0.9.1
+docs-version: 0.1.7
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
 status: preview
@@ -78,33 +78,26 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.9.0
-  date: 2026-12-25T07:59:16.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.0
+  version: 0.9.1
+  date: 2026-12-28T01:34:28.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.1
   notes: |+
-    
-    ### Breaking
+    ## xolotl 0.9.1
 
-    - An LLM request now always names its provider in the URL. The shared URL is gone: `/v1/...` and `/backend-api/codex/...` answer 404. Change the base URL of every client that uses it. 0.8.4 already serves the new paths, so you can do this before the upgrade; from an older release, upgrade to 0.8.4 first or change the URLs when you upgrade.
-      
-      - Claude Code: `ANTHROPIC_BASE_URL=<xolotl>/claude`.
-      - Codex: `base_url = "<xolotl>/codex/v1"` and, if you set it, `model_catalog_url = "<xolotl>/codex/backend-api/codex/models"`.
-      - A client set up with a ChatGPT base URL that ends in `/backend-api`: `<xolotl>/codex/backend-api`.
-      - Grok: `base_url = "<xolotl>/grok/v1"`.
-      - An Anthropic SDK: `<xolotl>/<provider>`, without `/v1`. The provider is `claude` for Claude subscriptions, or the name of a provider account.
-      - An OpenAI SDK or an embeddings client: `<xolotl>/<provider>/v1`.
-      
-      `/mcp`, `/v0/management/` and the web UI stay where they are.
-      
-      xolotl no longer translates between the Anthropic Messages, OpenAI Responses and Chat Completions formats, and a request never moves to another provider. If a client relied on translation, point it at a provider that speaks its format, or change the format it uses.
-      
-      Policies name models with `renames` alone, and each rename belongs to its provider, so two providers can give a model the same name. `precedence`, `winners` and `aliases` are gone. Stored policies are converted when xolotl reads them, and an alias becomes a rename of its first target on each provider. Check policies that use aliases:
-      
-      - A model has one name. An alias is dropped, with a warning in the log, if its model already has a rename or another alias. An alias that only repeats its model's own name gives way without a warning, because that name still works.
-      - A renamed model is listed under its new name only. Its own name still works in requests, unless another model on the same provider has been renamed to it. Then `<provider>/<model>` still reaches it.
-      - An alias could reach a model that the policy's rules deny. A rename can't. The first rule that matches decides, so change the rule that denies the model, or put an allow rule for `<provider>/<model>` above it.
-      - An alias could give the name of a model the provider lists to one it serves without listing it. A rename can't: the listed model keeps its name.
-      - An alias no longer falls back to its other targets.
-      
-      `xolotl policies put` refuses a file that still has a removed field. `translated_endpoints` is gone from the model lists and the admin API. In a policy's view, each entry of `models` has a `provider`, a `name` and a `model` instead of `targets` and `alias`, `taken_by` is the name of a model, and `shared` is gone.
+    ### Features
+
+    - Added an admin endpoint for closed five-minute usage intervals. It reports request, token and list-price totals by client key, session, model and pool, with the latest recorded quota window readings for each account at the interval boundary.
+    - Log intercepted forward-proxy model calls with their session digest, token counts and API list price. Usage totals include them in the Usage screen, `GET /admin/usage` and five-minute intervals, and failed requests can appear among recent errors.
+
+    ### Fixes
+
+    - MCP OAuth sign-in now requires an issuer (`iss`) in the callback when the authorization endpoint and the issuer in its metadata use different origins. Configure the authorization server to return the issuer as specified by RFC 9207.
+
+    ## xolotl-docs 0.1.7
+
+    ### Fixes
+
+    - Added an admin endpoint for closed five-minute usage intervals. It reports request, token and list-price totals by client key, session, model and pool, with the latest recorded quota window readings for each account at the interval boundary.
+    - Log intercepted forward-proxy model calls with their session digest, token counts and API list price. Usage totals include them in the Usage screen, `GET /admin/usage` and five-minute intervals, and failed requests can appear among recent errors.
+    - MCP OAuth sign-in now requires an issuer (`iss`) in the callback when the authorization endpoint and the issuer in its metadata use different origins. Configure the authorization server to return the issuer as specified by RFC 9207.
 
