@@ -1,6 +1,6 @@
 name: xolotl
-version: 0.9.1
-docs-version: 0.1.7
+version: 0.9.2
+docs-version: 0.1.8
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
 status: preview
@@ -63,6 +63,7 @@ nav:
         pages:
           - integrate-sdks
           - automate-keys
+          - budget-service
       - group: Explanation
         pages:
           - wire-formats-and-translation
@@ -78,26 +79,19 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.9.1
-  date: 2026-12-28T01:34:28.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.1
+  version: 0.9.2
+  date: 2026-12-28T07:29:42.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.2
   notes: |+
-    ## xolotl 0.9.1
+    ## xolotl 0.9.2
 
     ### Features
 
-    - Added an admin endpoint for closed five-minute usage intervals. It reports request, token and list-price totals by client key, session, model and pool, with the latest recorded quota window readings for each account at the interval boundary.
-    - Log intercepted forward-proxy model calls with their session digest, token counts and API list price. Usage totals include them in the Usage screen, `GET /admin/usage` and five-minute intervals, and failed requests can appear among recent errors.
+    - Added the `budget` scope for a service that divides subscription usage between conversations. A key with it reads the closed usage intervals and each account's latest windows and held resets with their expiry, asks which client key has a given SHA-256, and puts Claude Code and Codex conversations on hold. A held conversation's next request is refused with the reopening time in the form its client stops on. Turns in progress and subagents go on, and holds end 15 seconds after they were last sent. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+
+    ## xolotl-docs 0.1.8
 
     ### Fixes
 
-    - MCP OAuth sign-in now requires an issuer (`iss`) in the callback when the authorization endpoint and the issuer in its metadata use different origins. Configure the authorization server to return the issuer as specified by RFC 9207.
-
-    ## xolotl-docs 0.1.7
-
-    ### Fixes
-
-    - Added an admin endpoint for closed five-minute usage intervals. It reports request, token and list-price totals by client key, session, model and pool, with the latest recorded quota window readings for each account at the interval boundary.
-    - Log intercepted forward-proxy model calls with their session digest, token counts and API list price. Usage totals include them in the Usage screen, `GET /admin/usage` and five-minute intervals, and failed requests can appear among recent errors.
-    - MCP OAuth sign-in now requires an issuer (`iss`) in the callback when the authorization endpoint and the issuer in its metadata use different origins. Configure the authorization server to return the issuer as specified by RFC 9207.
+    - Added the `budget` scope for a service that divides subscription usage between conversations. A key with it reads the closed usage intervals and each account's latest windows and held resets with their expiry, asks which client key has a given SHA-256, and puts Claude Code and Codex conversations on hold. A held conversation's next request is refused with the reopening time in the form its client stops on. Turns in progress and subagents go on, and holds end 15 seconds after they were last sent. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
 

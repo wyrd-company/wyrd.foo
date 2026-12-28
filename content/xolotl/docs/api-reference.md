@@ -1,6 +1,6 @@
 ---
 title: HTTP API reference
-order: 21
+order: 22
 product: xolotl
 ---
 
@@ -25,7 +25,7 @@ LLM endpoints return errors in the wire format of the called endpoint (Anthropic
 | `401` | Missing, unknown, expired, disabled, or revoked key |
 | `403` | Key lacks the required scope, or passthrough provider/model is disallowed |
 | `404` | Model name, policy, or resource is not found |
-| `429` | Every pool account is cooling down or a policy rate limit was exceeded (`Retry-After` gives seconds to wait) |
+| `429` | Every pool account is cooling down or a policy rate limit was exceeded (`Retry-After` gives seconds to wait), or the conversation is on hold for a [budget service](budget-service.md#what-the-client-sees) |
 | `503` | Export spool is full or readiness check failed |
 
 ## Health
@@ -43,15 +43,15 @@ Inference, token counting, and compaction on a provider's path, `/<provider>/v1/
 
 | Method | Path | Scope | Request | Summary | Responses |
 |---|---|---|---|---|---|
-| `POST` | `/{provider}/v1/messages` | `proxy` | `application/json`: [`AnthropicMessageRequest`](#anthropicmessagerequest) | Anthropic Messages inference — Sends an Anthropic Messages request to the provider, such as `claude`, an Anthropic API account, Vercel or an OpenCode Go model that speaks it. | `200`: JSON message response or SSE stream (`text/event-stream`). (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid request. (`application/json`: [`AdminError`](#adminerror)); `401`: Unauthorized client key. (`application/json`: [`AdminError`](#adminerror)); `403`: Missing scope, or the policy does not permit the provider or the model. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: All accounts cooling down or policy rate limit exceeded (`Retry-After` set). (`application/json`: [`AdminError`](#adminerror)); `503`: Export spool full or unavailable. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/{provider}/v1/messages` | `proxy` | `application/json`: [`AnthropicMessageRequest`](#anthropicmessagerequest) | Anthropic Messages inference — Sends an Anthropic Messages request to the provider, such as `claude`, an Anthropic API account, Vercel or an OpenCode Go model that speaks it. | `200`: JSON message response or SSE stream (`text/event-stream`). (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid request. (`application/json`: [`AdminError`](#adminerror)); `401`: Unauthorized client key. (`application/json`: [`AdminError`](#adminerror)); `403`: Missing scope, or the policy does not permit the provider or the model. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: `rate_limit_error` with `Retry-After`: all accounts are cooling down, a policy rate limit is exceeded, or the conversation is on hold for a budget service. For a hold, `Retry-After` is at least 120 and the message has the reopening time. (`application/json`: [`AdminError`](#adminerror)); `503`: Export spool full or unavailable. (`application/json`: [`AdminError`](#adminerror)) |
 | `POST` | `/{provider}/v1/messages/count_tokens` | `proxy` | `application/json`: [`JsonObject`](#jsonobject) | Count tokens for Anthropic Messages — Counts the tokens of an Anthropic Messages request at the provider. It counts as a request against the policy's rate limits, but is not a turn of a session and is not exported. | `200`: Token count JSON. (`application/json`: [`TokenCountResponse`](#tokencountresponse)); `400`: Invalid payload. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)) |
-| `POST` | `/{provider}/v1/responses` | `proxy` | `application/json`: [`ResponsesRequest`](#responsesrequest) | OpenAI Responses inference — Sends an OpenAI Responses request to the provider, such as `codex`, `grok`, an OpenAI API account or Vercel. | `200`: JSON response or SSE stream (`text/event-stream`). (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid request. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: Pool cooling down or policy rate limit exceeded (includes `x-codex-*` usage headers for Codex pools). (`application/json`: [`AdminError`](#adminerror)) |
-| `POST` | `/{provider}/v1/responses/compact` | `proxy` | `application/json`: [`JsonObject`](#jsonobject) | Compact OpenAI Responses context — Sends a Responses compaction request to the provider. | `200`: Compacted response JSON. (`application/json`: [`JsonObject`](#jsonobject)); `404`: The provider does not serve compaction, or the model belongs to another provider. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/{provider}/v1/responses` | `proxy` | `application/json`: [`ResponsesRequest`](#responsesrequest) | OpenAI Responses inference — Sends an OpenAI Responses request to the provider, such as `codex`, `grok`, an OpenAI API account or Vercel. | `200`: JSON response or SSE stream (`text/event-stream`). (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid request. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: The conversation is on hold for a budget service: `usage_limit_reached` with `resets_at` and `resets_in_seconds`, and no `Retry-After` or usage headers. Or the pool is cooling down or a policy rate limit is exceeded, with `Retry-After`, and with `x-codex-*` usage headers when the Codex pool is cooling down. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/{provider}/v1/responses/compact` | `proxy` | `application/json`: [`JsonObject`](#jsonobject) | Compact OpenAI Responses context — Sends a Responses compaction request to the provider. | `200`: Compacted response JSON. (`application/json`: [`JsonObject`](#jsonobject)); `404`: The provider does not serve compaction, or the model belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: The conversation is on hold for a budget service: `usage_limit_reached` with `resets_at` and `resets_in_seconds`, and no `Retry-After` or usage headers. Or the pool is cooling down or a policy rate limit is exceeded, with `Retry-After`, and with `x-codex-*` usage headers when the Codex pool is cooling down. (`application/json`: [`AdminError`](#adminerror)) |
 | `GET` | `/codex/v1/responses` | `proxy` | — | WebSocket upgrade probe (unsupported) — Returns HTTP 426 Upgrade Required so Codex CLI falls back to HTTP streaming. | `426`: WebSocket transport is not supported; use HTTP POST. (`application/json`: [`AdminError`](#adminerror)) |
 | `GET` | `/codex/backend-api/codex/responses` | `proxy` | — | Codex WebSocket upgrade probe (unsupported) — Returns HTTP 426 Upgrade Required. | `426`: WebSocket transport is not supported. (`application/json`: [`AdminError`](#adminerror)) |
-| `POST` | `/codex/backend-api/codex/responses` | `proxy` | `application/json`: [`ResponsesRequest`](#responsesrequest) | Codex backend Responses alias — Equivalent to `POST /codex/v1/responses` for clients configured with a ChatGPT backend path. | `200`: JSON response or SSE stream. (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `429`: Pool cooling down or rate limit exceeded. (`application/json`: [`AdminError`](#adminerror)) |
-| `POST` | `/codex/backend-api/codex/responses/compact` | `proxy` | `application/json`: [`JsonObject`](#jsonobject) | Codex backend Responses compaction alias — Equivalent to `POST /codex/v1/responses/compact`. | `200`: Compacted response JSON. (`application/json`: [`JsonObject`](#jsonobject)) |
-| `POST` | `/{provider}/v1/chat/completions` | `proxy` | `application/json`: [`ChatCompletionRequest`](#chatcompletionrequest) | OpenAI Chat Completions inference — Sends an OpenAI Chat Completions request to the provider, such as Vercel, Mistral, an OpenAI-compatible server or an OpenCode Go model that speaks it. | `200`: Upstream JSON or SSE response. (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid payload. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: Pool cooling down or policy rate limit exceeded. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/codex/backend-api/codex/responses` | `proxy` | `application/json`: [`ResponsesRequest`](#responsesrequest) | Codex backend Responses alias — Equivalent to `POST /codex/v1/responses` for clients configured with a ChatGPT backend path. | `200`: JSON response or SSE stream. (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `429`: The conversation is on hold for a budget service: `usage_limit_reached` with `resets_at` and `resets_in_seconds`, and no `Retry-After` or usage headers. Or the pool is cooling down or a policy rate limit is exceeded, with `Retry-After`, and with `x-codex-*` usage headers when the Codex pool is cooling down. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/codex/backend-api/codex/responses/compact` | `proxy` | `application/json`: [`JsonObject`](#jsonobject) | Codex backend Responses compaction alias — Equivalent to `POST /codex/v1/responses/compact`. | `200`: Compacted response JSON. (`application/json`: [`JsonObject`](#jsonobject)); `429`: The conversation is on hold for a budget service: `usage_limit_reached` with `resets_at` and `resets_in_seconds`, and no `Retry-After` or usage headers. Or the pool is cooling down or a policy rate limit is exceeded, with `Retry-After`, and with `x-codex-*` usage headers when the Codex pool is cooling down. (`application/json`: [`AdminError`](#adminerror)) |
+| `POST` | `/{provider}/v1/chat/completions` | `proxy` | `application/json`: [`ChatCompletionRequest`](#chatcompletionrequest) | OpenAI Chat Completions inference — Sends an OpenAI Chat Completions request to the provider, such as Vercel, Mistral, an OpenAI-compatible server or an OpenCode Go model that speaks it. | `200`: Upstream JSON or SSE response. (`application/json`: [`JsonObject`](#jsonobject), `text/event-stream`: `string`); `400`: Invalid payload. (`application/json`: [`AdminError`](#adminerror)); `404`: Unknown provider, or a model that belongs to another provider. (`application/json`: [`AdminError`](#adminerror)); `429`: The conversation is on hold for a budget service: `usage_limit_reached` with `resets_at` and `resets_in_seconds`, and no `Retry-After` or usage headers. Or the pool is cooling down or a policy rate limit is exceeded, with `Retry-After`. (`application/json`: [`AdminError`](#adminerror)) |
 
 ## Provider Paths
 
@@ -129,7 +129,12 @@ Administration endpoints for policies, client keys, accounts, providers, catalog
 | `DELETE` | `/admin/providers/{name}` | `admin` | — | Remove a runtime provider account — Deletes a runtime provider account and its stored key when no policy references it. | `200`: Provider removed. (`application/json`: [`JsonObject`](#jsonobject)) |
 | `POST` | `/admin/providers/{name}/key` | `admin` | `application/json`: [`ProviderKeyRequest`](#providerkeyrequest) | Store or replace a provider API key — Saves `api_key` in OpenBao for a provider account and triggers model discovery. | `200`: Key save and discovery outcome JSON. (`application/json`: [`JsonObject`](#jsonobject)) |
 | `GET` | `/admin/usage` | `admin` | — | Query aggregated LLM usage — Aggregates requests, errors, and tokens from the request log grouped by `client`, `account`, `provider`, or `model` with optional `since_secs` and exact-match filters. | `200`: JSON array of usage rows. (`application/json`: [`JsonArray`](#jsonarray)) |
-| `GET` | `/admin/usage/intervals` | `admin` | — | Report closed five-minute usage intervals — Supply `since` as an inclusive Unix timestamp divisible by 300. `limit` defaults to 288 intervals and accepts 1 to 288. Pass `next_since` on the next call. Each interval contains request totals grouped by client key, session, provider, account and model, plus each account's latest recorded readings before the end. A closed interval is stable while retained. Use `available_from` to detect a gap when the start has aged out. | `200`: A page of closed intervals and the cursor for the next read. (`application/json`: [`UsageIntervalPage`](#usageintervalpage)); `400`: Missing or invalid query parameters. (`application/json`: [`AdminError`](#adminerror)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the admin scope. (`application/json`: [`AdminError`](#adminerror)) |
+| `GET` | `/admin/usage/intervals` | `admin or budget` | — | Report closed five-minute usage intervals — Supply `since` as an inclusive Unix timestamp divisible by 300. `limit` defaults to 288 intervals and accepts 1 to 288. Pass `next_since` on the next call. Each interval contains request totals grouped by client key, session, provider, account and model, plus each account's latest recorded readings before the end. A closed interval is stable while retained. Use `available_from` to detect a gap when the start has aged out. | `200`: A page of closed intervals and the cursor for the next read. (`application/json`: [`UsageIntervalPage`](#usageintervalpage)); `400`: Missing or invalid query parameters. (`application/json`: [`AdminError`](#adminerror)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
+| `GET` | `/admin/usage/accounts` | `admin or budget` | — | Read the accounts' latest windows and held resets — Returns each subscription account with the latest recorded reading of each window and the resets it can still use, by expiry. | `200`: The accounts, by ID. (`application/json`: [`AccountReadingsList`](#accountreadingslist)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
+| `GET` | `/admin/key-lookup/{sha256}` | `admin or budget` | — | Find the client key with a SHA-256 — Tells whose key a digest is, so that a client can prove which key it has without sending it. The current key counts, and after a rotation the previous one during its grace period, also while the key is disabled or expired. A digest that no client key has answers `unknown` with status 200. | `200`: Whose key it is, or `unknown`. (`application/json`: [`KeyLookup`](#keylookup)); `400`: Not a SHA-256 in hexadecimal. (`application/json`: [`AdminError`](#adminerror)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
+| `PUT` | `/admin/holds` | `admin or budget` | `application/json`: [`HoldSet`](#holdset) | Replace the conversations on hold — Puts the listed conversations on hold and ends every hold that is not listed. A hold that is sent again under its ID is renewed. Holds end 15 seconds after they were last received. The answer comes when every hold is settled, which takes until a hold's `wait_until_ms` when a request is in flight. An earlier request that still waits for a hold which is not listed is answered `late`. Send one change of holds at a time. | `200`: What became of each hold, and the requests refused since `refusals_after`. (`application/json`: [`HoldsAnswer`](#holdsanswer)); `400`: A hold has no ID, neither `quiet_since_ms` nor `wait_until_ms`, or a `session_key` that is not a digest, or two holds have one ID or conversation. Nothing changed. (`application/json`: [`AdminError`](#adminerror)); `409`: A hold's ID holds another conversation, or waits to. Nothing changed. (`application/json`: [`AdminError`](#adminerror)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
+| `PUT` | `/admin/holds/{id}` | `admin or budget` | `application/json`: [`Hold`](#hold) | Put one conversation on hold or renew its hold — Takes one hold up, or renews it, and leaves the others as they are. Otherwise the same as `PUT /admin/holds`. | `200`: What became of the hold, and the requests refused since `refusals_after`. (`application/json`: [`HoldsAnswer`](#holdsanswer)); `400`: The `id` differs from the URL's, `session_key` is not a digest, or both `quiet_since_ms` and `wait_until_ms` are missing. Nothing changed. (`application/json`: [`AdminError`](#adminerror)); `409`: A hold's ID holds another conversation, or waits to. Nothing changed. (`application/json`: [`AdminError`](#adminerror)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
+| `DELETE` | `/admin/holds/{id}` | `admin or budget` | — | End one hold — Lets the conversation go on. A request that still waits for the hold is answered `late`. A hold that is already gone is no error. | `200`: An empty list of holds, and the requests refused since `refusals_after`. (`application/json`: [`HoldsAnswer`](#holdsanswer)); `401`: Missing or invalid credentials. (`application/json`: [`AdminError`](#adminerror)); `403`: Credentials lack the budget scope. The message names the key. (`application/json`: [`AdminError`](#adminerror)) |
 | `GET` | `/admin/sessions` | `admin` | — | List recent LLM sessions — Returns the most recent tracked conversations with context size, cache hit ratio, and context-lock state. | `200`: JSON array of session summaries. (`application/json`: [`JsonArray`](#jsonarray)) |
 | `GET` | `/admin/tools` | `admin` | — | List LLM tool call counts — Returns counts of tool calls observed in LLM responses, optionally filtered by client. | `200`: JSON array of tool call counts. (`application/json`: [`JsonArray`](#jsonarray)) |
 | `GET` | `/admin/mcp/servers` | `admin` | — | List upstream MCP servers — Returns configured and runtime MCP servers with connection state, tool count, and secret/OAuth status. | `200`: JSON array of MCP server summaries. (`application/json`: [`JsonArray`](#jsonarray)) |
@@ -189,6 +194,77 @@ JSON array of result objects.
 | `ends_at` | `integer` | yes | Exclusive interval end as Unix seconds. |
 | `usage` | `array` | yes | IntervalUsageTotal objects for the requests logged in this interval. |
 | `accounts` | `array` | yes | IntervalAccountWindows objects for subscription accounts present immediately before the interval's end. |
+
+### `AccountReadingsList`
+
+AccountReadings objects, one for each subscription account.
+
+### `AccountReadings`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `account_id` | `string` | yes | Subscription account ID. |
+| `provider` | `string` | yes | Subscription provider. |
+| `windows` | `array \| null` | yes | IntervalWindowReading objects, one for each window, or null if none was read yet. |
+| `held_resets` | `array \| null` | yes | HeldReset objects, or null if the provider reports none or the last read of them failed. |
+
+### `HeldReset`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `expires_at` | `integer \| null` | yes | When the resets expire, as Unix seconds, or null if they do not. |
+| `count` | `integer` | yes | How many resets have this expiry. |
+
+### `KeyLookup`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `status` | `string` | yes | Whether a client key has the SHA-256. Allowed: `known`, `unknown`. |
+| `client_id` | `string \| null` | yes | The client key ID, or null if `status` is `unknown`. |
+
+### `Hold`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | no | The caller's ID for the hold, which renews it. Required in a set. On `/admin/holds/{id}` it can be left out. |
+| `client_id` | `string` | yes | Client key ID of the conversation. |
+| `session_key` | `string` | yes | Session digest of the conversation, as the usage intervals give it. |
+| `reason` | `string` | yes | Why the conversation has to wait. Claude Code shows it. |
+| `reopens_at` | `integer` | yes | When the conversation may go on, as Unix seconds. The client is told. The hold does not end by itself then. |
+| `quiet_since_ms` | `integer \| null` | no | Since when the caller believes the conversation is quiet, in Unix milliseconds. Required without `wait_until_ms`. If a request of the conversation finished later, the hold is not taken up. |
+| `wait_until_ms` | `integer \| null` | no | When the hook that asks for the hold stops waiting, in Unix milliseconds. Required without `quiet_since_ms`. The hold is not taken up later. Without `quiet_since_ms`, xolotl waits until then for a request in flight to end. |
+
+### `HoldSet`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `holds` | `array` | yes | Every Hold there is to be, one for each conversation. An empty list ends all holds. |
+
+### `HoldsAnswer`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `holds` | `array` | yes | HoldStatus objects, one for each hold sent, in the same order. |
+| `refusals` | `array` | yes | HoldRefusal objects logged after `refusals_after`, oldest first, at most 500. A refusal is saved before its client gets the answer. If that takes more than a second, the client gets the answer first, and the refusal is in a later list. One that can't be saved is in none, and xolotl logs an error with the hold. |
+
+### `HoldStatus`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `string` | yes | The hold's ID. |
+| `status` | `string` | yes | `held` - the conversation is refused. `busy` - a request is in flight or finished after `quiet_since_ms`, so the hold is forgotten. `late` - `wait_until_ms` has passed or a later change cleared the hold, so it is forgotten. Allowed: `held`, `busy`, `late`. |
+
+### `HoldRefusal`
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `id` | `integer` | yes | Grows with each refusal and is never used twice. Pass the last one as `refusals_after`. |
+| `hold_id` | `string` | yes | The hold the request was refused for. |
+| `client_id` | `string` | yes | Client key ID. |
+| `session_key` | `string` | yes | Session digest. |
+| `provider` | `string` | yes | The provider the request was for. |
+| `model` | `string \| null` | yes | The model the request named. |
+| `refused_at_ms` | `integer` | yes | When the request was refused, in Unix milliseconds. |
 
 ### `IntervalUsageTotal`
 
