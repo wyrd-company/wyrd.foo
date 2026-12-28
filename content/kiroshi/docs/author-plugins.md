@@ -6,7 +6,7 @@ order: 10
 
 # Author a Kiroshi plugin
 
-A Kiroshi plugin is a standard npm-format package carrying a `kiroshi` manifest in `package.json` with a backend entry point (`javascript` or standalone zero-import `wasm`) and an optional self-contained ES module frontend bundle.
+A Kiroshi plugin is a standard npm-format package carrying a `kiroshi` manifest in `package.json` with a backend entry point (`javascript` or standalone zero-import `wasm`), a self-contained ES module frontend bundle, or both.
 
 ## 1. Declare the `package.json` manifest
 
@@ -63,9 +63,23 @@ To react automatically when a new thread is created on a user's paired server (f
 
 Triggers run under the pairing user's authority through the same access, enablement, grant, and placement checks as direct calls, and pass `{ event: "thread.created", thread: { environmentId, threadId } }` as the operation `input`. Thread content stays behind the user's `thread.read` grant: a trigger that needs thread messages or metadata must declare `thread.read` and fetch them through the authorized `thread.read` host operation.
 
+### Say where your plugin runs
+
+An owner who adds your plugin can run it everywhere it can run, which keeps to the kinds of place it is meant for. Kiroshi works those out from your manifest:
+
+| Your plugin | Where it is meant to run |
+| --- | --- |
+| Its backend requires `server-host` | On servers, through their Agents |
+| A job, a trigger or a tool of its backend addresses a thread's server | On the Controller and on servers |
+| Any other, also with only a frontend bundle | On the Controller |
+
+When that does not fit, declare it as `"places": ["controller"]`, `["server"]` or `["controller", "server"]` beside `pluginId`. A package with a backend then needs `backendContract` `1.3`, and cannot run on a Controller or Agent that does not support it.
+
+A plugin with only a frontend bundle runs no code in these places. They decide who gets the bundle: users who can use at least one of them.
+
 ## 2. Implement a backend
 
-Declare the backend contract version you write against. Version `1.1` adds the `config.read` host operation and `backend.triggers` to `1.0`, and version `1.2` adds [shared data](#share-data-between-users). A package must declare a version that has everything it uses.
+Declare the backend contract version you write against. Version `1.1` adds the `config.read` host operation and `backend.triggers` to `1.0`, version `1.2` adds [shared data](#share-data-between-users), and version `1.3` lets a package with a backend [say where it is meant to run](#say-where-your-plugin-runs). A package must declare a version that has everything it uses.
 
 Both runtimes execute inside disposable worker processes under strict memory, message, host-operation, and deadline ceilings (see [Runtime error reference](runtime-errors.md)).
 
@@ -122,6 +136,17 @@ export function resume(outcome) {
 }
 ```
 
+### Read a thread and act in it
+
+`thread.read` returns the thread that the user runs your plugin in. `thread.command` sends one of T3 Code's thread commands to it, as `{ command, args }`. Both work through the user's connection to that T3 Code server, which has T3 Code's permissions to read projects and threads and to act in them, and no others.
+
+T3 Code refuses two things that need more, because they change the server for everyone who uses it:
+
+- a message that is exactly `/logout`, which signs the server's account at the provider out
+- an answer to an approval that T3 Code would remember for the whole project
+
+Your backend then gets `{ error: { code: "backend_failed", message } }`. The user's connection stays, and other commands go on working.
+
 ### Keep secrets out of settings and stored data
 
 Settings, `state.*` and `shared.*` are for data that is not secret. The Controller stores the values as they are, and shows settings in a form and gives them to your code as plain JSON. Never ask for a password, a token or a private key in a setting, and never save one with `state.write` or `shared.write`. Names, email addresses and SSH public keys are not secret.
@@ -139,12 +164,12 @@ Export a self-contained ES module whose default export conforms to `FrontendPlug
 | `thread-details-widget` | Block inside the thread details card | `thread`, `project`, `isServerThread` |
 | `right-panel-tab` | Tab in the right panel beside the conversation | `thread`, `project`, `isServerThread`, `visible` |
 | `thread-field` | Value per listed thread row for display, grouping, and filtering | `threads`, `sink`, `signal`, operation hooks |
-| `settings-section` | Panel in the plugin's card in **Settings → Plugins**, below its declared settings | `pluginId`, `settings`, `targets` |
+| `settings-section` | Panel on the plugin's page in **Settings → Plugins**, below its declared settings | `pluginId`, `settings`, `targets` |
 | `composer-button` | Button beside the message box, or an entry in the Kiroshi menu there, that opens a popup | `thread`, `project`, `isServerThread` |
 
 `composer-button` needs `contractVersion` `1.2`, and an `icon`: a standalone SVG image that Kiroshi draws in one color. Its `mount` fills the popup each time the user opens it, and `host.close()` closes it. `settings-section` needs `1.1` or `1.2`. The other points accept `1.0`, `1.1` and `1.2`.
 
-Call backend operations through `host.callOperation(operationName, { target, input, thread, signal })`, read live settings for your plugin with `host.getSettings()` / `host.onSettingsChange(listener)`, jump to your plugin's card in **Settings → Plugins** with `host.openSettings()`, put text at the cursor of the message box with `host.insertComposerText(text, { thread })` (from `contractVersion` `1.2`), read the message box, open your own right panel tab or a project file, show a notification or start a thread with a prompt (also from `1.2`, see [Acting in T3 Code](https://github.com/wyrd-company/kiroshi/blob/main/packages/frontend-extensions/AUTHORING.md#acting-in-t3-code)), honor `signal` (`AbortSignal`), return a `dispose()` handler for timers or listeners, and never attach global `window` or `document` listeners.
+Call backend operations through `host.callOperation(operationName, { target, input, thread, signal })`, read live settings for your plugin with `host.getSettings()` / `host.onSettingsChange(listener)`, open your plugin's page in **Settings → Plugins** with `host.openSettings()`, put text at the cursor of the message box with `host.insertComposerText(text, { thread })` (from `contractVersion` `1.2`), read the message box, open your own right panel tab or a project file, show a notification or start a thread with a prompt (also from `1.2`, see [Acting in T3 Code](https://github.com/wyrd-company/kiroshi/blob/main/packages/frontend-extensions/AUTHORING.md#acting-in-t3-code)), honor `signal` (`AbortSignal`), return a `dispose()` handler for timers or listeners, and never attach global `window` or `document` listeners.
 
 ## 4. Validate against the published schemas
 

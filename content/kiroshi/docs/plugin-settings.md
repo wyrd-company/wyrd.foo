@@ -65,7 +65,7 @@ Add `configuration` to the `kiroshi` manifest. The backend below reads the setti
 }
 ```
 
-A plugin with no `frontend` gets the same settings card. The settings stay editable while the plugin is off, lacks a permission or has no target online.
+A plugin with no `frontend` gets the same page. The settings stay editable while the plugin is off, lacks a permission or has no target online.
 
 ### Setting types
 
@@ -200,7 +200,7 @@ Add `manages: ["defaultIdentity"]` to a `settings-section` declaration to tell K
 
 ### Read settings and open Settings from other widgets
 
-Non-`settings-section` contributions (`sidebar-widget`, `sidebar-page`, `thread-details-widget`, `right-panel-tab`, and `thread-field`) can read your plugin's own effective settings with `host.getSettings()` and subscribe to live updates with `host.onSettingsChange(listener)`. Any view contribution can also jump directly to its card in **Settings → Plugins** by calling `host.openSettings()`.
+Non-`settings-section` contributions (`sidebar-widget`, `sidebar-page`, `thread-details-widget`, `right-panel-tab`, and `thread-field`) can read your plugin's own effective settings with `host.getSettings()` and subscribe to live updates with `host.onSettingsChange(listener)`. Any view contribution can also open its plugin's page in **Settings → Plugins** by calling `host.openSettings()`.
 
 ### Save from the panel
 
@@ -232,6 +232,6 @@ The panel shows only while the plugin is on, has its required permissions and ha
 ## Check it
 
 1. Stage and trust the package on a development Controller, then bind it to an online Agent that supports backend contract `1.1`, as [Manage plugins, policies, and layered configuration](manage-plugins-and-policies.md) describes. The panel asks Agents only, so bound to the Controller alone it stays empty.
-2. Pair your account with that Agent's T3 Code server: send the server's pairing `link` and its `environmentId` to `POST /api/pairings`. [Enroll and manage Kiroshi Agents](manage-agents.md) covers enrolling and checking the Agent.
-3. Open **Settings → Plugins** in Desktop, turn the plugin on and approve its permission. The panel lists the identities.
+2. Add that Agent's T3 Code server to Desktop, if it is not Desktop's own. [Enroll and manage Kiroshi Agents](manage-agents.md) covers enrolling and checking the Agent.
+3. Open **Settings → Plugins** in Desktop, turn the plugin on and approve its permission. T3 Code connects the server, and the panel lists the identities.
 4. Change a setting and choose an identity. Both show your personal layer as their source, and `GET /api/configuration` lists them under `effective`.

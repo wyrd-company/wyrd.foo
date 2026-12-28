@@ -6,59 +6,117 @@ order: 3
 
 # Use and configure plugins
 
-![Settings → Plugins in Desktop, showing the signed-in Kiroshi account and a plugin card with its switch, permissions, targets and settings](assets/settings-plugins.png)
+![Settings → Plugins in Desktop, listing five plugins with the state of each: one needs permission, one is off, two are on and one is offline](assets/settings-plugins.png)
 
-**Settings → Plugins** is where you sign in to Kiroshi, turn plugins on and off, approve their permissions and change their settings. It appears in T3 Code Desktop whenever a Kiroshi service with sign-in serves the window. Without a service it is absent, and Settings is the stock one.
+**Settings → Plugins** is where you sign in to Kiroshi, see every plugin and what it needs from you, turn plugins on and off, allow what they want to do and change their settings. It appears in T3 Code Desktop whenever a Kiroshi service with sign-in serves the window. Without a service it is absent, and Settings is the stock one.
 
 ## Sign in
 
-1. Open **Settings → Plugins** and choose **Sign in to Kiroshi**. Your browser opens the sign-in page.
-2. Enter the code Desktop shows on the browser's confirmation page.
-3. Return to Desktop. Your plugins load on their own.
+Choose **Sign in**, in the line at the bottom of the sidebar or in **Settings → Plugins**. Your browser opens your identity provider. After you sign in there, the browser asks whether to open T3 Code. Agree, and the window you left is signed in, on the same thread and with your unsent message.
 
-Chats, tools and every other setting work without signing in. **Sign out** on the same page removes your plugins from the window.
+The first time on a computer, and when the account changes, T3 Code asks whether to continue as that person. Choose **That's not me** when it is somebody else's.
 
-## Turn a plugin on
+You stay signed in for 30 days, or for as long as your service owner chose, also when you close Desktop. Chats, tools and every other setting work without signing in. **Sign out** in **Settings → Plugins** ends the session and removes your plugins from the window.
 
-![Turning on the Git identity plugin, approving its permission and changing its Cache time in Settings → Plugins](assets/settings-plugins.gif)
+### When T3 Code does not open
 
-The recording turns on **Enabled** on a card marked **Off**, and the badge changes to **Needs permission**. It then checks the required permission, which changes the badge to **On**. Last, it changes **Cache time** from 15 to 30, and the source under the setting changes from **Team base** to **Personal**.
+The page in the browser also shows a code of eight characters. Use it when the browser is on another computer, or when nothing happens in T3 Code. On a computer without T3 Code, Safari first says that the address is invalid. Choose **OK**, and the code is on the page.
 
-Each installed plugin has a card. Two things must be true before it runs for you:
+1. In T3 Code, open **Settings → Plugins** and choose **Enter a code** under **Finish signing in in your browser**.
+2. Type the code from the browser and choose **Sign in**.
 
-1. **Enabled** is on. Your team may already have turned it on for you.
-2. Every permission marked **Required** is checked. A permission is yours alone to give, and turning a plugin on or changing its settings never gives one. Unchecking one stops the plugin's running work.
+Type the code only in a T3 Code window where you started signing in yourself. If somebody asks you for it, close the page: whoever has the code can sign in as you.
 
-The badge beside the title says what is missing:
-
-| Badge | Meaning |
+| T3 Code says | What to do |
 | --- | --- |
-| On | The plugin runs for you |
-| Off | **Enabled** is off |
-| Needs permission | A required permission is not approved |
-| Not assigned | No target you can use runs it. Ask the service owner |
-| Offline | Every target that runs it is unreachable. Its settings still save |
-| Unavailable | No target can run the plugin now, though at least one can be reached, or the service withdrew it. **Runs on** gives each target's reason, such as an Agent that is not compatible |
-| Not installed | Your configuration names a plugin that the service owner has not installed |
+| The sign-in took too long, or has ended | Choose **Sign in** again. A sign-in waits for five minutes, and the code works for two |
+| No sign-in is waiting here | The link belongs to another sign-in. If you are not signed in, choose **Sign in** |
+| The identity provider or the Kiroshi Controller cannot be reached | Try again in a few minutes. T3 Code works in the meantime |
+
+## Find out what a plugin needs
+
+![Opening Standup Notes from the list, where it needs permission, allowing it, and going back to the list, where it is on](assets/settings-plugins.gif)
+
+The recording starts at the list, where Standup Notes says **Needs permission**. Choosing **Review** opens its page, which names what it wants to do. After **Allow**, the page says **You allowed this**. **Plugins** at the top leads back to the list, where the plugin is **On**.
+
+The list shows every installed plugin. Those that wait for something from you come first and have a **Review** button, and the others follow by name. The sentence under a name says what is wrong, or what the plugin does when nothing is. A dot beside **Plugins** in the navigation of Settings says that a plugin waits for you.
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| On | The plugin works for you. The sentence names a server where it does not, because the server is offline or not connected, or a widget or thread field that failed in this window | For a failed widget or field, choose **Try again** on the plugin's page. For a server, its page says what helps |
+| Connecting | It runs only on a T3 Code server that Kiroshi is being connected to now | Nothing. It takes a moment |
+| Not connected | It runs only on a T3 Code server that Kiroshi could not be connected to | See [Plugins that run on your T3 Code servers](#plugins-that-run-on-your-t3-code-servers) |
+| Waiting for approval | It runs only on a T3 Code server that a service owner has not approved yet | Ask a service owner. The server is connected by itself after that |
+| Not loaded | Kiroshi runs the plugin, and its part in T3 Code did not load, so what it adds to this window is missing | Reload T3 Code. When that does not help, tell a service owner what its page says went wrong |
+| Off | You turned it off, or never turned it on | Turn it on on its page |
+| Needs permission | It is on, and waits until you allow what it wants to do | Choose **Review**, then **Allow** or **Turn it off** |
+| Offline | It runs only on servers that cannot be reached | Nothing. It comes back by itself, and its settings still save |
+| Not paired yet | It runs only on T3 Code servers that this window does not have. Service owners see this | Nothing here. Kiroshi is connected when you open T3 Code with one of those servers |
+| Not assigned | It runs neither in Kiroshi itself nor on a T3 Code server that this window has | Ask a service owner, or open T3 Code with the server it runs on |
+| Unavailable | It cannot run for another reason, which the sentence gives | Ask a service owner |
+| Not installed | Your settings name a plugin that nobody has installed | Ask a service owner to add it, or choose **Reset to team defaults** on its page |
+| Paused | Kiroshi does not answer. Everything else in T3 Code works | Choose **Try again**, or wait |
+
+## Turn a plugin on or off
+
+Open a plugin from the list and use the switch at the top of its page. Your team may already have turned it on for you.
+
+A plugin that is on also needs your permission before it runs. Its page asks for it under **Waiting for you**, with everything the plugin has to be able to do. **Allow** gives it at once, and is yours alone to choose: turning a plugin on or changing its settings never does.
+
+**What it can do** lists what you allowed. **Stop allowing** takes it back and stops the plugin's running work. While a plugin is off, you find **Allow** there too, so you can allow it before you turn it on. A permission marked **Optional** has a button of its own, and the plugin works without it.
+
+**About** names the version, who published it and every place it runs. A place where it does not run says why.
+
+## Plugins that run on your T3 Code servers
+
+Some plugins work beside a T3 Code server, for example because they read files there. When you turn such a plugin on, T3 Code connects Kiroshi to the server for you, in the background. When your team turned it on for everyone, that happens as soon as you sign in. T3 Code connects only servers that the window has and that a plugin of yours runs on.
+
+![Turning on Host Monitor and allowing what it wants to do. A moment later it shows in the sidebar how busy the server studio is](assets/plugin-on-your-server.gif)
+
+The recording starts on a thread with a message that is not sent yet. Host Monitor is off in **Settings → Plugins**. After the switch, **About** says **Connecting** for a moment beside the server. After **Allow**, the plugin shows in the sidebar how busy the server is. Nothing asked about the server, and the thread and the message are as they were.
+
+**What Kiroshi can do there.** The connection lets Kiroshi read your projects and threads on that server and act in them, as you do when you send a message. Kiroshi uses that only for a plugin that you allow to read or to act in a thread. It cannot open files or terminals with it, change the server's settings or decide who has access. A coding agent that gets a message through it still does what the message asks. A plugin's own code runs beside the server with what your service owner allowed when adding it.
+
+**Where you see it.** In T3 Code, open **Settings → Sharing & access**. Under **Clients**, Kiroshi stands beside your devices with your name, such as **Kiroshi (Ben Ortiz)**, and the servers it is connected to. Other people who use the same server have a line of their own.
+
+**How to end it.** Choose the line with your name in that list, then **Revoke** beside a server. Your plugins stop there. Kiroshi is not connected to that server again until you turn on a plugin that runs there.
+
+### When a server cannot be connected
+
+The plugin's page says so:
+
+| The page says | What to do |
+| --- | --- |
+| The connection was ended | You, or somebody at the server, ended it. Turn the plugin off and on again when you want it back |
+| Your access does not allow connecting Kiroshi | Your access to that server lacks **Manage access**. Ask the person who runs the server for a pairing link that has it, and add the server to T3 Code again |
+| T3 Code or Kiroshi is offline there | Nothing. The server is connected by itself when it is back |
+| The server waits for approval | Ask a service owner to approve it on the Controller |
+| Kiroshi could not connect | Turn the plugin off and on again to try once more. When that does not help, tell a service owner what the page says went wrong |
+
+T3 Code does not repeat a failed attempt by itself while nothing has changed.
 
 ## Change a setting
 
-Change a value on the card and it saves at once. Under each setting, the page shows where its value comes from: **Team base** for your team's default, or the name of your personal layer.
+![The page of the Git identity plugin, with its switch, its settings, the identities it found on your machines and what it can do](assets/settings-plugin.png)
 
-- Choose the arrow beside a setting to return it to the team default. The arrow beside **Enabled** returns the whole plugin.
-- When a value is not allowed, the card keeps it as a draft and marks the setting. Correct it and choose **Save changes**, or choose **Discard draft**.
+Change a value on the plugin's page and it saves at once. Under each setting, the page says who chose its value: **Your team's choice** or **Changed by you**.
+
+- Choose **Undo my change** under a setting to return it to your team's choice. **Reset to team defaults** returns the whole plugin, its switch included.
+- When a value is not allowed, the page keeps it as a draft and marks the setting. Correct it and choose **Save changes**, or choose **Discard draft**.
 - When another window saved first, the page loads the latest values and keeps your change as a draft, so nothing is overwritten.
+
+You can change the settings of a plugin that is off, offline or not allowed yet.
 
 ## Repair settings that are not in use
 
-A stricter team base or an updated plugin can refuse a value you saved earlier. The page then says **Some of your personal settings are not in use** and keeps your last valid settings active. Each setting shows the value you saved, and **In use** beside it when another one applies for now. Change or reset each marked setting, then choose **Save changes**. Settings of several plugins save together. When none of your earlier settings were valid, the plugin can be off: repairing a setting leaves it off, so turn **Enabled** on again to use it.
+Your team's settings or an updated plugin can refuse a value you saved earlier. The page then says **Some of your settings are not in use**, names each plugin and setting, and keeps your last valid settings active. Each marked setting shows the value you saved, and **In use** beside it when another one applies for now. Change or undo each one, then choose **Save changes**. Settings of several plugins save together. When none of your earlier settings were valid, the plugin can be off: repairing a setting leaves it off, so turn it on again to use it.
 
-A new team base applies at your next sign-in. When one is waiting, choose **Sign in again** at the top of the page.
+What your team publishes applies at once, without signing in again. When it conflicts with your own settings, you keep your last valid ones until you repair them.
 
 ## Show hidden widgets
 
-When you have hidden a plugin's widget, the account card counts the hidden ones. Choose **Show all** to bring them back.
+**Hide widget** under a plugin's widget hides it on this computer, and the message that follows offers **Undo**. Later, **Hidden widgets** under **Account** in **Settings → Plugins** counts them. Choose **Show all** to bring them back.
 
 ## Keep several personal layers
 
-The page changes the last of your personal layers that already names the plugin. When none does, it uses the layer whose ID is `personal`, whatever its name, and adds that layer with the name Personal if you have none. To add, order or edit layers yourself, use **Personal Layers** in the Controller's web interface at `/controller`. The account card links to it when you have more than one layer.
+Kiroshi keeps your changes in personal layers. The page changes the last one that already names the plugin. When none does, it uses the layer whose ID is `personal`, whatever its name, and adds that layer with the name Personal if you have none. To add, order or edit layers yourself, use **My layers** under **Advanced** on the Controller's page, `/controller`. When you have more than one, **My layers** under **Account** links to it, and each setting names the layer that changed it.
