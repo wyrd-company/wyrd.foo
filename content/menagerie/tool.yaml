@@ -1,6 +1,6 @@
 name: menagerie
-version: 0.6.5
-docs-version: 0.2.18
+version: 0.6.6
+docs-version: 0.2.19
 tagline: Manage workspaces and fleets of development containers through a web UI.
 blurb: Manage workspaces on one or several hosts from one interface. Create workspaces from Toha templates, provision Wyrwood bindings and Xolotl keys, operate devcontainers and back up each workspace to its own Git branch. Managers sign in through OpenID Connect.
 status: preview
@@ -104,23 +104,19 @@ owner: wyrd-company/menagerie
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.5
-  date: 2026-12-30T15:33:38.000Z
-  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.5
+  version: 0.6.6
+  date: 2026-12-30T17:42:16.000Z
+  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.6
   notes: |+
-    ## menagerie 0.6.5
-
-    ### Features
-
-    - Move a workspace to another host, with its ignored files, cloned repositories and chosen volumes.
-      
-      Choose **Move to another host** on a workspace's row. Menagerie shows a plan first, builds the image on the new host while the workspace runs, stops the workspace, copies it once and starts it there. When anything fails before that, the workspace starts again where it was, with the same container. The old host keeps the folder as an old copy until you remove it.
-      
-      The controller and every agent have to be upgraded together: the protocol between them changed, and an agent of another version is shown as needing an update. Menagerie's image now has `rsync`, and a copy runs in a container of that image with the capability `SYS_ADMIN`. `job-limits.operations.move` limits a copy.
-
-    ## menagerie-docs 0.2.18
+    ## menagerie 0.6.6
 
     ### Fixes
 
-    - Guide a manager through moving a workspace to another host.
+    - Move a workspace while other containers mount its folder, a folder above it or one of its volumes. A telemetry collector that mounts the whole host no longer stops a move. The plan still says that nothing else may write to the workspace until it has started on the new host.
+
+    ## menagerie-docs 0.2.19
+
+    ### Fixes
+
+    - Say which containers can keep running while a workspace moves.
 
