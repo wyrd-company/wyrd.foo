@@ -1,6 +1,6 @@
 name: kynes
-version: 0.2.0
-docs-version: 0.1.4
+version: 0.3.0
+docs-version: 0.1.5
 tagline: Signed authority that operators grant to agents, and agents verify and delegate.
 blurb: An operator signs a token that states what one agent thread or workflow may do on their behalf. Any agent verifies it with the operator's public key, reads who granted what to whom, and passes a narrower copy to the agents it delegates to.
 status: preview
@@ -19,7 +19,7 @@ kinds:
         method: docker
 highlights:
   - Sign a token for one T3 Code thread, Dagu workflow or run, with grants, directives and a time to live.
-  - Submit token, voucher and template requests from the command line for an operator to review in the web interface.
+  - Authenticate agent requests with SSH keys or user certificates, and submit token, voucher and template requests from the command line for review.
   - Reuse terms with personal or team templates, and approve tokens in advance with a voucher whose uses you can track and stop.
   - Verify a token with the operator's public key and read who granted what to whom. A bundled skill guides agents.
   - Delegate by keeping a subset of the grants you may pass on; a delegation never adds to what it received.
@@ -69,45 +69,31 @@ owner: wyrd-company/kynes
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.2.0
-  date: 2026-12-28T00:04:03.000Z
-  url: https://github.com/wyrd-company/kynes/releases/tag/0.2.0
+  version: 0.3.0
+  date: 2026-12-30T00:57:51.000Z
+  url: https://github.com/wyrd-company/kynes/releases/tag/0.3.0
   notes: |+
-    ## kynes 0.2.0
+    ## kynes 0.3.0
 
     ### Breaking
 
-    - **Agent requests require a client name and secret.** The `kynes request` command from 0.1.4 and earlier stops working against the upgraded service. Installed copies of `kynes verify` and `kynes attenuate` still work without client credentials when they can reach the service.
+    - **Agent requests authenticate with SSH keys or OpenSSH user certificates over HTTPS.** The `0.3.0` service removes HTTP Basic authentication on `/api/agent/*` and rejects `clients` in `server.yml` as an unknown setting. The `0.3.0` CLI removes `--credentials` and ignores `credentials.yml` and `KYNES_CREDENTIALS`. The `0.2.0` `kynes request`, `kynes request-voucher`, `kynes request-template`, `kynes collect` and `kynes templates` commands stop working against the `0.3.0` service, and the `0.3.0` commands fail against a `0.2.0` service. Installed `0.2.0` copies of `kynes verify` and `kynes attenuate` keep working against the `0.3.0` service without an SSH identity, as long as their `client.yml` does not contain `ssh-identity`.
       
-      Direct HTTP callers now submit token requests to `POST /api/agent/requests` in place of `POST /api/public/token-requests`. Use HTTP Basic with the configured client name and secret, and add `"kind": "token"` and `pickup-hash` to the existing JSON body. The `pickup-hash` is the lowercase hexadecimal SHA-256 digest of the request's pickup secret. The session list, detail, approve and deny paths move from `/api/token-requests` and its subpaths to `/api/requests` and the corresponding subpaths. On every session `POST`, `PUT` and `DELETE` under `/api/`, including previews, send one `Kynes-Operator` header matching the signed-in operator. [HTTP reference](https://wyrd.foo/docs/kynes/http-api)
+      **Upgrade the `kynes` CLI to `0.3.0` before adding `ssh-identity` to `client.yml`.** A `0.2.0` CLI refuses any `client.yml` that contains `ssh-identity`, even for `kynes verify`.
       
-      **Before upgrading, decide when to roll back.** After rollback, a token signed after the backup works if it has not expired, even if you revoked it before the restore. Nobody can revoke it on the restored service, so it stays valid until it expires, or indefinitely if it has no expiry. While rollback is an option, sign only short-lived tokens and give every token an expiry. Requests, templates and vouchers made since the backup are lost. Have every operator keep their own decision and revocation record. [Rollback guide](https://wyrd.foo/docs/kynes/run-the-service#decide-when-to-roll-back)
+      Direct HTTP callers of `/api/agent/*` must replace HTTP Basic authentication with an OpenSSH SSHSIG signature in `Kynes-Signature` (namespace `kynes-agent-v1`, hash `sha512`) alongside `Kynes-Timestamp` (within 60 seconds of server time) and a fresh `Kynes-Nonce` on every call, including retries and polls. Signed-in operators manage trusted SSH certificate authorities under `/api/client-cas` and individual client keys under `/api/client-keys` (with `Kynes-Operator` and same-origin JSON checks) without restarting the service, and standalone hosts enroll plain keys via `POST` and `GET /api/agent/enroll` (`kynes enroll`). Removing a CA or revoking a key stops new requests and waiting collections immediately. [HTTP reference](https://wyrd.foo/docs/kynes/http-api)
       
-      1. Prepare a secret for each requesting workspace. [Check any existing OpenBao AppRole secret ID](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#check-an-existing-secret-id-first), [extend the policy](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#write-a-policy-for-the-service) and [create the client secrets](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#store-the-secret-of-each-client).
-      2. Stop the old service and back up `server.yml` and `kynes.db`. During either an upgrade or a rollback, online `kynes verify` exits `3` while the service is stopped. Keep the 0.1.4 image and [restrict access to the state directory](https://wyrd.foo/docs/kynes/run-the-service#restrict-an-existing-state-directory).
-      3. [Add the clients](https://wyrd.foo/docs/kynes/run-the-service#let-agents-submit-requests) and start the new service. It upgrades SQLite in place. Give any reverse proxy a timeout of at least 40 seconds for agents that wait. Save any text you need from unsaved drafts, then reload all open Kynes tabs before using them.
-      4. Once the service is healthy, upgrade requesting workspaces, [configure their credentials](https://wyrd.foo/docs/kynes/install#let-its-agents-submit-requests), and refresh installed copies of `kynes skill`. Confirm a new request shows its client name. Pending requests from 0.1.4 can still be approved, with the token handed to the agent manually.
+      **Before upgrading, decide when to roll back.** Restoring the pre-upgrade backup restores the `0.2.0` database (schema version 4) and `server.yml`: tokens signed before the backup and revoked afterwards become valid again until revoked anew, tokens signed after the backup remain valid until expiry (or indefinitely with no expiry) with no entry to revoke on the restored service, and requests, templates, vouchers and trusted SSH CAs or client keys added after the backup disappear. Keep signing paused or short-lived while rollback is an option, and have every operator record their decisions and revocations before rolling back. [Rollback guide](https://wyrd.foo/docs/kynes/run-the-service#decide-when-to-roll-back)
+      
+      1. Prepare an SSH identity for each requesting workspace: either short-lived OpenSSH user certificates from an SSH CA (such as [OpenBao's SSH secrets engine](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#set-up-an-ssh-certificate-authority), serving its public key at `/v1/<ssh-mount>/public_key` with single-principal user certificates and no critical options) or an individual plain SSH key to enroll with `kynes enroll`. Keep existing `server.yml`, `credentials.yml` and OpenBao `secret/data/kynes/clients/*` secrets intact until you decide not to roll back.
+      2. Stop the `0.2.0` service and privately back up `server.yml` and `/data/kynes.db`, keeping the `0.2.0` image available for rollback. During either an upgrade or a rollback, online `kynes verify` exits `3` while the service is stopped.
+      3. Remove `clients` from `server.yml` (keep the existing cookie key, OIDC client secret and OpenBao key-custody configuration). Confirm any reverse proxy keeps a request timeout of at least 40 seconds and passes the signed path (apart from any stripped `public-url` path prefix), query string and raw body unchanged, and that host clocks agree within 60 seconds. Start `0.3.0`, which upgrades SQLite in place from schema version 4 to version 5 (adding empty client-trust tables while preserving operators, tokens, requests and their recorded client names, grant names, templates, revisions and vouchers; `0.2.0` shared client secrets are not converted). Check `/healthz` and reload open Kynes tabs after saving any drafts.
+      4. Sign in to the web interface, open **Clients**, and register trusted SSH CA(s) (by pasted public key or HTTPS URL verified against the service host's system trust roots; `vault.ca-file` does not apply). On each requesting workspace, upgrade the `kynes` CLI to `0.3.0` and refresh installed copies of `kynes skill` first, then [set `ssh-identity` in `client.yml` and enroll any individual keys](https://wyrd.foo/docs/kynes/install#let-its-agents-submit-requests), approving them in **Clients** after comparing their SHA-256 fingerprints over a trusted channel. Confirm a new request shows its client name. Once rollback is no longer needed, delete obsolete workspace `credentials.yml` files and, if desired, remove `secret/data/kynes/clients/*` secrets and the `kynes/clients/*` OpenBao policy rule (after [checking any existing AppRole secret ID](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#check-an-existing-secret-id-first) before editing the policy).
+      5. To roll back to `0.2.0`, pause issuance and collect each operator's rollback record, stop `0.3.0`, restore both the backed-up `server.yml` (with `clients`) and `kynes.db` (schema version 4), start `0.2.0`, reapply recorded revocations, remove `ssh-identity` from `client.yml` on upgraded workspaces, ensure `credentials.yml` is present, and [restore the 0.2.0 CLI and skill](https://wyrd.foo/docs/kynes/install#restore-the-020-cli-and-skill).
+
+    ## kynes-docs 0.1.5
 
     ### Features
 
-    - Agents and operators can use the same approval flow for tokens, vouchers and templates.
-      
-      - **Collect approvals from the command line.** An agent sends the operator a review link, waits for a decision with `--wait`, and collects the result itself. `kynes collect` resumes after a stopped command or service restart, and can restore a lost token while it is live. A request can name another thread as the token's holder. A duration supplied with `kynes request --ttl` now counts from signing. In 0.1.4 it counted from submission. A token that was signed but could not be stored can be stored without signing again. Signing interrupted by a service stop is shown as interrupted and needs a new request.
-      - **Reuse terms with templates.** Operators keep personal and team templates with revisions they can compare and restore. Templates can leave a value blank and include voucher limits. Agents can list team templates, request a token or voucher from one, and propose a template or a team revision for operator approval.
-      - **Approve several tokens with a voucher.** Operators can create a voucher or edit and approve one an agent proposes. A voucher fixes the terms for tokens and limits how many it can produce, when it can be used, or both. The holder can get a token for itself or another thread, and can ask for fewer grants or a shorter token lifetime. Operators can see each use, stop issuance and revoke the issued tokens together. An interrupted signing can spend a use without yielding a token.
-
-    ### Fixes
-
-    - The operator interface keeps decisions tied to the signed-in operator.
-      
-      - Refuse changes and previews from a page for a different signed-in operator and load the current session.
-      - Mark hidden characters and spaces in terms and previews. Use the copy button when the exact text matters. Keep destructive actions apart, move focus to the preview, and keep the Requests count clear of the active underline.
-      - Show the result of voucher cancellation and help operators find a voucher when creation's answer is lost.
-      - Keep new container state directories private and stop the service cleanly as soon as it reports that it is listening.
-
-    ## kynes-docs 0.1.3
-
-    ### Features
-
-    - The Kynes guides cover [client credentials](https://wyrd.foo/docs/kynes/install#let-its-agents-submit-requests), [collecting approvals](https://wyrd.foo/docs/kynes/request-a-token), [templates](https://wyrd.foo/docs/kynes/use-templates), [vouchers](https://wyrd.foo/docs/kynes/use-vouchers), and [upgrading and rolling back from 0.1.4](https://wyrd.foo/docs/kynes/run-the-service#upgrade).
+    - The Kynes guides cover [SSH client authentication and key enrollment](https://wyrd.foo/docs/kynes/install#let-its-agents-submit-requests), [managing trusted SSH CAs and individual client keys](https://wyrd.foo/docs/kynes/run-the-service#let-agents-submit-requests), [setting up an OpenBao SSH certificate authority](https://wyrd.foo/docs/kynes/keep-keys-in-openbao#set-up-an-ssh-certificate-authority), [signing agent HTTP requests](https://wyrd.foo/docs/kynes/http-api#agent-endpoints), and [upgrading and rolling back from 0.2.0](https://wyrd.foo/docs/kynes/run-the-service#upgrade).
 

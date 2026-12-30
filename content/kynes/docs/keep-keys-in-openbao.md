@@ -22,7 +22,7 @@ To use another mount or prefix, set `key-custody.mount` and `key-custody.path-pr
 
 Skip this step for a new service, and for one that does not sign in to OpenBao with an AppRole.
 
-The policy in the next step lets whoever holds the service's AppRole secret id read every client's secret, as it already lets them read operators' private keys. So before you write it, check who can read the file that holds the secret id. The commands here use `secrets/kynes-openbao-secret-id`; use the path of yours.
+The policy in the next step lets whoever holds the service's AppRole secret id read operators' private keys. So before you write it, check who can read the file that holds the secret id. The commands here use `secrets/kynes-openbao-secret-id`; use the path of yours.
 
 ```sh
 ls -l secrets/kynes-openbao-secret-id*
@@ -92,9 +92,9 @@ Each block below prints a last line that says what it did. Go on only when you s
 
 ## Write a policy for the service
 
-**When the service already signs in to OpenBao with an AppRole, do not write this policy yet.** First follow [Check an existing secret id first](#check-an-existing-secret-id-first) to its end, and stop there if a step of it fails: with this policy, whoever holds the secret id reads every client's secret.
+**When the service already signs in to OpenBao with an AppRole, do not write this policy yet.** First follow [Check an existing secret id first](#check-an-existing-secret-id-first) to its end, and stop there if a step of it fails: with this policy, whoever holds the secret id reads operators' private keys.
 
-The service creates and reads keys under its prefix and reads its own secrets and its clients'. For an upgrade, read your policy with `bao policy read kynes`, keep its existing rules, and add the clients' read rule below at the mount and prefix you use. `bao policy write` replaces the whole named policy. For a new service, save this example as `kynes.hcl`:
+The service creates and reads keys under its prefix and reads its own secrets. For an upgrade from 0.2.0, read your policy with `bao policy read kynes` and keep the rules below at the mount and prefix you use. Kynes 0.3.0 no longer reads `secret/data/kynes/clients/*`, so once you no longer need to roll back to 0.2.0 you can remove that rule and those secrets. `bao policy write` replaces the whole named policy. For a new service, save this example as `kynes.hcl`:
 
 ```hcl
 path "secret/data/kynes/operators/*" {
@@ -104,17 +104,13 @@ path "secret/data/kynes/operators/*" {
 path "secret/data/kynes/service" {
   capabilities = ["read"]
 }
-
-path "secret/data/kynes/clients/*" {
-  capabilities = ["read"]
-}
 ```
 
 ```sh
 bao policy write kynes kynes.hcl
 ```
 
-The second path is for the secrets the service reads from OpenBao, such as the cookie key below, and the third for the secrets of the clients whose agents submit requests. Leave out each one whose secrets come from files.
+The second path is for the secrets the service reads from OpenBao, such as the cookie key below. Leave it out when they come from files.
 
 ## Store the service's own secrets
 
@@ -133,39 +129,13 @@ cookie-key:
     key: cookie-key
 ```
 
-## Store the secret of each client
-
-A [client](run-the-service.md#let-agents-submit-requests) and the service read the same secret. A service that was set up without clients has a policy that does not allow it: to change that, begin with [Check an existing secret id first](#check-an-existing-secret-id-first), which leads to the policy. Keep each client's secret at a path of its own. Use the existing secret if that client already has one. This command creates a secret only at a path that has never been written:
-
-```sh
-(value=$(openssl rand -base64 48) && printf %s "$value" | bao kv put -mount=secret -cas=0 kynes/clients/my-workspace secret=-)
-```
-
-The service's configuration names it for that client:
-
-```yaml
-clients:
-  my-workspace:
-    vault:
-      path: kynes/clients/my-workspace
-      key: secret
-```
-
-The client's agents read it with OpenBao credentials of their own, which need to reach that one path and no other client's:
-
-```hcl
-path "secret/data/kynes/clients/my-workspace" {
-  capabilities = ["read"]
-}
-```
-
 ## Let the service sign in to OpenBao
 
 Choose how the service authenticates, and write it under `vault.auth` in its configuration. Every secret read from OpenBao uses the same server and authentication unless it names its own.
 
 **AppRole**, for a service that runs on its own:
 
-The service signs in to OpenBao again for each signature, for each request with a session when the cookie key is kept in OpenBao, and for each request from a client whose secret is, so give its tokens a short lifetime: each sign-in creates a token that OpenBao keeps until it expires.
+The service signs in to OpenBao again for each signature, and for each request with a session when the cookie key is kept in OpenBao, so give its tokens a short lifetime: each sign-in creates a token that OpenBao keeps until it expires.
 
 Enable the AppRole method, unless your server has it at `approle/` already:
 
@@ -239,3 +209,45 @@ bao kv metadata get -mount=secret kynes/operators/<handle>
 ```
 
 Replace `<handle>` with the operator's handle.
+
+## Set up an SSH certificate authority
+
+To let workspaces authenticate agent requests with short-lived OpenSSH user certificates instead of enrolling individual keys, enable OpenBao's SSH secrets engine as a certificate authority. The Kynes service itself needs no OpenBao policy for this mount: it reads the CA's public key from OpenBao's unauthenticated public endpoint, or from the public key an operator pastes into **Clients**.
+
+1. Enable the SSH secrets engine at a mount of your choice (these commands use `ssh`; replace it with your mount path if you choose another) and generate a CA signing key pair:
+
+   ```sh
+   bao secrets enable -path=ssh ssh &&
+   bao write ssh/config/ca generate_signing_key=true
+   ```
+
+2. Check the unauthenticated public key endpoint (`GET /v1/<ssh-mount>/public_key`):
+
+   ```sh
+   curl -fsS https://openbao.example.com:8200/v1/ssh/public_key
+   ```
+
+   It prints a single OpenSSH public key line. In Kynes, open **Clients**, add a trusted CA, and enter either that HTTPS URL or the public key it printed. When you enter a URL, Kynes verifies its HTTPS certificate against the service host's system trust roots (`vault.ca-file` applies only to the service's own OpenBao connection), follows no redirects, and caches the key locally. Rotating the CA key in OpenBao does not immediately update Kynes: trust in the old key ends only when Kynes successfully fetches and stores the new key, triggered either by an otherwise valid certificate from an unknown signer (at most once per minute per CA) or by an operator selecting **Refresh** in **Clients**. If a fetch fails, Kynes keeps trusting the previous cached key. Select **Refresh** immediately after rotating the CA key whenever trust in the previous key must end at rotation, check that no refresh error is shown, and confirm that the CA's SHA-256 fingerprint in **Clients** matches the new key.
+
+3. Create a signing role for client user certificates. Kynes accepts only OpenSSH user certificates (`allow_user_certificates=true`), within their validity window, with **no critical options**, and with **exactly one** principal matching `^[a-z0-9][a-z0-9_-]{0,62}$` (that principal becomes the client name shown on requests):
+
+   ```sh
+   bao write ssh/roles/kynes-client \
+     key_type=ca \
+     allow_user_certificates=true \
+     allowed_users="workspace-a,build-box" \
+     default_user="workspace-a" \
+     ttl=10m
+   ```
+
+   List the allowed client names in `allowed_users` (or create one role per workspace with a single allowed principal) and keep `ttl` short so compromised certificates expire quickly. Do not set `allowed_critical_options` or `default_critical_options`: Kynes rejects any certificate carrying a critical option. Noncritical extensions are ignored.
+
+4. Grant the workspace or provisioning system that mints client certificates (not the Kynes service) an OpenBao policy with `capabilities = ["update"]` on `ssh/sign/kynes-client`. To sign a workspace's SSH public key with a single principal and save the certificate beside the private key:
+
+   ```sh
+   bao write -field=signed_key ssh/sign/kynes-client \
+     public_key="@$HOME/.ssh/kynes.pub" \
+     valid_principals=workspace-a > "$HOME/.ssh/kynes-cert.pub"
+   ```
+
+   Configure `ssh-identity: cert-file:~/.ssh/kynes` in `~/.config/kynes/client.yml` to sign with that key and certificate on disk, or load the key and certificate into the workspace's SSH agent and select it with `cert:comment:<comment>` or `cert:fingerprint:SHA256:<digest>`, as [Install Kynes](install.md#let-its-agents-submit-requests) describes.
