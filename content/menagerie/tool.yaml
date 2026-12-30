@@ -1,6 +1,6 @@
 name: menagerie
-version: 0.6.4
-docs-version: 0.2.17
+version: 0.6.5
+docs-version: 0.2.18
 tagline: Manage workspaces and fleets of development containers through a web UI.
 blurb: Manage workspaces on one or several hosts from one interface. Create workspaces from Toha templates, provision Wyrwood bindings and Xolotl keys, operate devcontainers and back up each workspace to its own Git branch. Managers sign in through OpenID Connect.
 status: preview
@@ -66,6 +66,7 @@ nav:
           - join-controller
           - backup-menagerie
           - manage-workspaces
+          - move-workspaces
           - manage-templates
           - manage-backups
           - manage-policies
@@ -103,25 +104,23 @@ owner: wyrd-company/menagerie
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.4
-  date: 2026-12-30T07:57:09.000Z
-  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.4
+  version: 0.6.5
+  date: 2026-12-30T15:33:38.000Z
+  url: https://github.com/wyrd-company/menagerie/releases/tag/0.6.5
   notes: |+
-    ## menagerie 0.6.4
+    ## menagerie 0.6.5
 
     ### Features
 
-    - Upgrade the controller and every agent together. This version changes the messages between them, so a host on another version keeps its workspaces and backups running, but managers cannot start jobs on it until it has the same version.
+    - Move a workspace to another host, with its ignored files, cloned repositories and chosen volumes.
       
-      Change a workspace's answers without upgrading it. **Change answers** on the workspace's row asks every question of the template version it has again, with the current answers filled in, then merges, backs up and rebuilds. API clients start it with `change-answers`, which has its own limit in `job-limits.operations.change-answers`.
+      Choose **Move to another host** on a workspace's row. Menagerie shows a plan first, builds the image on the new host while the workspace runs, stops the workspace, copies it once and starts it there. When anything fails before that, the workspace starts again where it was, with the same container. The old host keeps the folder as an old copy until you remove it.
       
-      Get a T3 Code pairing URL together with the pairing token when the container's caddy-docker-proxy labels name the workspace's T3 Code address. The pairing token response has a new `url` member, null when no address is known.
-      
-      See the version of Menagerie in the footer, or read it from `GET /api/version`.
+      The controller and every agent have to be upgraded together: the protocol between them changed, and an agent of another version is shown as needing an update. Menagerie's image now has `rsync`, and a copy runs in a container of that image with the capability `SYS_ADMIN`. `job-limits.operations.move` limits a copy.
 
-    ## menagerie-docs 0.2.16
+    ## menagerie-docs 0.2.18
 
     ### Fixes
 
-    - Document changing a workspace's answers and pairing T3 Code with a URL.
+    - Guide a manager through moving a workspace to another host.
 
