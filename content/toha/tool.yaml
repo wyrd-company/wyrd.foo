@@ -1,6 +1,6 @@
 name: toha
-version: 0.6.3
-docs-version: 0.1.7
+version: 0.6.4
+docs-version: 0.1.8
 tagline: Generate projects and files from templates.
 blurb: Toha uses one interview for terminal users, scripts, agents, and Rust callers.
 status: preview
@@ -143,19 +143,19 @@ owner: wyrd-company/toha
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.6.3
-  date: 2026-12-30T22:07:34.000Z
-  url: https://github.com/wyrd-company/toha/releases/tag/0.6.3
+  version: 0.6.4
+  date: 2026-12-31T00:27:28.000Z
+  url: https://github.com/wyrd-company/toha/releases/tag/0.6.4
   notes: |+
-    ## toha 0.6.3
+    ## toha 0.6.4
 
-    ### Features
+    ### Fixes
 
-    - Scripts can update a project by submitting only the answers it still needs. `toha apply TEMPLATE PATH --update --unanswered-only --answers FILE`, with or without `--dry-run`, reports only the questions that no recorded or supplied answer settles, in a schema that allows no other property. An answer the template rejects is asked again with its reason, and an answer to an unknown or a skipped question is refused before anything is written. Every failure is one JSON `error` document. Rust callers use `UpdateSession::start_unanswered_only`. In every question schema, `pattern` now writes the `\x{2028}` form of a Unicode escape as `\u{2028}`, which JavaScript accepts.
+    - Document that schema compilation checks an `if` subschema even when it has neither `then` nor `else`. Remove an unused `if` or fix invalid patterns and unresolved references within it.
 
-    ## toha-docs 0.1.7
+    ## toha-docs 0.1.8
 
-    ### Features
+    ### Fixes
 
-    - Scripts can update a project by submitting only the answers it still needs. `toha apply TEMPLATE PATH --update --unanswered-only --answers FILE`, with or without `--dry-run`, reports only the questions that no recorded or supplied answer settles, in a schema that allows no other property. An answer the template rejects is asked again with its reason, and an answer to an unknown or a skipped question is refused before anything is written. Every failure is one JSON `error` document. Rust callers use `UpdateSession::start_unanswered_only`. In every question schema, `pattern` now writes the `\x{2028}` form of a Unicode escape as `\u{2028}`, which JavaScript accepts.
+    - Document that schema compilation checks an `if` subschema even when it has neither `then` nor `else`. Remove an unused `if` or fix invalid patterns and unresolved references within it.
 
