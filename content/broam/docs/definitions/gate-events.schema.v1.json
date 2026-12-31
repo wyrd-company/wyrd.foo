@@ -1,0 +1,612 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wyrd-company/broam/blob/main/docs/specifications/gate-events.schema.v1.json",
+  "title": "Broam gate events",
+  "description": "What Broam publishes over NATS JetStream when its configuration names a server. The subject of a message is the event's `type`, its data is the event as JSON, and its header `Nats-Msg-Id` is the event's `id`. Broam creates the stream `BROAM` for the subjects `broam.>`.\n\nAn event tells its reader to look, and is no order. It can come late, more than once and after a newer one, so read `GET /v1/gates` before you act on a gate, and begin nothing that Broam has not admitted. Doing the same twice is harmless then: a start is one start for each request ID, and a launch belongs to the first workspace that may begin it.\n\nMore types can come. Look at `type` before anything else, or subscribe only to the subjects that you handle, and ignore an event of a type that you do not know, and a member that you do not know. A change that would break a reader gets a type of its own.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/KnownEvent"
+    },
+    {
+      "$ref": "#/$defs/OtherEvent"
+    }
+  ],
+  "$defs": {
+    "KnownEvent": {
+      "description": "An event to act on. Its `type` says which it is.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/GateEvent"
+        },
+        {
+          "$ref": "#/$defs/GateRemovedEvent"
+        },
+        {
+          "$ref": "#/$defs/ReadyEvent"
+        },
+        {
+          "$ref": "#/$defs/ResetEvent"
+        }
+      ]
+    },
+    "OtherEvent": {
+      "type": "object",
+      "description": "An event of a type that came later. Ignore it.",
+      "required": [
+        "id",
+        "type",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "type": "string",
+          "not": {
+            "enum": [
+              "broam.gate.opened",
+              "broam.gate.narrowed",
+              "broam.gate.closed",
+              "broam.gate.removed",
+              "broam.ready.released",
+              "broam.reset.due"
+            ]
+          }
+        },
+        "at": {
+          "$ref": "#/$defs/Time"
+        }
+      },
+      "examples": [
+        {
+          "id": "event-2001",
+          "type": "broam.week.began",
+          "at": "2027-03-10T09:00:20Z"
+        }
+      ]
+    },
+    "GateEvent": {
+      "type": "object",
+      "description": "The gate of one budget on one weekly pool has changed. Waiting starts are admitted and held threads go on by themselves, so nothing has to be started again because of it.",
+      "required": [
+        "id",
+        "type",
+        "at",
+        "gate"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "description": "It says what the gate has changed to, like `state` in `gate`.",
+          "enum": [
+            "broam.gate.opened",
+            "broam.gate.narrowed",
+            "broam.gate.closed"
+          ]
+        },
+        "at": {
+          "description": "When it changed.",
+          "$ref": "#/$defs/Time"
+        },
+        "gate": {
+          "description": "The gate as it was then, in the form of `GET /v1/gates`.",
+          "$ref": "#/$defs/Gate"
+        }
+      },
+      "examples": [
+        {
+          "id": "event-1042",
+          "type": "broam.gate.closed",
+          "at": "2027-03-07T09:12:40Z",
+          "gate": {
+            "budget": "storefront/checkout-epic",
+            "pool": "claude/7d",
+            "state": "closed",
+            "reasons": [
+              {
+                "kind": "budget",
+                "text": "Checkout has used its 40% of Claude's week and 2.2% borrowed",
+                "pool": "claude/7d"
+              }
+            ],
+            "reopens": {
+              "at": "2027-03-10T09:00:00Z",
+              "about": false
+            }
+          }
+        },
+        {
+          "id": "event-1077",
+          "type": "broam.gate.opened",
+          "at": "2027-03-10T09:00:20Z",
+          "gate": {
+            "budget": "storefront/checkout-epic",
+            "pool": "claude/7d",
+            "state": "open",
+            "reasons": [],
+            "reopens": null
+          }
+        }
+      ]
+    },
+    "GateRemovedEvent": {
+      "type": "object",
+      "description": "The budget for this gate has been removed, by itself or because its epic is finished, so the gate no longer exists on this weekly pool. The work that it stood for meets the gate of the budget that it counts in now. If the removal is undone, Broam announces the gate's present state anew.",
+      "required": [
+        "id",
+        "type",
+        "at",
+        "budget",
+        "pool"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "const": "broam.gate.removed"
+        },
+        "at": {
+          "description": "When the budget was removed.",
+          "$ref": "#/$defs/Time"
+        },
+        "budget": {
+          "description": "The budget whose gate ended.",
+          "$ref": "#/$defs/BudgetId"
+        },
+        "pool": {
+          "description": "The weekly pool whose gate ended.",
+          "$ref": "#/$defs/PoolId"
+        }
+      },
+      "examples": [
+        {
+          "id": "event-1081",
+          "type": "broam.gate.removed",
+          "at": "2027-03-08T11:20:00Z",
+          "budget": "storefront/checkout-epic",
+          "pool": "claude/7d"
+        }
+      ]
+    },
+    "ReadyEvent": {
+      "type": "object",
+      "description": "Work that a person marked as ready may begin, because a pool would otherwise reset with usage left over. The workspace that has this work asks `POST /v1/starts` with the `launch-id`, the workflow when `item` is one, and every model that the work may use. It begins the work only when that is admitted. When Broam does not answer, or answers that another workspace has the launch, it begins nothing. Broam offers the work again later. One launch can be announced more than once within seconds, for each provider with something left over, each with an event ID of its own, and the `launch-id` says that it is the same work. Nothing is published when the work already has threads that are held or running, because those go on.",
+      "required": [
+        "id",
+        "type",
+        "at",
+        "launch-id",
+        "owner",
+        "item"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "const": "broam.ready.released"
+        },
+        "at": {
+          "description": "When it was released.",
+          "$ref": "#/$defs/Time"
+        },
+        "launch-id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "What the start names as its `launch-id`, and the first time as its request ID too. It stays the same for every release of the item until a run of it has begun."
+        },
+        "owner": {
+          "description": "What the work was marked for: the product or epic, or what the last start of the workflow was for, with `unassigned` for none. The start need not name it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Owner"
+            },
+            {
+              "const": "unassigned"
+            }
+          ]
+        },
+        "item": {
+          "description": "What may begin.",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "The next work of the product or epic in `owner`. The workspace that runs it knows it by that path.",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "owner"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "description": "One run of a workflow. Only its own workspace starts it.",
+              "required": [
+                "kind",
+                "workflow",
+                "workspace"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "workflow"
+                },
+                "workflow": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The name that the workflow gave in its starts."
+                },
+                "workspace": {
+                  "$ref": "#/$defs/WorkspaceRef"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "id": "event-1050",
+          "type": "broam.ready.released",
+          "at": "2027-03-07T09:12:00Z",
+          "launch-id": "launch-3e9a",
+          "owner": "docs-site",
+          "item": {
+            "kind": "owner"
+          }
+        },
+        {
+          "id": "event-1051",
+          "type": "broam.ready.released",
+          "at": "2027-03-07T09:41:00Z",
+          "launch-id": "launch-41b7",
+          "owner": "storefront",
+          "item": {
+            "kind": "workflow",
+            "workflow": "accessibility-pass",
+            "workspace": {
+              "id": "3e1f0a52-7c4b-4d19-8a26-5b9d0c7e4f11",
+              "name": "build-box"
+            }
+          }
+        }
+      ]
+    },
+    "ResetEvent": {
+      "type": "object",
+      "description": "A reset that a provider holds is worth claiming now. Tell people. Broam never claims one.",
+      "if": {
+        "properties": {
+          "because": {
+            "const": "runs-out"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "pool": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "pool": {
+            "type": "null"
+          },
+          "expires-at": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "at",
+        "provider",
+        "because",
+        "claim-by",
+        "expires-at",
+        "pool"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EventId"
+        },
+        "type": {
+          "const": "broam.reset.due"
+        },
+        "at": {
+          "$ref": "#/$defs/Time"
+        },
+        "provider": {
+          "$ref": "#/$defs/ProviderRef"
+        },
+        "because": {
+          "enum": [
+            "runs-out",
+            "expires"
+          ],
+          "description": "`runs-out`: `pool` is forecast to be down to its reserve before its reset. `expires`: the held reset is gone within a day."
+        },
+        "claim-by": {
+          "description": "When the pool runs out or the held reset expires.",
+          "$ref": "#/$defs/Time"
+        },
+        "expires-at": {
+          "description": "When the held reset expires, or `null` when it does not.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pool": {
+          "description": "With `runs-out`, the pool that it would refill. `null` otherwise.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PoolId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "examples": [
+        {
+          "id": "event-1063",
+          "type": "broam.reset.due",
+          "at": "2027-03-08T18:00:00Z",
+          "provider": {
+            "id": "claude",
+            "name": "Claude"
+          },
+          "because": "runs-out",
+          "claim-by": "2027-03-09T16:00:00Z",
+          "expires-at": "2027-03-12T00:00:00Z",
+          "pool": "claude/7d"
+        }
+      ]
+    },
+    "EventId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The event's ID, the same however often it is sent."
+    },
+    "Time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$",
+      "description": "A time in UTC, as RFC 3339 writes it."
+    },
+    "Gate": {
+      "type": "object",
+      "description": "Whether one budget's work may start or continue on one weekly pool.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "closed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reasons": {
+            "minItems": 1
+          },
+          "reopens": {
+            "type": "object"
+          }
+        }
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "state": {
+              "const": "open"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "reasons": {
+              "maxItems": 0
+            },
+            "reopens": {
+              "type": "null"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "reasons": {
+              "minItems": 1
+            },
+            "reopens": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "required": [
+        "budget",
+        "pool",
+        "state",
+        "reasons",
+        "reopens"
+      ],
+      "properties": {
+        "budget": {
+          "$ref": "#/$defs/BudgetId"
+        },
+        "pool": {
+          "$ref": "#/$defs/PoolId"
+        },
+        "state": {
+          "$ref": "#/$defs/GateState"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Blocker"
+          },
+          "description": "Why it is closed or narrowed. Empty when it is open."
+        },
+        "reopens": {
+          "description": "`null` when it is not closed.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reopening"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Owner": {
+      "type": "string",
+      "maxLength": 201,
+      "pattern": "^(?!unassigned$)[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)?$",
+      "description": "The product or epic that work is for, as a path, such as `storefront` or `storefront/checkout-epic`. `GET /v1/gates` lists the owners that have a budget. One without a budget is fine, and nothing has to be registered. The work of an epic then counts in its product's budget, and otherwise in Unassigned."
+    },
+    "WorkspaceRef": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/WorkspaceId"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of its T3 Code server."
+        }
+      }
+    },
+    "ProviderRef": {
+      "type": "object",
+      "description": "A provider with what to call it.",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Provider"
+        },
+        "name": {
+          "type": "string",
+          "description": "What a page calls it, such as \"Claude\"."
+        }
+      }
+    },
+    "PoolId": {
+      "type": "string",
+      "pattern": "^[a-z]+/\\S+$",
+      "description": "One limit of one provider, as the provider and the name of its usage window, such as `claude/7d`, `claude/7d-fable` or `antigravity/gemini-weekly`. `GET /v1/gates` and `overview` list those there are."
+    },
+    "BudgetId": {
+      "type": "string",
+      "maxLength": 201,
+      "pattern": "^[a-z0-9]+(?:[._-][a-z0-9]+)*(?:/[a-z0-9]+(?:[._-][a-z0-9]+)*)?$",
+      "description": "Which budget it is. It is the path of the budget's owner, or `unassigned`, and stays when the budget gets another name."
+    },
+    "GateState": {
+      "type": "string",
+      "enum": [
+        "open",
+        "narrowed",
+        "closed"
+      ],
+      "description": "`closed`: no automation starts, and a thread is held at its next turn. `narrowed`: one piece of automated work at a time, and people as usual. `open`: as usual."
+    },
+    "Blocker": {
+      "type": "object",
+      "description": "One thing that blocks a start or a turn.",
+      "required": [
+        "kind",
+        "text",
+        "pool"
+      ],
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "provider-limit",
+                "short-pool",
+                "reserve",
+                "type-cap",
+                "budget",
+                "narrowed"
+              ]
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "`provider-limit`: the provider's own limit is reached. `short-pool`: a pool shorter than a day is nearly full. `reserve`: the pool is down to its reserve. `type-cap`: the work type has used its share. `budget`: the budget has used its share and cannot borrow. `narrowed`: other automated work has the budget's one place. More can come, and `text` says each in words."
+        },
+        "text": {
+          "type": "string",
+          "description": "The reason in words for a person, without a full stop."
+        },
+        "pool": {
+          "$ref": "#/$defs/PoolId"
+        }
+      }
+    },
+    "Reopening": {
+      "type": "object",
+      "description": "When nothing blocks it any more, as far as Broam knows. Work also goes on before that when a blocker clears earlier.",
+      "required": [
+        "at",
+        "about"
+      ],
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/Time"
+        },
+        "about": {
+          "type": "boolean",
+          "description": "Whether the time is an estimate. Whatever shows it then says \"about\"."
+        }
+      }
+    },
+    "WorkspaceId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Which workspace it is. It is the environment ID of its T3 Code server, which Kiroshi gives a plugin as `environmentId`."
+    },
+    "Provider": {
+      "description": "A provider subscription, as Broam names it. More can come, and `name` beside it says what to call one.",
+      "anyOf": [
+        {
+          "enum": [
+            "claude",
+            "codex",
+            "antigravity"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Broam</title>
+  <path id="week-solid" d="M266.41 39.25A217 217 0 0 1 418.97 112.72M431.95 129A217 217 0 0 1 469.63 294.08M465 314.38A217 217 0 0 1 359.42 446.77M340.66 455.8A217 217 0 0 1 171.34 455.8M152.58 446.77A217 217 0 0 1 47 314.38" stroke="#b87d00" stroke-width="38"/>
+  <path id="week-open" d="M28.2 291.15A230.5 230.5 0 0 1 66.01 125.49L87.75 141.53A203.5 203.5 0 0 0 54.74 286.13ZM86.48 99.81A230.5 230.5 0 0 1 239.58 26.09L240.59 53.08A203.5 203.5 0 0 0 106.96 117.44Z" stroke="#b87d00" stroke-width="11"/>
+  <path id="gem" d="M256 91L363.8 205.4L346.2 337.4L256 421L165.8 337.4L148.2 205.4ZM256 91L205.4 242.8L256 421M148.2 205.4L205.4 242.8L283.5 289L320.9 221.9L363.8 205.4M256 91L320.9 221.9M283.5 289L256 421" stroke="#1c2233" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,39 @@
+# /etc/broam/config.yml with every setting. Only the ones marked "required" have to be there.
+
+xolotl:
+  url: https://xolotl.example.com  # required
+  key:  # required, from one source: file, vault, command or value
+    file: /run/secrets/xolotl-key
+
+kiroshi:
+  url: https://kiroshi.example.com  # required
+
+# Everything below can be left out.
+
+# Gate events, for workflows that wait for one. Without this, budgets and holds still work.
+nats:
+  url: nats://nats.example.com:4222
+  credentials:
+    vault:
+      mount: secret
+      path: broam/nats
+      key: creds
+
+# Corrections only. Broam finds every limit and its models by itself.
+pools:
+  - provider: claude
+    window: 7d-fable
+    models: ["claude-fable-*"]
+
+listen-address: 0.0.0.0:8420  # default
+state-dir: /data  # default
+ca-file: /etc/broam/private-ca.pem  # for addresses with a certificate of your own
+
+# Only when a secret above is read from OpenBao.
+vault:
+  address: https://openbao.example.com:8200
+  auth:
+    mode: approle
+    role-id: broam
+    secret-id:
+      file: /run/secrets/openbao-secret-id

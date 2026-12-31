@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wyrd-company/broam/blob/main/docs/specifications/configuration.service.schema.v1.json",
+  "title": "Broam service configuration",
+  "description": "The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limits, the reserve, workspaces and people are not settings. People change those on the budget page.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "xolotl",
+    "kiroshi"
+  ],
+  "properties": {
+    "xolotl": {
+      "description": "The gateway that measures your providers' use and refuses the conversations on hold.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "key"
+      ],
+      "properties": {
+        "url": {
+          "description": "Xolotl's address, without a provider path.",
+          "$ref": "#/$defs/HttpUrl",
+          "examples": [
+            "https://xolotl.example.com"
+          ]
+        },
+        "key": {
+          "description": "A client key whose policy has the `budget` scope. Xolotl makes it and keeps it in OpenBao.",
+          "$ref": "#/$defs/Secret"
+        }
+      }
+    },
+    "kiroshi": {
+      "description": "The Kiroshi people sign in to. Broam reads its public key from there and takes changes from no one else.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "description": "The address of the Kiroshi Controller, as people open it. It has to be HTTPS, because Broam reads Kiroshi's key from there. HTTP works only for an address on the same machine.",
+          "type": "string",
+          "pattern": "^(https://[^\\s/?#@]+|http://(localhost|127(\\.[0-9]{1,3}){3}|\\[::1\\])(:[0-9]{1,5})?)(/[^\\s?#]*)?$",
+          "examples": [
+            "https://kiroshi.example.com"
+          ]
+        }
+      }
+    },
+    "nats": {
+      "description": "Where Broam publishes gate events. Without it, budgets and holds work, workflows that wait for an event are not woken, and ready work is not launched.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "description": "The NATS server, with JetStream on. Broam creates its stream, `BROAM`.",
+          "type": "string",
+          "pattern": "^(nats|tls)://[^\\s/?#@]+$",
+          "examples": [
+            "nats://nats.example.com:4222"
+          ]
+        },
+        "credentials": {
+          "description": "The contents of a NATS `.creds` file that may publish to `broam.>` and create the stream. Leave it out for a server that asks for none.",
+          "$ref": "#/$defs/Secret"
+        }
+      }
+    },
+    "pools": {
+      "description": "Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when the budget page shows it matched to the wrong models.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "window",
+          "models"
+        ],
+        "properties": {
+          "provider": {
+            "description": "The provider that has the limit.",
+            "enum": [
+              "claude",
+              "codex",
+              "antigravity"
+            ]
+          },
+          "window": {
+            "description": "The limit, as the budget page names its window.",
+            "type": "string",
+            "minLength": 1,
+            "examples": [
+              "7d-fable"
+            ]
+          },
+          "models": {
+            "description": "The models that draw on it. `*` matches any text.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "listen-address": {
+      "description": "The IP address and port Broam listens on.",
+      "type": "string",
+      "pattern": "^([0-9]{1,3}(\\.[0-9]{1,3}){3}|\\[[0-9A-Fa-f:.]+\\]):[0-9]{1,5}$",
+      "default": "0.0.0.0:8420"
+    },
+    "state-dir": {
+      "description": "The folder that holds Broam's database files.",
+      "$ref": "#/$defs/Path",
+      "default": "/data"
+    },
+    "ca-file": {
+      "description": "A PEM file of certificate authorities to trust besides the system's, for Xolotl, Kiroshi, NATS, OpenBao and the T3 Code servers.",
+      "$ref": "#/$defs/Path"
+    },
+    "vault": {
+      "description": "The OpenBao server and sign-in for every secret here that is read from OpenBao.",
+      "$ref": "#/$defs/VaultServer"
+    }
+  },
+  "$defs": {
+    "HttpUrl": {
+      "type": "string",
+      "pattern": "^https?://[^\\s/?#@]+(/[^\\s?#]*)?$"
+    },
+    "Path": {
+      "description": "A path. A relative one starts at the folder of the file it is written in, and `~/` at the user's home folder.",
+      "type": "string",
+      "minLength": 1
+    },
+    "Secret": {
+      "description": "Where a secret is read from. Name exactly one source.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/VaultSecret"
+        },
+        {
+          "$ref": "#/$defs/FileSecret"
+        },
+        {
+          "$ref": "#/$defs/CommandSecret"
+        },
+        {
+          "$ref": "#/$defs/ValueSecret"
+        }
+      ]
+    },
+    "OwnSecret": {
+      "description": "Where a secret for the sign-in to OpenBao is read from, which can be anywhere but OpenBao. Name exactly one source.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FileSecret"
+        },
+        {
+          "$ref": "#/$defs/CommandSecret"
+        },
+        {
+          "$ref": "#/$defs/ValueSecret"
+        }
+      ]
+    },
+    "VaultSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vault"
+      ],
+      "properties": {
+        "vault": {
+          "description": "A key in an OpenBao KV version 2 store, on the server that `vault` at the top of the file names.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "key"
+          ],
+          "properties": {
+            "mount": {
+              "description": "The mount of the store.",
+              "type": "string",
+              "minLength": 1,
+              "default": "secret"
+            },
+            "path": {
+              "description": "The path of the secret in the store.",
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "description": "The key in the secret that holds the value.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "FileSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "description": "A file that holds the secret and nothing else.",
+          "$ref": "#/$defs/Path"
+        }
+      }
+    },
+    "CommandSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "description": "A command that prints the secret, as a list of its parts.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeout": {
+          "description": "How long `command` may take.",
+          "type": "string",
+          "pattern": "^[0-9]+(ms|s)$",
+          "default": "10s"
+        }
+      }
+    },
+    "ValueSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "description": "The secret itself. For trying Broam out only.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "VaultServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address"
+      ],
+      "properties": {
+        "address": {
+          "description": "The OpenBao server: an address, or `unix://` and the path of a socket. `BAO_ADDR` and then `VAULT_ADDR` also set it.",
+          "type": "string",
+          "pattern": "^(https?|unix)://\\S+$"
+        },
+        "auth": {
+          "description": "How to sign in to OpenBao. Without it, there is no sign-in.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NoSignIn"
+            },
+            {
+              "$ref": "#/$defs/TokenSignIn"
+            },
+            {
+              "$ref": "#/$defs/AppRoleSignIn"
+            }
+          ]
+        }
+      }
+    },
+    "NoSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "description": "No sign-in, for a socket that knows its caller.",
+          "const": "none"
+        }
+      }
+    },
+    "TokenSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "token"
+      ],
+      "properties": {
+        "mode": {
+          "description": "A token of OpenBao.",
+          "const": "token"
+        },
+        "token": {
+          "description": "The OpenBao token. `BAO_TOKEN` and then `VAULT_TOKEN` also set it.",
+          "$ref": "#/$defs/OwnSecret"
+        }
+      }
+    },
+    "AppRoleSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "role-id",
+        "secret-id"
+      ],
+      "properties": {
+        "mode": {
+          "description": "An AppRole of OpenBao.",
+          "const": "approle"
+        },
+        "role-id": {
+          "description": "The ID of the AppRole made for Broam.",
+          "type": "string",
+          "minLength": 1
+        },
+        "secret-id": {
+          "description": "The secret that goes with the AppRole.",
+          "$ref": "#/$defs/OwnSecret"
+        }
+      }
+    }
+  }
+}

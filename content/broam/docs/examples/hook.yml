@@ -1,0 +1,17 @@
+# ~/.config/broam/hook.yml with every setting. `broam-hook setup` writes broam-url and
+# token.value here in mode 0600 (readable only by the user), keeping comments and other settings.
+# /etc/broam/hook.yml can hold the same settings for a whole machine. This file wins.
+
+broam-url: https://broam.example.com  # required
+token:  # required, from one source: value, file, vault or command
+  value: brm_example_workspace_token
+
+# Everything below can be left out.
+
+ca-file: /etc/ssl/private-ca.pem  # for a Broam with a certificate of your own
+
+# Only when the token is read from OpenBao.
+vault:
+  address: unix:///run/openbao/bao.sock
+  auth:
+    mode: none

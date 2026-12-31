@@ -1,0 +1,7 @@
+# /etc/broam/config.yml with nothing but what Broam needs.
+xolotl:
+  url: https://xolotl.example.com
+  key:
+    file: /run/secrets/xolotl-key
+kiroshi:
+  url: https://kiroshi.example.com

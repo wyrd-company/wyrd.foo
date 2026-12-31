@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wyrd-company/broam/blob/main/docs/specifications/configuration.hook.schema.v1.json",
+  "title": "Broam hook configuration",
+  "description": "The settings of `broam-hook`, read from `/etc/broam/hook.yml` and then from `hook.yml` in the user's `broam` configuration folder, whose values win. `broam-hook setup` writes the second one. What is required here has to be in one of the two.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "broam-url",
+    "token"
+  ],
+  "properties": {
+    "broam-url": {
+      "description": "Broam's address.",
+      "$ref": "#/$defs/HttpUrl",
+      "examples": [
+        "https://broam.example.com"
+      ]
+    },
+    "token": {
+      "description": "What this workspace shows Broam to say who it is. `broam-hook setup` gets it from Broam and stores it in `hook.yml`, which only the user can read.",
+      "$ref": "#/$defs/Secret"
+    },
+    "ca-file": {
+      "description": "A PEM file of certificate authorities to trust besides the ones that the computer trusts. `broam-hook setup` fills it in when `NODE_EXTRA_CA_CERTS` is set.",
+      "$ref": "#/$defs/Path"
+    },
+    "vault": {
+      "description": "The OpenBao server and sign-in, when `token` is read from OpenBao.",
+      "$ref": "#/$defs/VaultServer"
+    }
+  },
+  "$defs": {
+    "HttpUrl": {
+      "type": "string",
+      "pattern": "^https?://[^\\s/?#@]+(/[^\\s?#]*)?$"
+    },
+    "Path": {
+      "description": "A path. A relative one starts at the folder of the file it is written in, and `~/` at the user's home folder.",
+      "type": "string",
+      "minLength": 1
+    },
+    "Secret": {
+      "description": "Where a secret is read from. Name exactly one source.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/VaultSecret"
+        },
+        {
+          "$ref": "#/$defs/FileSecret"
+        },
+        {
+          "$ref": "#/$defs/CommandSecret"
+        },
+        {
+          "$ref": "#/$defs/ValueSecret"
+        }
+      ]
+    },
+    "OwnSecret": {
+      "description": "Where a secret for the sign-in to OpenBao is read from, which can be anywhere but OpenBao. Name exactly one source.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FileSecret"
+        },
+        {
+          "$ref": "#/$defs/CommandSecret"
+        },
+        {
+          "$ref": "#/$defs/ValueSecret"
+        }
+      ]
+    },
+    "VaultSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vault"
+      ],
+      "properties": {
+        "vault": {
+          "description": "A key in an OpenBao KV version 2 store, on the server that `vault` at the top of the file names.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "key"
+          ],
+          "properties": {
+            "mount": {
+              "description": "The mount of the store.",
+              "type": "string",
+              "minLength": 1,
+              "default": "secret"
+            },
+            "path": {
+              "description": "The path of the secret in the store.",
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "description": "The key in the secret that holds the value.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "FileSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "description": "A file that holds the secret and nothing else.",
+          "$ref": "#/$defs/Path"
+        }
+      }
+    },
+    "CommandSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "description": "A command that prints the secret, as a list of its parts.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeout": {
+          "description": "How long `command` may take.",
+          "type": "string",
+          "pattern": "^[0-9]+(ms|s)$",
+          "default": "10s"
+        }
+      }
+    },
+    "ValueSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "description": "The secret itself. For trying Broam out only.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "VaultServer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address"
+      ],
+      "properties": {
+        "address": {
+          "description": "The OpenBao server: an address, or `unix://` and the path of a socket. `BAO_ADDR` and then `VAULT_ADDR` also set it.",
+          "type": "string",
+          "pattern": "^(https?|unix)://\\S+$"
+        },
+        "auth": {
+          "description": "How to sign in to OpenBao. Without it, there is no sign-in.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NoSignIn"
+            },
+            {
+              "$ref": "#/$defs/TokenSignIn"
+            },
+            {
+              "$ref": "#/$defs/AppRoleSignIn"
+            }
+          ]
+        }
+      }
+    },
+    "NoSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "description": "No sign-in, for a socket that knows its caller.",
+          "const": "none"
+        }
+      }
+    },
+    "TokenSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "token"
+      ],
+      "properties": {
+        "mode": {
+          "description": "A token of OpenBao.",
+          "const": "token"
+        },
+        "token": {
+          "description": "The OpenBao token. `BAO_TOKEN` and then `VAULT_TOKEN` also set it.",
+          "$ref": "#/$defs/OwnSecret"
+        }
+      }
+    },
+    "AppRoleSignIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "role-id",
+        "secret-id"
+      ],
+      "properties": {
+        "mode": {
+          "description": "An AppRole of OpenBao.",
+          "const": "approle"
+        },
+        "role-id": {
+          "description": "The ID of the AppRole made for Broam.",
+          "type": "string",
+          "minLength": 1
+        },
+        "secret-id": {
+          "description": "The secret that goes with the AppRole.",
+          "$ref": "#/$defs/OwnSecret"
+        }
+      }
+    }
+  }
+}

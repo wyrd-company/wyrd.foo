@@ -1,0 +1,18 @@
+services:
+  broam:
+    image: ghcr.io/wyrd-company/broam:0.1.0
+    restart: unless-stopped
+    ports:
+      - "8420:8420"
+    volumes:
+      - ./config.yml:/etc/broam/config.yml:ro
+      - broam-data:/data
+    secrets:
+      - xolotl-key
+
+secrets:
+  xolotl-key:
+    file: ./xolotl-key
+
+volumes:
+  broam-data:
