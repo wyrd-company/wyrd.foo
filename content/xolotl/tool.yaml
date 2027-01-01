@@ -1,6 +1,6 @@
 name: xolotl
-version: 0.9.5
-docs-version: 0.1.10
+version: 0.9.6
+docs-version: 0.1.11
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
 status: preview
@@ -80,19 +80,19 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.9.5
-  date: 2026-12-30T04:27:42.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.5
+  version: 0.9.6
+  date: 2027-01-01T00:08:09.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.6
   notes: |+
-    ## xolotl 0.9.5
+    ## xolotl 0.9.6
 
     ### Features
 
-    - Added `now_ms` to every holds answer and optional `asked_at_ms` to `Hold` on a monotonic-anchored holds clock that never steps while xolotl runs, so a budget service can translate hold times onto xolotl's clock without comparing clocks across machines, reject a hold as `busy` when a request began at or after `asked_at_ms` (or when `asked_at_ms` is not after xolotl started) while ignoring strictly earlier requests, and wake only matching waiting holds on admission. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+    - Each entry of `held_resets` in `GET /admin/usage/accounts` now has `refills`, the windows the reset refills by the names that `windows` uses, and `gives_back_weekly`, whether it gives back a part of the week. Both are `null` for a kind of reset that xolotl doesn't know. The account details in the web UI and `xolotl accounts list` show what each reset refills. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
 
-    ## xolotl-docs 0.1.10
+    ## xolotl-docs 0.1.11
 
     ### Fixes
 
-    - Added `now_ms` to every holds answer and optional `asked_at_ms` to `Hold` on a monotonic-anchored holds clock that never steps while xolotl runs, so a budget service can translate hold times onto xolotl's clock without comparing clocks across machines, reject a hold as `busy` when a request began at or after `asked_at_ms` (or when `asked_at_ms` is not after xolotl started) while ignoring strictly earlier requests, and wake only matching waiting holds on admission. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+    - Each entry of `held_resets` in `GET /admin/usage/accounts` now has `refills`, the windows the reset refills by the names that `windows` uses, and `gives_back_weekly`, whether it gives back a part of the week. Both are `null` for a kind of reset that xolotl doesn't know. The account details in the web UI and `xolotl accounts list` show what each reset refills. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
 
