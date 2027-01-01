@@ -1,6 +1,6 @@
 services:
   broam:
-    image: ghcr.io/wyrd-company/broam:0.1.3
+    image: ghcr.io/wyrd-company/broam:0.1.4
     restart: unless-stopped
     ports:
       - "8420:8420"

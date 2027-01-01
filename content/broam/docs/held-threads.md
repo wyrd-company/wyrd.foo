@@ -9,6 +9,10 @@ A thread is held when its next turn would go past a limit. A turn that runs is n
 
 ## See why it waits
 
+The budget's row in the thread's details says until when the thread waits, such as **Held until 18:00**. Press it to see why, and what the budget and this thread have used. A thread that does not wait shows there how much of its share the budget has used this week. A thread without a budget has no such row, unless it waits.
+
+![Four times the end of a thread's details. Checkout 2.0 has used 12 of 40%. Pressed, its row shows the provider, this thread, the type of work and Change budget. Search is held until 18:00. Upkeep is held for another run, and its open row has the reason, Continue with Codex and the amounts of an override](assets/budget-row.png)
+
 In the thread list a held thread shows **Limited**. **Held threads** on the **Budget** page lists all of them with the reason and the time. Press one to open it. The reasons are:
 
 | Reason | What opens it |
@@ -24,7 +28,7 @@ Every reason that applies is listed, and the thread goes on when none is left. A
 
 ## Choose before a message is sent
 
-When a message would have to wait, it stays in the message box, and the choices stand above it. This needs a permission that each person gives once: in **Settings → Plugins → Broam**, press **Allow** beside **See when you send a message, and hold it back**. Kiroshi does not give the plugin the text of your message.
+When a message would have to wait, it stays in the message box, and the choices stand above it. Kiroshi does not give the plugin the text of your message.
 
 ![The message box in T3 Code with a message that was not sent. Above it stand the reason, the time when the budget reopens, Continue with Codex, the amounts 1%, 3%, 5%, Other and No limit, and Send and wait](assets/message-kept.png)
 
@@ -40,9 +44,9 @@ When the budget opens while your message waits there, the text changes to **Noth
 
 When Broam does not answer within two seconds, the message is sent. If the budget is closed after all, the thread is held then.
 
-A thread that is held already shows the same choices when you open it. **Wait** folds them away, and **Options** brings them back. Without the permission you find them in the card **Budget** in the thread's details.
+A thread that is held already shows the same choices when you open it. **Wait** folds them away, and **Options** brings them back.
 
-A thread that only waits for another automated run shows no choices above the message box, because a message of yours goes at once. Its details say **Held until that run ends**, and an override there lets it go on sooner.
+A thread that only waits for another automated run shows no choices above the message box, because a message of yours goes at once. Its budget's row says **Held for another run**. Press it for the reason and the other ways on: another provider, or an override.
 
 Messages from a phone, from T3 Code's own web page or from its command line do not pass this check. They are held in the thread and go on in the same way.
 
@@ -52,7 +56,7 @@ Press **Continue with Codex**, or whichever provider the button names. Broam off
 
 The other agent gets the conversation from T3 Code, of a long thread only the beginning and the newest part. The button is missing when no other provider has room.
 
-Broam moves an automated thread by itself when the workflow that started it named models of several providers. Its details then say **Moved from Claude to Codex**, and why.
+Broam moves an automated thread by itself when the workflow that started it named models of several providers. The budget's row in its details then opens to **Moved from Claude to Codex**, and why.
 
 ## Override the limit
 
@@ -75,9 +79,13 @@ When you do not know which amount to choose, press **Ask what it needs**. The ag
 
 The answer is an estimate, and costs about what stands beside the button, from the reserve. **No estimate** means that the agent gave no answer that Broam could use. You can press an amount while it still says **Estimating**.
 
+## Change what a thread counts for
+
+Press the budget's row in the thread's details and then **Change budget** to give the thread another budget or another type of work. **Move this week's use** takes along what the thread has used so far. In the thread list, a right click on the thread and **Set budget** does the same for the budget alone. A thread that has no budget gets one there.
+
 ## Take an override back
 
-Press **Withdraw** beside it under **Overrides this week**, or **Withdraw override** in the thread's details. A turn that runs goes on to its end. After that the thread is held like any other.
+Press **Withdraw** beside it under **Overrides this week**, or press the budget's row in the thread's details and then **Withdraw override**. A turn that runs goes on to its end. After that the thread is held like any other.
 
 ## When it does not go on by itself
 

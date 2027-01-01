@@ -93,11 +93,13 @@ What the threads there used this week moves with them.
 
 A thread counts where its project does, unless it says something else for itself.
 
-1. Open the thread and its details on the right. The card **Budget** shows the budget and the type of work.
-2. Press **Change**, or **Set budget** when it has none.
+1. Open the thread and its details on the right. The budget's row shows the budget. Press it to see the type of work too.
+2. Press **Change budget**.
 3. Choose the **Budget** and the **Type of work**.
 4. Leave **Move this week’s use** ticked to move what the thread used this week as well. Without the tick only later use counts there.
 5. Press **Save**.
+
+A thread without a budget has no such row. Right-click it in the thread list, choose **Set budget** and then the budget. What the thread used this week moves as well. The same menu changes the budget of any thread, and **None** takes it out of all of them.
 
 To find the threads of a budget, open the filter menu of T3 Code's thread list. You can group and filter there by **Budget** and by **Type of work**.
 

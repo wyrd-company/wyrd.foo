@@ -12,7 +12,7 @@ In this guide we deploy Broam, add its Kiroshi plugin and open it in T3 Code Des
 Make sure these parts are running and reachable over the network:
 
 - **Xolotl `0.9.5` or later** (with your provider accounts added and your workspace's coding agents already routed through it). Broam also runs against Xolotl `0.9.4` without clock translation and logs a reminder on startup to upgrade to `0.9.5`.
-- **Kiroshi `0.6.0` or later** running outside the workspaces as a Kiroshi Controller with sign-in enabled, reachable over HTTPS (or localhost HTTP on the same host).
+- **Kiroshi `0.7.0` or later** running outside the workspaces as a Kiroshi Controller with sign-in enabled, reachable over HTTPS (or localhost HTTP on the same host).
 - **T3 Code Desktop** matching your Kiroshi build (Broam's Budget page and plugin settings appear in T3 Code Desktop when connected to Kiroshi, not in the stock T3 Code web page).
 - **A T3 Code workspace** running a T3 Code server reachable from Broam (`t3 serve --lan` or `t3 up`), with Node.js `26.14.0` or later installed so `npx` can run `@wyrd-company/broam-hook`.
 - **Docker with Docker Compose** on the machine that will run Broam.
@@ -94,7 +94,7 @@ Create `compose.yml` from [compose.yml](examples/compose.yml):
 ```yaml
 services:
   broam:
-    image: ghcr.io/wyrd-company/broam:0.1.3
+    image: ghcr.io/wyrd-company/broam:0.1.4
     restart: unless-stopped
     ports:
       - "8420:8420"
@@ -124,7 +124,7 @@ docker compose logs --no-log-prefix broam
 After a few seconds you should see Broam start listening and confirm Kiroshi, Xolotl, and your provider limits:
 
 ```text
-broam 0.1.3
+broam 0.1.4
 - Workspaces  none has joined. In each one, run:
               npx @wyrd-company/broam-hook setup <Broam's address>
 - Events      off, because nats is not set
@@ -154,16 +154,16 @@ Note that `/healthz` reports that Broam's HTTP server is running; check `docker 
 Broam's **Budget** page runs inside **T3 Code Desktop** through your Kiroshi Controller, using the `@wyrd-company/kiroshi-plugin-broam` plugin package published from Broam's repository (under `packages/kiroshi-plugin-broam`).
 
 1. Open your Kiroshi Controller web interface at `https://<kiroshi-host>/controller` and go to **Plugins**.
-2. Choose **Add plugin**, find **Broam** in the list (from npm or a GitHub organization you added; note that a plugin installed from one source cannot later be updated from a different source), choose **View**, pick where it runs and who uses it, and press **Add Broam**. This also allows the plugin for you.
+2. Choose **Add plugin**, find **Broam** in the list (from npm or a GitHub organization you added; note that a plugin installed from one source cannot later be updated from a different source), choose **View**, read what it uses, pick where it runs and who uses it, and press **Add Broam**. With that you agree for everyone, and nobody is asked again.
 3. On the **Broam** plugin page, open **Settings** → **Connections** → **Broam**, enter Broam's address in **Address** (for example `https://broam.example.com`), and press **Save connection**. You should see **Saved. Broam can call it now.**
 
 ![Kiroshi Controller showing the Broam plugin Settings tab with Broam's address saved under Connections](assets/plugin-connection.png)
 
 4. Open **T3 Code Desktop**. On the welcome screen, choose **Skip for now** to continue without a T3 Code account. On the agent setup page, choose **Start** if a local agent is ready or **Start without an agent** if none is ready.
 5. If you still need to connect Desktop to Kiroshi, choose **View → Use Custom Frontend…** (tap **Alt** on Linux or Windows to show the menu). Enter your Kiroshi Controller's root URL (`https://kiroshi.example.com`) and choose **Trust and Use**. On the first connection to an address outside loopback, or if a saved Controller's signing key changed, Desktop opens a second dialog. Compare its fingerprint with the Controller's fingerprint and choose **Trust and Use** again if they match. See [Start Kiroshi and open it in T3 Code Desktop](https://wyrd.foo/docs/kiroshi/getting-started).
-6. Choose **Sign in** at the bottom of the sidebar or in **Settings → Plugins**, sign in in the browser, and choose **Continue** when Desktop asks whether to go on as your account. If Desktop stays on **Finish signing in in your browser**, choose **Show options**, then **Enter a code** in **Settings → Plugins**, and enter the code shown on the browser's **Go back to T3 Code** page. See [Use and configure plugins](https://wyrd.foo/docs/kiroshi/use-plugins).
+6. Choose **Sign in**, which Kiroshi asks for before it shows T3 Code, and sign in in your browser. If Desktop stays on **Finish in your browser**, choose **Signed in, but still waiting here? Enter the code from the browser** and enter the code that the browser shows. See [Use plugins in T3 Code](https://wyrd.foo/docs/kiroshi/use-plugins).
 7. Connect your workspace's T3 Code server in **Settings → Environments → Add environment** if it is not already connected.
-8. Open **Settings → Plugins** and press **Settings** beside **Broam**. Whoever added the plugin finds **You allowed this** there. Everybody else presses **Allow** first. Then press **Allow** beside **See when you send a message, and hold it back** too. It is marked **Optional**, but without it a message that has to wait leaves the message box and is held only then, and nothing says that the check is missing. Each person allows this for themselves.
+8. If you made Broam optional when you added it, turn it on in **Settings → Plugins**. Each person does this for themselves.
 
 When it works, a **Budget** icon appears at the bottom of T3 Code Desktop's sidebar. Open **Budget**: you should see your provider limits from Xolotl and, below them, **No environment has joined** with the setup command to run in each workspace.
 
@@ -195,7 +195,7 @@ Running `setup` a second time is safe and keeps all of the workspace's budget se
 Expected output:
 
 ```text
-✓ Broam 0.1.3 at https://broam.example.com
+✓ Broam 0.1.4 at https://broam.example.com
 ✓ T3 Code 0.1.18, server "my-workspace"
 ✓ Claude Code uses the Xolotl key devcontainer/my-workspace
 ✓ Codex uses the Xolotl key devcontainer/my-workspace
@@ -269,16 +269,14 @@ Now let us confirm end-to-end that Broam holds a thread when its budget runs out
 
 ![T3 Code Desktop with a message that was not sent in a storefront thread. Above the message box stand the reason, the time when the budget reopens, the amounts 1%, 3%, 5%, Other and No limit, and Send and wait](assets/message-waits.png)
 
-4. Press **Send and wait**. The message goes into the thread, and Broam holds the thread: Xolotl refuses the turn, and the answer names the same reason. In the sidebar the thread shows a **Limited** badge, and on the **Budget** page it appears under **Held threads**. The thread's details (toggle them in the top-right bar if they are closed) say **Held until ...** and why, and the override buttons stay above the message box.
+4. Press **Send and wait**. The message goes into the thread, and Broam holds the thread: Xolotl refuses the turn, and the answer names the same reason. In the sidebar the thread shows a **Limited** badge, and on the **Budget** page it appears under **Held threads**. The budget's row in the thread's details (toggle them in the top-right bar if they are closed) says **Held until ...**, and the override buttons stay above the message box.
 
-![T3 Code Desktop showing a held storefront thread, with Held until and the reason in the thread's details on the right, and the override buttons above the message box](assets/held-thread.png)
+![T3 Code Desktop showing a held storefront thread, marked Limited in the thread list, with Held until in the budget's row of the thread's details on the right, and the reason and the override buttons above the message box](assets/held-thread.png)
 
 5. Above the message box, press an amount (for example **5%**, or choose **Other** or **No limit**) to let this thread continue past the closed gate—or raise the project's share back on the **Budget** page and press **Save**.
 
    If you are unsure how much to grant, press **Ask what it needs** first. On a new installation it appears only after your agents have used about 5% of the provider's week, because Broam learns from that what a request costs. Broam asks the agent for a short estimate and tells it to leave the work paused. If it begins the work anyway, Broam stops it before long. If it gets a usable answer, you see a range as a percentage of the weekly limit and a short note (otherwise it says **No estimate**). Asking spends a small turn that the **Reserve** pays for, and the thread stays held afterward until you grant an override, move it to another provider, or its budget reopens.
 6. Watch the thread continue on its own: Broam lifts the hold and dispatches the continuation automatically, so do not send the message again. (Only if a held thread shows **Needs a person**—meaning automatic continuation could not run—send a message yourself to resume it.)
-
-If you did not give the permission to hold messages back in section 3, the message in step 3 is sent at once and the thread is held there. The override buttons are in the thread's details then, and not above the message box.
 
 You now have Broam measuring usage, enforcing budgets across your workspace's coding agents, and letting operators override individual threads when needed. [What the Budget page shows](budget-page.md) explains its figures, and [Divide the week](divide-the-week.md) and [Continue a held thread](held-threads.md) cover daily use. For all configuration options, environment variables, OpenBao authentication modes, and CLI flags, see the [Configuration reference](configuration.md).
 
@@ -294,10 +292,10 @@ Look up the message printed by Broam, `broam-hook`, or the Budget page below:
 | `<url> does not answer.` | Broam or `broam-hook` could not connect to Xolotl, Kiroshi, or Broam. Check the URL, port, firewall, and container networking (`docker compose ps` and `curl -fsS <url>/healthz`). |
 | `<url> has a certificate that Broam does not trust. Set ca-file to the root certificate behind it.` | Xolotl, Kiroshi, or OpenBao uses a private CA certificate. Mount the root CA PEM into the Broam container and set `ca-file` in `config.yml`. |
 | `<url> has a certificate that Node.js does not trust. Pass --ca-file <file> or set NODE_EXTRA_CA_CERTS.` | `broam-hook setup` connected to a Broam endpoint using a private CA. Re-run `npx @wyrd-company/broam-hook setup <url> --ca-file <path-to-ca.pem>`. |
-| `<kiroshi-url> gives no signing key (status ...). It has to be a Kiroshi Controller that signs its calls.` | `kiroshi.url` points to a server that does not publish a Kiroshi Controller signing key. Point `kiroshi.url` at your Kiroshi `0.6.0+` Controller with sign-in enabled. |
+| `<kiroshi-url> gives no signing key (status ...). It has to be a Kiroshi Controller that signs its calls.` | `kiroshi.url` points to a server that does not publish a Kiroshi Controller signing key. Point `kiroshi.url` at your Kiroshi `0.7.0+` Controller with sign-in enabled. |
 | `Broam does not take changes from this Kiroshi. It expects the one at <url>. If this is the right one, change kiroshi.url in Broam's file and restart it.` | Requests came from a different Kiroshi Controller than `kiroshi.url` in `config.yml`. Update `kiroshi.url` to match the Controller you use and restart Broam. |
-| `Broam is not connected. Set Broam’s address in Settings → Plugins.` | The Broam plugin in Kiroshi has no **Address** configured yet (or permission was not granted). Set Broam's address in Kiroshi `/controller` → **Plugins** → **Broam** → **Settings** → **Connections** → **Broam** and press **Save connection**. |
-| `Broam can’t be reached. Budgets may not be applied.` | Kiroshi cannot reach Broam at the configured address. Check that Broam is running and reachable from the Kiroshi Controller. |
+| `Broam is not connected. Set Broam’s address in Settings → Plugins.` | The Broam plugin in Kiroshi has no **Address** configured yet. Set Broam's address in Kiroshi `/controller` → **Plugins** → **Broam** → **Settings** → **Connections** → **Broam** and press **Save connection**. |
+| **Broam can’t be reached**, on the Budget page or in a thread's details | Kiroshi cannot reach Broam at the configured address, so budgets may not be applied. T3 Code looks again by itself. If it stays, check that Broam is running and reachable from the Kiroshi Controller. |
 | `No running T3 Code server was found here. Start it with t3 serve --lan or t3 up and run this again.` | No live T3 Code server was discovered in the workspace. Start T3 Code with `t3 serve --lan` or `t3 up` (or pass `--t3-base-dir <dir>` if you use a custom `T3CODE_HOME`) and run `setup` again. |
 | `Broam cannot reach this T3 Code server. It tried ...` | Broam could not connect back to the workspace's T3 Code server. Start T3 Code with `t3 serve --lan` so it listens beyond loopback, or pass `--t3-code-url <address>` with an address reachable from the Broam container. |
 | `<agent>: found no gateway in ...` | `setup` found no Xolotl gateway configuration in the instance's environment or global config files (project-level settings are not read). Supply the key with `--key-file <instance>=<path>` (or at the hidden prompt), or configure the agent for Xolotl first and re-run `setup`. |
@@ -307,7 +305,7 @@ Look up the message printed by Broam, `broam-hook`, or the Budget page below:
 | `<N> turns since <time> without asking` (on the Budget page under **Environments**) | A coding agent ran turns without calling `broam-hook`. Re-run `npx @wyrd-company/broam-hook setup <Broam's address>` in that workspace. For Codex, run `/hooks` and approve any Broam hooks that still need review. For Antigravity, make sure the `Broam` hook group is enabled in its `config/hooks.json`. |
 | `state-dir: /data is from a preview of Broam, and no released version takes it over.` | The volume was used by a preview from before the first release. Run `docker compose stop broam`, move its files aside with `docker compose run --rm --entrypoint sh broam -c 'mkdir -p /data/preview && mv /data/broam.db* /data/turns.db* /data/preview/'`, start Broam, run `setup` again in each workspace, and set your budgets again. |
 | `state-dir: another Broam uses /data.` | Two Broam processes tried to open the same SQLite database in `state-dir`. Stop the existing container before starting a new one. |
-| A message that has to wait is sent, and is not kept in the message box with the reasons | You have not allowed Broam to check messages. Open **Settings → Plugins → Broam** in T3 Code and press **Allow** beside **See when you send a message, and hold it back**. |
+| A message that has to wait is sent, and is not kept in the message box with the reasons | Broam did not answer within two seconds, or the plugin is off for you. Look at the budget's row in the thread details, and at **Settings → Plugins → Broam** in T3 Code. |
 | `<provider instance> has no model "<model>". It has ...` for a new Gemini model | T3 Code gives its old list of Antigravity's models until an Antigravity thread has begun on that server. Begin one there, and ask for the start again. |
 | **Not read yet** beside a provider on the Budget page | Broam has had no reading of this provider's limits, so it does not know how much of the week is used. Budgets do not hold its work until the first reading, and its coding agents show **Not applied** under **Environments**. For Claude and Codex, check in Xolotl that the account is signed in and its usage can be read. For Antigravity, begin a thread with it in a workspace that has joined. |
 | A model appears under the wrong limit or no limit | Broam discovers models from Xolotl automatically, but you can override a limit's model glob list with `pools` in `config.yml` and restart Broam. See [Service settings](configuration.md#service-settings). |
@@ -377,7 +375,7 @@ Broam keeps an exclusive lock on its SQLite database in `/data` and refuses to s
 
 3. Verify the new version in `docker compose logs broam` and check `curl -fsS http://127.0.0.1:8420/healthz`. Workspaces keep working meanwhile.
 4. In each workspace, run `npx @wyrd-company/broam-hook@<version> setup <Broam's address>` with the version of the image. The first update from `0.1.0` or `0.1.1` reaches into open threads once: read [Threads that are open when you join](#threads-that-are-open-when-you-join) before it. If an update changes Broam's tools for agents, it can take up to four hours until new threads have the change.
-5. In your Kiroshi Controller's web interface, open **Plugins**, choose **Update to** with the version beside **Broam**, and choose it again on the page that says what is new.
+5. The plugin needs Kiroshi `0.7.0` or later, so update an older Controller first. In its web interface, open **Plugins**, choose **Update to** with the version beside **Broam**, and choose it again on the page that says what is new.
 
 ## Taking a workspace out and removing Broam
 
