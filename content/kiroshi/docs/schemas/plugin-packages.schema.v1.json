@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wyrd-company:kiroshi:plugin-packages:schema:v1",
   "title": "Kiroshi plugin packages and trust 1.0",
-  "description": "Every value for Kiroshi plugin package manifests, trust decisions, version pins, the tarballs kept for each trusted version, user permission grants, and startup validation.",
+  "description": "Every value for Kiroshi plugin package manifests, trust decisions, version pins, the tarballs kept for each trusted version, and startup validation.",
   "$defs": {
     "PluginId": {
       "description": "Lowercase letters and digits in runs joined by single `.` or `-`, at most 64 characters.",
@@ -40,7 +40,7 @@
       "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*/v(0|[1-9][0-9]*)/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
     },
     "AccessName": {
-      "description": "Access an operation requires and a permission grant can cover.",
+      "description": "An access name a package declares or an operation needs.",
       "type": "string",
       "maxLength": 128,
       "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+(?::[a-z0-9][a-z0-9._-]*)?$"
@@ -83,7 +83,7 @@
       "enum": ["controller", "server"]
     },
     "AccessDeclaration": {
-      "description": "Permissions requested by a plugin package: required before activation and optional on demand.",
+      "description": "Legacy input. Read both lists as one set of uses.",
       "type": "object",
       "properties": {
         "required": {
@@ -96,6 +96,25 @@
           "items": { "$ref": "#/$defs/AccessName" },
           "uniqueItems": true
         }
+      },
+      "not": {
+        "$comment": "JSON Schema cannot compare arbitrary strings across arrays. The Controller also checks scoped and custom names.",
+        "type": "object",
+        "properties": { "required": true, "optional": true },
+        "required": ["required", "optional"],
+        "anyOf": [
+          { "properties": { "required": { "type": "array", "contains": { "const": "agent.tools" } }, "optional": { "type": "array", "contains": { "const": "agent.tools" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "state.read" } }, "optional": { "type": "array", "contains": { "const": "state.read" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "state.write" } }, "optional": { "type": "array", "contains": { "const": "state.write" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "config.read" } }, "optional": { "type": "array", "contains": { "const": "config.read" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "shared.read" } }, "optional": { "type": "array", "contains": { "const": "shared.read" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "shared.write" } }, "optional": { "type": "array", "contains": { "const": "shared.write" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "thread.read" } }, "optional": { "type": "array", "contains": { "const": "thread.read" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "thread.command" } }, "optional": { "type": "array", "contains": { "const": "thread.command" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "connection.call" } }, "optional": { "type": "array", "contains": { "const": "connection.call" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "plugin.invoke" } }, "optional": { "type": "array", "contains": { "const": "plugin.invoke" } } } },
+          { "properties": { "required": { "type": "array", "contains": { "const": "message.check" } }, "optional": { "type": "array", "contains": { "const": "message.check" } } } }
+        ]
       },
       "additionalProperties": false
     },
@@ -125,6 +144,7 @@
           "enum": ["required", "none"]
         },
         "tool": {
+          "description": "Accepted on older manifests for compatibility. Ignored by the Agent. Use agent.tools and a backend export instead.",
           "type": "object",
           "properties": {
             "name": { "$ref": "#/$defs/OperationName" },
@@ -208,6 +228,10 @@
       "required": ["name", "title", "actions", "credential"],
       "additionalProperties": false
     },
+    "BackendFrom11": {
+      "type": "object",
+      "properties": { "backendContract": { "type": "string", "pattern": "^1\\.[1-9][0-9]*$" } }
+    },
     "BackendEntryPoint": {
       "description": "Optional backend entry point run inside a disposable worker process.",
       "type": "object",
@@ -234,11 +258,19 @@
         },
         "check": {
           "$ref": "#/$defs/QualifiedOperationName",
-          "description": "Backend contract 1.4. The operation that answers what is left to do on a target's host, as a `CheckAnswer` of the service API. It is one of `operations`, with no access, no thread and no tool, and no job or trigger names it. The Controller alone runs it, with `{}`."
+          "description": "Backend contract 1.4. The operation that answers what is left to do on a target's host, as a `CheckAnswer` of the service API. It is one of `operations`, with no access and no thread, and no job or trigger names it. The Controller alone runs it, with `{}`."
+        },
+        "sharedReads": {
+          "description": "Backend contract 1.6. Operations that only read, and answer everyone who may call them the same. For calls from people's windows Kiroshi runs each without a person, refuses it every host operation that can do more than read, and answers everybody who asks the same at the same time from one run.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/QualifiedOperationName" }
         }
       },
       "dependentSchemas": {
-        "check": { "type": "object", "properties": { "backendContract": { "type": "string", "pattern": "^1\\.([4-9]|[1-9][0-9]+)$" } } }
+        "triggers": { "$ref": "#/$defs/BackendFrom11" },
+        "check": { "type": "object", "properties": { "backendContract": { "type": "string", "pattern": "^1\\.([4-9]|[1-9][0-9]+)$" } } },
+        "sharedReads": { "type": "object", "properties": { "backendContract": { "type": "string", "pattern": "^1\\.([6-9]|[1-9][0-9]+)$" } } }
       },
       "required": ["runtime", "module", "backendContract", "operations"],
       "additionalProperties": false
@@ -269,13 +301,25 @@
           "propertyNames": { "$ref": "#/$defs/PluginId" },
           "additionalProperties": { "$ref": "#/$defs/VersionRange" }
         },
+        "uses": {
+          "description": "The complete set of access names. Include agent.tools to offer exported tools to coding agents. An empty list declares no access. With a backend this form requires contract 1.6.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/AccessName" }
+        },
+        "icon": {
+          "description": "Standalone SVG shown in its original colours as an image without script or external loads. The size and format limits of frontend SvgIcon apply.",
+          "type": "string",
+          "maxLength": 8192,
+          "pattern": "http://www\\.w3\\.org/2000/svg"
+        },
         "access": { "$ref": "#/$defs/AccessDeclaration" },
         "configuration": {
           "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/PluginConfigurationSchema",
           "description": "The plugin's named settings and cross-setting constraints, which `Settings → Plugins` renders and the Controller validates."
         },
         "places": {
-          "description": "Where the plugin is meant to run. A backend beside it needs `backendContract` 1.3 or a later minor version, because an Agent of an earlier one rejects this member. Without it, a backend that requires `server-host` runs on servers, a plugin whose jobs, triggers or tools address a server runs on both, and any other plugin runs on the Controller.",
+          "description": "Where the plugin is meant to run. A backend beside it needs `backendContract` 1.3 or a later minor version, because an Agent of an earlier one rejects this member. Without it, a backend that requires `server-host` runs on servers, a tools-only backend runs on servers, a backend with both operations and tools or with jobs or triggers that address a server runs on both, and any other plugin runs on the Controller.",
           "type": "array",
           "items": { "$ref": "#/$defs/PlaceKind" },
           "minItems": 1,
@@ -307,6 +351,37 @@
         }
       ],
       "dependentSchemas": {
+        "uses": {
+          "type": "object",
+          "properties": {
+            "access": false,
+            "backend": {
+              "type": "object",
+              "properties": {
+                "backendContract": { "type": "string", "pattern": "^1\\.([6-9]|[1-9][0-9]+)$" },
+                "operations": { "type": "array", "items": { "type": "object", "properties": { "tool": false } } }
+              }
+            }
+          },
+          "if": { "properties": { "uses": { "type": "array", "contains": { "enum": ["shared.read", "shared.write", "agent.tools"] } } } },
+          "then": { "properties": { "backend": true }, "required": ["backend"] }
+        },
+        "access": {
+          "type": "object",
+          "if": {
+            "properties": {
+              "access": {
+                "type": "object",
+                "anyOf": [
+                  { "properties": { "required": { "type": "array", "contains": { "const": "config.read" } } }, "required": ["required"] },
+                  { "properties": { "optional": { "type": "array", "contains": { "const": "config.read" } } }, "required": ["optional"] }
+                ]
+              }
+            }
+          },
+          "then": { "properties": { "backend": { "$ref": "#/$defs/BackendFrom11" } } }
+        },
+        "icon": { "type": "object", "properties": { "uses": true }, "required": ["uses"] },
         "connections": {
           "type": "object",
           "properties": { "backend": { "type": "object", "properties": { "backendContract": { "type": "string", "pattern": "^1\\.([4-9]|[1-9][0-9]+)$" } } } }
@@ -436,22 +511,6 @@
         }
       },
       "required": ["pluginId", "version", "integrity", "runtime", "hasFrontend", "trustedBy", "trustedAt", "runtimeChanged", "revokedAt", "revokedBy"],
-      "additionalProperties": false
-    },
-    "UserGrantRecord": {
-      "description": "One user's approved permission grants for one plugin, strictly separate from owner trust and configuration enablement.",
-      "type": "object",
-      "properties": {
-        "userId": { "$ref": "#/$defs/Identifier" },
-        "pluginId": { "$ref": "#/$defs/PluginId" },
-        "granted": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/AccessName" },
-          "uniqueItems": true
-        },
-        "updatedAt": { "$ref": "#/$defs/Timestamp" }
-      },
-      "required": ["userId", "pluginId", "granted", "updatedAt"],
       "additionalProperties": false
     },
     "StartupIssue": {

@@ -10,7 +10,7 @@ A plugin's backend can call a service outside Kiroshi with `connection.call`. Wh
 
 ## 1. Have the calls signed
 
-Declare the service in `kiroshi.connections` of the plugin's `package.json`, with `backendContract` 1.5:
+Declare the service in `kiroshi.connections` of the plugin's `package.json`:
 
 ```json
 "connections": [
@@ -32,7 +32,7 @@ Declare the service in `kiroshi.connections` of the plugin's `package.json`, wit
 | `personOnly` | The connection serves only calls that a person began. Others are refused before they leave Kiroshi |
 | `controllerOnly` | The connection serves only calls that ran on the Controller all the way, and not on a T3 Code server, where coding agents run too |
 
-Each is optional and works without the others. A signed call needs no credential: a service owner [enters the service's address](manage-plugins-and-policies.md#connect-a-plugin-to-a-service) and nothing else. The Controller sends every signed call itself, also for a plugin that runs on a T3 Code server, so the Controller has to reach that address. The plugin asks for the access `connection.call:<plugin ID>.<name>` and makes the call as [every connection](author-plugins.md#keep-secrets-out-of-settings-and-stored-data) does. When the connection does not serve a call, the plugin gets the error `denied` with a message that says why.
+Each is optional and works without the others. A connection with `signed` serves only calls that have a person, because it says whose each one is. A tool of a coding agent, a trigger and a shared job have none and are refused. A signed call needs no credential: a service owner [enters the service's address](manage-plugins-and-policies.md#connect-a-plugin-to-a-service) and nothing else. The Controller sends every signed call itself, also for a plugin that runs on a T3 Code server, so the Controller has to reach that address. The plugin asks for the access `connection.call:<plugin ID>.<name>` and makes the call as [every connection](author-plugins.md#call-a-service) does. When the connection does not serve a call, the plugin gets the error `denied` with a message that says why.
 
 ## 2. Read the call
 
@@ -57,7 +57,7 @@ The Controller sends a `POST` with this JSON. Only the `payload` and the choice 
 | --- | --- |
 | `connection` | The full name of the connection |
 | `sentAt` | When the Controller signed the call |
-| `caller.origin` | What began the call: `person`, `agent`, `job` or `trigger` |
+| `caller.origin` | A person (`person`) or their background job (`job`). Calls from a thread have no person and cannot use a signed connection. |
 | `caller.place` | `controller`, or `server` when the plugin ran on a T3 Code server. For a call that one plugin made to another, `server` when any of them did |
 | `caller.pluginId` | The plugin that makes the call |
 | `caller.user` | The person with whose access the call runs. **They began it themselves only when `origin` is `person`.** `issuer` and `subject` together identify them, and `name` is `null` when the sign-in provider gives none |
@@ -153,10 +153,7 @@ KIROSHI_URL=https://kiroshi.example.com PORT=8080 node service.mjs
 | What began the call | `caller.origin` |
 | --- | --- |
 | A plugin's page or widget in the person's T3 Code window, or a program with the person's own Kiroshi session | `person` |
-| A coding agent's tool, through a thread session that the person approved | `agent` |
-| Anything that reaches Kiroshi's [MCP endpoint](mcp-and-codex.md), also with a person's own session, because coding agents connect there | `agent` |
-| A background job | `job` |
-| An event on a T3 Code server | `trigger` |
+| A person's own background job, with `"scope": "user"` | `job` |
 
 - **It does not show that the person pressed something.** A plugin's page runs with the person's session and can call by itself. Install plugins that you trust.
 - **It is as safe as the person's session.** A coding agent that runs under the person's own account on their computer can use what the person is signed in to there. Give agents an account of their own when that matters.
@@ -164,9 +161,9 @@ KIROSHI_URL=https://kiroshi.example.com PORT=8080 node service.mjs
 
 ### When one plugin calls another
 
-A plugin that asks for the access `plugin.invoke:<plugin ID>`, and whose user allows it, can run the operations of that plugin with everything the user allowed that plugin to do. What it does there is the person's own act for your service: when the person began the call, `origin` is `person`, and `pluginId` is the plugin that was called.
+A plugin that declares `plugin.invoke:<plugin ID>` can run the operations of that plugin with everything that plugin declares. What it does there is the person's own act for your service: when the person began the call, `origin` is `person`, and `pluginId` is the plugin that was called.
 
-A plugin can also ask for `plugin.invoke` without a name, and may then run every plugin that the person uses. The person was never told which, so Kiroshi states no person for a call that came through this access. A connection with `signed` or `personOnly` refuses it. Kiroshi looks at this when one plugin begins to call the other. A permission that the person gives in the middle of that call counts from the next one, and one that they take back ends it at once. Ask for each plugin by its name.
+A plugin can also ask for `plugin.invoke` without a name, and may then run every plugin that the person uses. The manifest names no specific plugin, so Kiroshi states no person for a call that came through this access. A connection with `signed` or `personOnly` refuses it. Ask for each plugin by its name.
 
 ## Use it without a plugin of your own
 

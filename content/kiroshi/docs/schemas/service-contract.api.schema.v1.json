@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1",
-  "title": "Kiroshi service API 1.4",
+  "title": "Kiroshi service API 1.6",
   "description": "Every value that crosses the Kiroshi service API between a caller and the Kiroshi Controller: sign-in, people, published plugins with their sources, adding one and updating it, the connections of a plugin, the signed calls that outside services receive and the key they check them with, who has set up a required plugin, what is left to do on a target, calls and their errors, events, operations, policies, bindings, Agent tags, effective assignments, recorded sessions, job records and worker reports. service-contract.yml specifies the endpoints and the rules this schema cannot express, such as the order of the access decision. The root validates any one API message. Validation is strict for the version the caller declared: a Controller answers each caller with only what that version defines.",
   "oneOf": [
     { "$ref": "#/$defs/CallRequest" },
@@ -91,10 +91,32 @@
       "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
     },
     "Identifier": {
-      "description": "An opaque identifier: a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, at most 128 characters. Environment, thread, user, session, call, invocation and record IDs take this form.",
+      "description": "An opaque identifier: a letter or digit, then letters, digits, `.`, `_`, `:` or `-`, at most 128 characters. Kiroshi user, session, call, invocation and record IDs take this form.",
       "type": "string",
       "maxLength": 128,
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "T3CodeId": {
+      "description": "Opaque T3 Code ID. Preserve the exact string. Compare for equality and encode at a path, URL or composite key boundary.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "AuthSessionId": {
+      "description": "T3 Code's session ID. Identifier through API and Agent protocol 1.5. T3CodeId from 1.6.",
+      "$ref": "#/$defs/Identifier"
+    },
+    "EnvironmentId": {
+      "description": "Identifier through API and Agent protocol 1.5. T3CodeId from 1.6.",
+      "$ref": "#/$defs/Identifier"
+    },
+    "ThreadId": {
+      "description": "T3CodeId from API and Agent protocol 1.6. Before 1.5 use Identifier. The 1.5 rule below also accepts percent-encoded delegated task IDs.",
+      "anyOf": [
+        { "$ref": "#/$defs/Identifier" },
+        { "type": "string", "pattern": "^thread:delegated-task:(?:[A-Za-z0-9._!~*'()-]|%[0-9A-Fa-f]{2})+(?![\\s\\S])" }
+      ]
     },
     "Timestamp": {
       "description": "An RFC 3339 time in UTC.",
@@ -113,7 +135,7 @@
       "maxLength": 500
     },
     "AccessName": {
-      "description": "Access an operation requires and a permission grant can cover, such as `thread.read` or `connection.call:issues`.",
+      "description": "An access name a package declares or an operation needs, such as `thread.read`, `agent.tools` or `connection.call:issues`.",
       "type": "string",
       "maxLength": 128,
       "pattern": "^[a-z][a-z0-9-]*(?:\\.[a-z][a-z0-9-]*)+(?::[a-z0-9][a-z0-9._-]*)?$"
@@ -135,7 +157,7 @@
     "ServerTarget": {
       "description": "Addresses the Kiroshi Agent approved for the T3 Code server with this environment ID.",
       "type": "object",
-      "properties": { "kind": { "const": "server" }, "environmentId": { "$ref": "#/$defs/Identifier" } },
+      "properties": { "kind": { "const": "server" }, "environmentId": { "$ref": "#/$defs/EnvironmentId" } },
       "required": ["kind", "environmentId"],
       "additionalProperties": false
     },
@@ -160,7 +182,7 @@
       "properties": {
         "kind": { "const": "agent" },
         "agentId": { "$ref": "#/$defs/Name" },
-        "environmentId": { "$ref": "#/$defs/Identifier" }
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" }
       },
       "required": ["kind", "agentId", "environmentId"],
       "additionalProperties": false
@@ -171,7 +193,7 @@
       "properties": {
         "kind": { "const": "agent" },
         "agentId": { "$ref": "#/$defs/Name" },
-        "environmentId": { "$ref": "#/$defs/Identifier" },
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" },
         "label": {
           "description": "Human-readable name for the Agent or paired server.",
           "type": "string",
@@ -190,10 +212,17 @@
       "description": "A resolved target annotated with an optional display label for user-facing assignment and availability views.",
       "oneOf": [{ "$ref": "#/$defs/ControllerTarget" }, { "$ref": "#/$defs/LabeledAgentTarget" }]
     },
+    "T3CodeThreadRef": {
+      "description": "The 1.6 form of ThreadRef, including on a tool call.",
+      "type": "object",
+      "properties": { "environmentId": { "$ref": "#/$defs/T3CodeId" }, "threadId": { "$ref": "#/$defs/T3CodeId" } },
+      "required": ["environmentId", "threadId"],
+      "additionalProperties": false
+    },
     "ThreadRef": {
       "description": "A thread on one T3 Code server.",
       "type": "object",
-      "properties": { "environmentId": { "$ref": "#/$defs/Identifier" }, "threadId": { "$ref": "#/$defs/Identifier" } },
+      "properties": { "environmentId": { "$ref": "#/$defs/EnvironmentId" }, "threadId": { "$ref": "#/$defs/ThreadId" } },
       "required": ["environmentId", "threadId"],
       "additionalProperties": false
     },
@@ -205,7 +234,7 @@
         "operation": { "$ref": "#/$defs/QualifiedOperationName" },
         "target": { "$ref": "#/$defs/Target" },
         "input": { "$ref": "#/$defs/JsonValue" },
-        "thread": { "$ref": "#/$defs/ThreadRef", "description": "The active thread the frontend names. The Controller verifies it against the caller's pairing. A thread session carries its own thread and needs none." },
+        "thread": { "$ref": "#/$defs/ThreadRef", "description": "The active thread the frontend names. The Controller verifies it against the caller's pairing." },
         "deadlineMs": { "type": "integer", "minimum": 1, "maximum": 3600000, "description": "A deadline shorter than the operation's own, in milliseconds." }
       },
       "required": ["callId", "operation", "target", "input"],
@@ -250,8 +279,8 @@
       "enum": ["api", "operation", "agent_protocol"]
     },
     "DenialReason": {
-      "description": "Which check of the caller failed. `outside_session_scope`: a thread session used for anything but its approved tools and its own thread's events.",
-      "enum": ["plugin_disabled", "grant_missing", "no_pairing", "thread_context_required", "tool_not_approved", "not_owner", "outside_session_scope"]
+      "description": "Which check of the caller failed.",
+      "enum": ["plugin_disabled", "grant_missing", "no_pairing", "thread_context_required", "not_owner"]
     },
     "UnavailableReason": {
       "description": "Why a call cannot run on its target. Nothing ran, and the caller can retry once the reason clears. API 1.2 adds `identity_provider_unreachable` and `too_many_sign_ins`, which answer only the start of a sign-in, and `source_unreachable`, which answers only staging a listed package and, since API 1.3, a newer version and adding a source. API 1.3 adds `secrets_unreachable`, which answers entering and removing a secret, when OpenBao or Vault does not answer. A caller of an earlier version receives `server_unavailable` in its place. Each names the Controller as the target.",
@@ -390,16 +419,6 @@
       "description": "Whether an operation needs a verified thread context.",
       "enum": ["required", "none"]
     },
-    "ToolTarget": {
-      "description": "The target an MCP tool addresses, taken from the approved session and never from model input.",
-      "enum": ["controller", "thread-server"]
-    },
-    "ToolDeclaration": {
-      "type": "object",
-      "properties": { "name": { "$ref": "#/$defs/OperationName" }, "target": { "$ref": "#/$defs/ToolTarget" } },
-      "required": ["name", "target"],
-      "additionalProperties": false
-    },
     "OperationDescriptor": {
       "description": "A published operation, as `GET /v1/operations` lists it for the caller.",
       "type": "object",
@@ -410,8 +429,7 @@
         "input": { "$ref": "#/$defs/JsonSchemaObject" },
         "result": { "$ref": "#/$defs/JsonSchemaObject" },
         "access": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } },
-        "thread": { "$ref": "#/$defs/ThreadRequirement" },
-        "tool": { "$ref": "#/$defs/ToolDeclaration" }
+        "thread": { "$ref": "#/$defs/ThreadRequirement" }
       },
       "required": ["name", "pluginId", "version", "input", "result", "access", "thread"],
       "additionalProperties": false
@@ -440,7 +458,7 @@
     "ClientHello": {
       "description": "The first message on the event WebSocket.",
       "type": "object",
-      "properties": { "type": { "const": "hello" }, "apiVersion": { "$ref": "#/$defs/ApiVersion" }, "session": { "type": "string", "minLength": 1, "maxLength": 4096, "description": "The caller's Kiroshi session or thread session credential." } },
+      "properties": { "type": { "const": "hello" }, "apiVersion": { "$ref": "#/$defs/ApiVersion" }, "session": { "type": "string", "minLength": 1, "maxLength": 4096, "description": "The caller's Kiroshi session credential." } },
       "required": ["type", "apiVersion", "session"],
       "additionalProperties": false
     },
@@ -451,8 +469,8 @@
         "type": { "const": "subscribe" },
         "subscriptionId": { "$ref": "#/$defs/Identifier" },
         "topic": { "const": "thread" },
-        "environmentId": { "$ref": "#/$defs/Identifier" },
-        "threadId": { "$ref": "#/$defs/Identifier" }
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" },
+        "threadId": { "$ref": "#/$defs/ThreadId" }
       },
       "required": ["type", "subscriptionId", "topic", "environmentId"],
       "additionalProperties": false
@@ -478,6 +496,13 @@
       "required": ["type", "subscriptionId", "topic"],
       "additionalProperties": false
     },
+    "SubscribeData": {
+      "description": "API 1.6. Subscribes to the changes of plugin data that the caller may read. Only a user session may subscribe.",
+      "type": "object",
+      "properties": { "type": { "const": "subscribe" }, "subscriptionId": { "$ref": "#/$defs/Identifier" }, "topic": { "const": "data" } },
+      "required": ["type", "subscriptionId", "topic"],
+      "additionalProperties": false
+    },
     "Unsubscribe": {
       "type": "object",
       "properties": { "type": { "const": "unsubscribe" }, "subscriptionId": { "$ref": "#/$defs/Identifier" } },
@@ -486,7 +511,7 @@
     },
     "ClientMessage": {
       "description": "A message a caller sends on the event WebSocket.",
-      "oneOf": [{ "$ref": "#/$defs/ClientHello" }, { "$ref": "#/$defs/SubscribeThread" }, { "$ref": "#/$defs/SubscribeAvailability" }, { "$ref": "#/$defs/SubscribeConfiguration" }, { "$ref": "#/$defs/SubscribePlugins" }, { "$ref": "#/$defs/Unsubscribe" }]
+      "oneOf": [{ "$ref": "#/$defs/ClientHello" }, { "$ref": "#/$defs/SubscribeThread" }, { "$ref": "#/$defs/SubscribeAvailability" }, { "$ref": "#/$defs/SubscribeConfiguration" }, { "$ref": "#/$defs/SubscribePlugins" }, { "$ref": "#/$defs/SubscribeData" }, { "$ref": "#/$defs/Unsubscribe" }]
     },
     "ServerWelcome": {
       "type": "object",
@@ -512,8 +537,8 @@
       "type": "object",
       "properties": {
         "topic": { "const": "thread" },
-        "environmentId": { "$ref": "#/$defs/Identifier" },
-        "threadId": { "$ref": "#/$defs/Identifier" },
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" },
+        "threadId": { "$ref": "#/$defs/ThreadId" },
         "kind": { "type": "string", "minLength": 1, "maxLength": 128 },
         "data": { "$ref": "#/$defs/JsonValue" }
       },
@@ -549,7 +574,28 @@
       "required": ["topic", "pluginId", "change"],
       "additionalProperties": false
     },
-    "Event": { "oneOf": [{ "$ref": "#/$defs/ThreadEvent" }, { "$ref": "#/$defs/AvailabilityEvent" }, { "$ref": "#/$defs/ConfigurationEvent" }, { "$ref": "#/$defs/PluginsEvent" }] },
+    "ThreadDataEvent": {
+      "description": "API 1.6. A plugin's data of this thread was written. It carries no key and no value; whoever shows the data reads it again.",
+      "type": "object",
+      "properties": { "topic": { "const": "data" }, "pluginId": { "$ref": "#/$defs/PluginId" }, "owner": { "const": "thread" }, "thread": { "$ref": "#/$defs/T3CodeThreadRef" } },
+      "required": ["topic", "pluginId", "owner", "thread"],
+      "additionalProperties": false
+    },
+    "TeamDataEvent": {
+      "description": "API 1.6. A plugin's data of the team was written, with `state.write` for the team, `shared.write` or `shared.delete`.",
+      "type": "object",
+      "properties": { "topic": { "const": "data" }, "pluginId": { "$ref": "#/$defs/PluginId" }, "owner": { "const": "team" } },
+      "required": ["topic", "pluginId", "owner"],
+      "additionalProperties": false
+    },
+    "PersonDataEvent": {
+      "description": "API 1.6. A plugin's data of the caller was written. Nobody else hears it.",
+      "type": "object",
+      "properties": { "topic": { "const": "data" }, "pluginId": { "$ref": "#/$defs/PluginId" }, "owner": { "const": "person" } },
+      "required": ["topic", "pluginId", "owner"],
+      "additionalProperties": false
+    },
+    "Event": { "oneOf": [{ "$ref": "#/$defs/ThreadEvent" }, { "$ref": "#/$defs/AvailabilityEvent" }, { "$ref": "#/$defs/ConfigurationEvent" }, { "$ref": "#/$defs/PluginsEvent" }, { "$ref": "#/$defs/ThreadDataEvent" }, { "$ref": "#/$defs/TeamDataEvent" }, { "$ref": "#/$defs/PersonDataEvent" }] },
     "EventMessage": {
       "description": "One event. `seq` starts at 1 for each subscription and increases by one, so a gap cannot pass unnoticed.",
       "type": "object",
@@ -683,7 +729,7 @@
       "description": "A T3 Code server as its public descriptor and server configuration name it.",
       "type": "object",
       "properties": {
-        "environmentId": { "$ref": "#/$defs/Identifier" },
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" },
         "label": { "type": "string", "maxLength": 200 },
         "platform": { "type": "string", "maxLength": 64 }
       },
@@ -715,6 +761,7 @@
         "connected": { "type": "boolean" },
         "ready": { "type": "boolean" },
         "reason": { "$ref": "#/$defs/ReadinessReason", "description": "Present exactly when `ready` is false." },
+        "ownSession": { "type": "boolean", "description": "Since 1.6, whether the connected Agent has its own authenticated session on the approved server." },
         "acknowledged": {
           "type": "object",
           "description": "The revision the Agent last acknowledged and the plugins it last reported active, which lag the current assignment while it is disconnected.",
@@ -741,7 +788,7 @@
       "additionalProperties": false
     },
     "PlacementReason": {
-      "description": "Why an assigned plugin is inactive on a target. `exposure_unconfirmed` waits for an owner: with `reach.confirm` when the target's account can read more than was confirmed for it, otherwise with `placement.confirm`, because the target began to meet the plugin's requirements by itself.",
+      "description": "Why an assigned plugin is inactive on a target. `exposure_unconfirmed` waits for an owner: with `reach.confirm` when the target's account can read more than was confirmed for it, otherwise with `placement.confirm`, because an owner named the target before it met the plugin's requirements. A plugin that runs everywhere waits for no `placement.confirm`.",
       "enum": ["incompatible", "exposure_unconfirmed", "agent_pending", "agent_disconnected", "server_unavailable", "server_unconfirmed", "server_changed", "reconciling"]
     },
     "ActivePlacement": {
@@ -847,7 +894,7 @@
     "AgentIdentity": {
       "description": "Approves the server identity an approved Agent reports after its server changed. Its plugins then run for the new server, the pairings it held for the old server end, and their sessions are recorded.",
       "type": "object",
-      "properties": { "kind": { "const": "agent.identity" }, "agentId": { "$ref": "#/$defs/Name" }, "environmentId": { "$ref": "#/$defs/Identifier" } },
+      "properties": { "kind": { "const": "agent.identity" }, "agentId": { "$ref": "#/$defs/Name" }, "environmentId": { "$ref": "#/$defs/EnvironmentId" } },
       "required": ["kind", "agentId", "environmentId"],
       "additionalProperties": false
     },
@@ -964,8 +1011,8 @@
       "type": "object",
       "properties": {
         "userId": { "$ref": "#/$defs/Identifier" },
-        "environmentId": { "$ref": "#/$defs/Identifier" },
-        "sessionId": { "$ref": "#/$defs/Identifier" },
+        "environmentId": { "$ref": "#/$defs/EnvironmentId" },
+        "sessionId": { "$ref": "#/$defs/AuthSessionId" },
         "state": { "$ref": "#/$defs/SessionState" },
         "tokenExpiry": { "$ref": "#/$defs/Timestamp", "description": "The last known access token expiry. Not the server's deadline for the session." }
       },
@@ -975,7 +1022,7 @@
     "SessionMark": {
       "description": "`POST /v1/sessions/mark-revoked`: records that the server's owner revoked a session or found it gone from the stock session list, which Kiroshi cannot verify. A service owner, or the user whose session it was, records it, and the answer is the recorded session.",
       "type": "object",
-      "properties": { "environmentId": { "$ref": "#/$defs/Identifier" }, "sessionId": { "$ref": "#/$defs/Identifier" } },
+      "properties": { "environmentId": { "$ref": "#/$defs/EnvironmentId" }, "sessionId": { "$ref": "#/$defs/AuthSessionId" } },
       "required": ["environmentId", "sessionId"],
       "additionalProperties": false
     },
@@ -1035,6 +1082,11 @@
       "required": ["invocationId", "progress"],
       "additionalProperties": false
     },
+    "JobTargetKey": {
+      "description": "Through 1.5 a string of at most 128 characters. From 1.6 a T3CodeId for a server job or the literal controller for a Controller job.",
+      "type": "string",
+      "maxLength": 128
+    },
     "JobRecord": {
       "description": "One target of one occurrence of a job instance.",
       "type": "object",
@@ -1042,7 +1094,7 @@
         "recordId": { "$ref": "#/$defs/Identifier" },
         "instanceId": { "$ref": "#/$defs/Identifier" },
         "dueAt": { "$ref": "#/$defs/Timestamp" },
-        "targetKey": { "type": "string", "maxLength": 128, "description": "`controller`, or the server's environment ID, which stays the same when its Agent is replaced." },
+        "targetKey": { "$ref": "#/$defs/JobTargetKey", "description": "`controller`, or the server's environment ID, which stays the same when its Agent is replaced." },
         "revision": { "$ref": "#/$defs/Revision" },
         "state": { "$ref": "#/$defs/JobRecordState" },
         "error": { "$ref": "#/$defs/ApiError", "description": "Why the record ended `failed`, `denied`, `interrupted` or `unavailable`." },
@@ -1190,7 +1242,7 @@
       "additionalProperties": false
     },
     "SignedOutPerson": {
-      "description": "API 1.2. `POST /people/{userId}/sign-out` with `{}`, for a service owner: every Kiroshi session and thread session of the person ended at once, and their running work was interrupted with `access_revoked`.",
+      "description": "API 1.2. `POST /people/{userId}/sign-out` with `{}`, for a service owner: every Kiroshi session of the person ended at once, and their running work was interrupted with `access_revoked`.",
       "type": "object",
       "properties": { "userId": { "$ref": "#/$defs/Identifier" }, "ended": { "type": "integer", "minimum": 0, "description": "How many sessions ended." } },
       "required": ["userId", "ended"],
@@ -1226,7 +1278,7 @@
         }
       ]
     },
-    "PublishedPlugin": {
+    "EarlierPublishedPlugin": {
       "description": "API 1.2. The latest version of a published package that holds a valid `kiroshi` manifest.",
       "type": "object",
       "properties": {
@@ -1242,6 +1294,37 @@
         "weeklyDownloads": { "type": "integer", "minimum": 0, "description": "Absent when the source counts none." }
       },
       "required": ["source", "packageName", "version", "publishedAt", "pluginId", "owner"],
+      "additionalProperties": false
+    },
+    "ConnectionTitle": {
+      "description": "API 1.6. The local name and title from the manifest, without any configured address or credential.",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/OperationName" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 }
+      },
+      "required": ["name", "title"],
+      "additionalProperties": false
+    },
+    "PublishedPlugin": {
+      "description": "API 1.2. The latest version of a published package that holds a valid `kiroshi` manifest.",
+      "type": "object",
+      "properties": {
+        "uses": { "type": "array", "items": { "$ref": "#/$defs/AccessName" }, "uniqueItems": true },
+        "connections": { "type": "array", "items": { "$ref": "#/$defs/ConnectionTitle" } },
+        "icon": { "type": "string", "maxLength": 8192, "pattern": "http://www\\.w3\\.org/2000/svg" },
+        "source": { "$ref": "#/$defs/PluginSource" },
+        "packageName": { "$ref": "#/$defs/PackageName" },
+        "version": { "$ref": "#/$defs/PackageVersion" },
+        "publishedAt": { "$ref": "#/$defs/Timestamp", "description": "When this version was published." },
+        "pluginId": { "$ref": "#/$defs/PluginId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The title of the plugin's settings schema, when it has one." },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500, "description": "What the plugin does: the description of its settings schema, or else of its package, cut to this length." },
+        "owner": { "$ref": "#/$defs/PackageOwner" },
+        "repository": { "type": "string", "minLength": 1, "maxLength": 512, "description": "The address of the source repository that the provenance of this version proves it was built from. Absent when nothing proves where its code comes from." },
+        "weeklyDownloads": { "type": "integer", "minimum": 0, "description": "Absent when the source counts none." }
+      },
+      "required": ["source", "packageName", "version", "publishedAt", "pluginId", "owner", "uses"],
       "additionalProperties": false
     },
     "PluginCatalog": {
@@ -1274,10 +1357,10 @@
       "enum": ["controller", "server"]
     },
     "Places": {
-      "description": "API 1.2. Where an owner runs a plugin: `everywhere` it can run, now and later, or the targets listed.",
+      "description": "API 1.2. Where an owner runs a plugin: `everywhere` it can run, now and later, or the targets listed, including server groups by tag.",
       "oneOf": [
         { "const": "everywhere" },
-        { "type": "array", "uniqueItems": true, "items": { "oneOf": [{ "$ref": "#/$defs/ControllerSelector" }, { "$ref": "#/$defs/AgentSelector" }] } }
+        { "type": "array", "uniqueItems": true, "items": { "oneOf": [{ "$ref": "#/$defs/ControllerSelector" }, { "$ref": "#/$defs/AgentSelector" }, { "$ref": "#/$defs/TagSelector" }] } }
       ]
     },
     "PlaceOption": {
@@ -1313,15 +1396,15 @@
         }
       ]
     },
-    "StagedPlugin": {
+    "EarlierStagedPlugin": {
       "description": "API 1.2. A staged package from the list: everything an owner reads before adding it. Restarting the Controller drops it.",
       "type": "object",
       "properties": {
         "stagedId": { "$ref": "#/$defs/Identifier" },
-        "plugin": { "$ref": "#/$defs/PublishedPlugin" },
+        "plugin": { "$ref": "#/$defs/EarlierPublishedPlugin" },
         "access": {
           "type": "object",
-          "description": "The permissions each person is asked for.",
+          "description": "Before API 1.6, all uses are required.",
           "properties": {
             "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } },
             "optional": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } }
@@ -1329,7 +1412,7 @@
           "required": ["required", "optional"],
           "additionalProperties": false
         },
-        "suggestedRequired": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "API 1.3. The settings that each person is asked for when the plugin is added as `required`." },
+        "suggestedRequired": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "Empty for API 1.3 through 1.5." },
         "hasFrontend": { "type": "boolean", "description": "Whether it has a browser bundle, whose code can read what the T3 Code window shows." },
         "controllerReach": { "$ref": "#/$defs/Reach", "description": "What its backend's code can reach on the Controller, which loads it there once to check it, wherever it is placed. Absent without a backend." },
         "placeKinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/PlaceKind" }, "description": "The kinds of target `everywhere` reaches, also for a server that joins later." },
@@ -1340,8 +1423,24 @@
       "required": ["stagedId", "plugin", "access", "hasFrontend", "placeKinds", "places", "revision", "baseRevision"],
       "additionalProperties": false
     },
+    "StagedPlugin": {
+      "description": "API 1.2. A staged package from the list: everything an owner reads before adding it. Restarting the Controller drops it.",
+      "type": "object",
+      "properties": {
+        "stagedId": { "$ref": "#/$defs/Identifier" },
+        "plugin": { "$ref": "#/$defs/PublishedPlugin" },
+        "hasFrontend": { "type": "boolean", "description": "Whether it has a browser bundle, whose code can read what the T3 Code window shows." },
+        "controllerReach": { "$ref": "#/$defs/Reach", "description": "What its backend's code can reach on the Controller, which loads it there once to check it, wherever it is placed. Absent without a backend." },
+        "placeKinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/PlaceKind" }, "description": "The kinds of target `everywhere` reaches, also for a server that joins later." },
+        "places": { "type": "array", "items": { "$ref": "#/$defs/PlaceOption" }, "description": "The Controller and every approved Agent, and each Agent waiting for approval on which an owner's own policy places the plugin." },
+        "revision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `places` was read at." },
+        "baseRevision": { "$ref": "#/$defs/Revision", "description": "The latest team base revision." }
+      },
+      "required": ["stagedId", "plugin", "hasFrontend", "placeKinds", "places", "revision", "baseRevision"],
+      "additionalProperties": false
+    },
     "PluginAddRequest": {
-      "description": "API 1.2. `POST /plugins/add`, for a service owner: trusts and pins a staged package, places it, sets who uses it and approves its required permissions for this owner, as one change. A request with a known `requestId` is answered with the first result and changes nothing.",
+      "description": "API 1.2. `POST /plugins/add`, for a service owner: trusts and pins a staged package, places it, sets who uses it and accepts what it declares, as one change. A request with a known `requestId` is answered with the first result and changes nothing.",
       "type": "object",
       "properties": {
         "requestId": { "$ref": "#/$defs/Identifier", "description": "Chosen by the caller, unique among its requests to add." },
@@ -1419,6 +1518,51 @@
       "required": ["adds", "confirm"],
       "additionalProperties": false
     },
+    "EarlierStagedUpdate": {
+      "description": "API 1.3. A staged newer version of an installed plugin: everything an owner reads before updating it. Restarting the Controller drops it.",
+      "type": "object",
+      "properties": {
+        "stagedId": { "$ref": "#/$defs/Identifier" },
+        "plugin": { "$ref": "#/$defs/EarlierPublishedPlugin" },
+        "installed": { "$ref": "#/$defs/PackageVersion", "description": "The pinned version. There is no way back to it afterwards." },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "version": { "$ref": "#/$defs/PackageVersion" }, "text": { "type": "string", "maxLength": 20000, "description": "Markdown the package's author wrote." } },
+            "required": ["version", "text"],
+            "additionalProperties": false
+          },
+          "description": "What is new: the sections of the package's `CHANGELOG.md` after the installed version, up to this one, the newest first. Empty when it has none, and the caller then links to `plugin.repository` or to the package at its source."
+        },
+        "access": {
+          "type": "object",
+          "description": "Before API 1.6, changes to what this plugin uses.",
+          "properties": {
+            "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "New uses." },
+            "optional": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "Always empty." },
+            "removed": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } }
+          },
+          "required": ["required", "optional", "removed"],
+          "additionalProperties": false
+        },
+        "peopleToAsk": { "type": "integer", "minimum": 0, "description": "Always zero." },
+        "settings": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "The settings of each person's own that this version adds." },
+        "configuration": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/PluginConfigurationSchema", "description": "This version's settings, as the team base tightens them. Absent when it declares none." },
+        "conflicts": { "type": "array", "items": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/ConfigurationConflict" }, "description": "What this version does not accept of the team settings, apart from its patterns: the Controller runs none of a package that nobody has trusted, and checks them with the update. An update with any left is refused." },
+        "hasFrontend": { "type": "boolean", "description": "Whether it has a browser bundle, whose code can read what the T3 Code window shows." },
+        "controllerReach": { "$ref": "#/$defs/Reach", "description": "What its backend's code can reach on the Controller, which loads it there once to check it, wherever it is placed. Absent without a backend." },
+        "grows": { "type": "array", "uniqueItems": true, "items": { "enum": ["browser-bundle", "javascript"] }, "description": "What lets its code read more than the installed version's: a first browser bundle, or a JavaScript backend in place of WebAssembly or of none." },
+        "blocked": { "type": "array", "items": { "$ref": "#/$defs/BlockedTarget" }, "description": "Each target that the plugin would leave. With any, an update has to say in `places` where the plugin runs from now on, and one that an owner's own policy keeps refuses the update until that policy changes." },
+        "offer": { "$ref": "#/$defs/UpdateOffer" },
+        "placeKinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/PlaceKind" }, "description": "The kinds of target `everywhere` reaches, also for a server that joins later." },
+        "places": { "type": "array", "items": { "$ref": "#/$defs/PlaceOption" }, "description": "Where this version can run, as for a staged package from the list." },
+        "revision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `places` and `blocked` were read at." },
+        "baseRevision": { "$ref": "#/$defs/Revision", "description": "The latest team base revision, which `conflicts` was read at." }
+      },
+      "required": ["stagedId", "plugin", "installed", "notes", "access", "peopleToAsk", "settings", "conflicts", "hasFrontend", "grows", "blocked", "offer", "placeKinds", "places", "revision", "baseRevision"],
+      "additionalProperties": false
+    },
     "StagedUpdate": {
       "description": "API 1.3. A staged newer version of an installed plugin: everything an owner reads before updating it. Restarting the Controller drops it.",
       "type": "object",
@@ -1436,18 +1580,6 @@
           },
           "description": "What is new: the sections of the package's `CHANGELOG.md` after the installed version, up to this one, the newest first. Empty when it has none, and the caller then links to `plugin.repository` or to the package at its source."
         },
-        "access": {
-          "type": "object",
-          "description": "How the permissions each person is asked for change.",
-          "properties": {
-            "required": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "Newly required. The plugin waits for each person until they approve them." },
-            "optional": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" }, "description": "Newly offered." },
-            "removed": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/AccessName" } }
-          },
-          "required": ["required", "optional", "removed"],
-          "additionalProperties": false
-        },
-        "peopleToAsk": { "type": "integer", "minimum": 0, "description": "How many people who use the plugin have to approve something, besides this owner, for whom the update approves it." },
         "settings": { "type": "array", "items": { "$ref": "#/$defs/NamedSetting" }, "description": "The settings of each person's own that this version adds." },
         "configuration": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/PluginConfigurationSchema", "description": "This version's settings, as the team base tightens them. Absent when it declares none." },
         "conflicts": { "type": "array", "items": { "$ref": "urn:wyrd-company:kiroshi:layered-configuration:schema:v1#/$defs/ConfigurationConflict" }, "description": "What this version does not accept of the team settings, apart from its patterns: the Controller runs none of a package that nobody has trusted, and checks them with the update. An update with any left is refused." },
@@ -1461,11 +1593,11 @@
         "revision": { "$ref": "#/$defs/Revision", "description": "The assignment revision `places` and `blocked` were read at." },
         "baseRevision": { "$ref": "#/$defs/Revision", "description": "The latest team base revision, which `conflicts` was read at." }
       },
-      "required": ["stagedId", "plugin", "installed", "notes", "access", "peopleToAsk", "settings", "conflicts", "hasFrontend", "grows", "blocked", "offer", "placeKinds", "places", "revision", "baseRevision"],
+      "required": ["stagedId", "plugin", "installed", "notes", "settings", "conflicts", "hasFrontend", "grows", "blocked", "offer", "placeKinds", "places", "revision", "baseRevision"],
       "additionalProperties": false
     },
     "PluginUpdateRequest": {
-      "description": "API 1.3. `POST /plugins/update`, for a service owner: trusts and pins a staged newer version and approves the permissions it adds for this owner, as one change. A version that is not newer, that would not run on a target where the plugin does, unless `places` gives that target up, or that does not accept the team settings is refused with `incompatible_upgrade`, and so is one of another package or from another source than the installed plugin. The installed version goes on running. It is answered with a `PluginAddResult`. A request with a known `requestId` is answered with the first result and changes nothing.",
+      "description": "API 1.3. `POST /plugins/update`, for a service owner: trusts and pins a staged newer version for everyone who uses the plugin. A version that is not newer, that would not run on a target where the plugin does, unless `places` gives that target up, or that does not accept the team settings is refused with `incompatible_upgrade`, and so is one of another package or from another source than the installed plugin. The installed version goes on running. It is answered with a `PluginAddResult`. A request with a known `requestId` is answered with the first result and changes nothing.",
       "type": "object",
       "properties": {
         "requestId": { "$ref": "#/$defs/Identifier", "description": "Chosen by the caller, unique among its requests to add and to update." },
@@ -1619,7 +1751,7 @@
       "additionalProperties": false
     },
     "CallOrigin": {
-      "description": "API 1.4. What began a call, which every call nested in it keeps. `person`: a person's own Kiroshi session called the API. `agent`: a coding agent, with a thread session or through the MCP endpoint. `job`: a scheduled background job. `trigger`: an event on a T3 Code server.",
+      "description": "API 1.4. What began a call, which every call nested in it keeps. `person`: a person's own Kiroshi session called the API. `agent`: a coding agent in its own thread. `job`: a scheduled background job. `trigger`: an event on a T3 Code server.",
       "enum": ["person", "agent", "job", "trigger"]
     },
     "SignedCaller": {
@@ -1668,8 +1800,141 @@
       "required": ["algorithm", "fingerprint", "publicKey"],
       "additionalProperties": false
     },
+    "PluginUse": {
+      "description": "API 1.6. Required, on by default, or optional. The add form starts at off.",
+      "enum": ["required", "on", "off"]
+    },
+    "PluginDisclosure": {
+      "description": "API 1.6. Present on each catalogue, staged and installed plugin. Show agent.tools as Gives agents tools. Compare uses with the installed list to show new access on update.",
+      "type": "object",
+      "properties": {
+        "uses": { "type": "array", "items": { "$ref": "#/$defs/AccessName" }, "uniqueItems": true },
+        "connections": { "type": "array", "items": { "$ref": "#/$defs/ConnectionTitle" } },
+        "icon": { "type": "string", "maxLength": 8192, "pattern": "http://www\\.w3\\.org/2000/svg" }
+      },
+      "required": ["uses"],
+      "additionalProperties": false
+    },
+    "SetupProblem": {
+      "description": "A message for the whole form or messages keyed by the plugin's personal settings.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/SettingKey" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      ]
+    },
+    "SetupAnswer": {
+      "description": "Backend 1.6. The return value of checkSetup. The Controller allows five seconds for the answer.",
+      "oneOf": [{ "const": true }, { "$ref": "#/$defs/SetupProblem" }]
+    },
+    "SetupStatus": {
+      "description": "API 1.6. The caller's setup on an installed plugin. A fault preserves the last successful readiness decision, initially false.",
+      "oneOf": [
+        { "type": "object", "properties": { "ready": { "const": true } }, "required": ["ready"], "additionalProperties": false },
+        {
+          "type": "object",
+          "properties": { "ready": { "const": false }, "problem": { "$ref": "#/$defs/SetupProblem" } },
+          "required": ["ready", "problem"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "ready": { "type": "boolean" }, "unavailable": { "const": true } },
+          "required": ["ready", "unavailable"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "DataOwner": {
+      "description": "Backend 1.6. State operations select a scope. The host resolves its identity.",
+      "enum": ["thread", "team", "person"]
+    },
+    "ThreadRead": {
+      "description": "Backend 1.6. The input of `thread.read`. With `only`, the answer is `{ thread }`, T3 Code's record of the thread without its messages, runs and items. Without it, a long thread can exceed the size of a worker's message, which ends the call.",
+      "type": "object",
+      "properties": {
+        "only": { "const": "thread" }
+      }
+    },
+    "StateRead": {
+      "type": "object",
+      "properties": {
+        "owner": { "$ref": "#/$defs/DataOwner" },
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["owner", "key"],
+      "additionalProperties": false
+    },
+    "StateWrite": {
+      "type": "object",
+      "properties": {
+        "owner": { "$ref": "#/$defs/DataOwner" },
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "expectedRevision": { "oneOf": [{ "$ref": "#/$defs/Revision" }, { "type": "null" }], "description": "Only write at this revision. Null requires an absent key. Omit for an unconditional write." },
+        "value": { "$ref": "#/$defs/JsonValue" }
+      },
+      "required": ["owner", "key", "value"],
+      "additionalProperties": false
+    },
+    "StateReadResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "exists": { "const": true },
+            "revision": { "$ref": "#/$defs/Revision" },
+            "value": { "$ref": "#/$defs/JsonValue" }
+          },
+          "required": ["key", "exists", "revision", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "exists": { "const": false },
+            "revision": { "type": "null" },
+            "value": { "type": "null" }
+          },
+          "required": ["key", "exists", "revision", "value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "StateWriteResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "key": { "type": "string", "minLength": 1, "maxLength": 128 }, "written": { "const": true }, "revision": { "$ref": "#/$defs/Revision" } },
+          "required": ["key", "written", "revision"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "written": { "const": false }, "current": { "$ref": "#/$defs/StateReadResult" } },
+          "required": ["written", "current"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ExportedTool": {
+      "description": "Backend 1.6. The data of a JavaScript tool export without its run function.",
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/OperationName" },
+        "description": { "type": "string", "minLength": 1 },
+        "inputSchema": { "$ref": "#/$defs/JsonSchemaObject", "description": "A JSON Schema 2020-12 object schema for MCP arguments." }
+      },
+      "required": ["name", "description", "inputSchema"],
+      "additionalProperties": false
+    },
     "MissingSetup": {
-      "description": "API 1.3. What keeps a person from having set up a plugin: the settings that they must fill in and that have no value a save would accept now, and the permissions the plugin requires and they have not approved. It holds no value of a setting.",
+      "description": "Legacy setup details. Both lists are empty. Personal messages belong to SetupStatus.",
       "type": "object",
       "properties": {
         "settings": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SettingKey" } },
@@ -1682,7 +1947,7 @@
       "description": "API 1.3. How far the caller is with a required plugin: the `setup` of each one in `GET /plugins`, which leaves it out for a plugin that is not required.",
       "type": "object",
       "properties": {
-        "first": { "type": "boolean", "description": "Whether setting it up comes before everything else in T3 Code. Otherwise the caller is reminded." },
+        "first": { "type": "boolean", "description": "True for every required plugin." },
         "finished": { "type": "boolean", "description": "Whether nothing is missing." },
         "missing": { "$ref": "#/$defs/MissingSetup" }
       },
@@ -1704,7 +1969,7 @@
               "enabled": { "type": "boolean", "description": "Whether the plugin is on for this person, including when the service owner requires it." },
               "finished": { "type": "boolean", "description": "Whether nothing is missing." },
               "missing": { "$ref": "#/$defs/MissingSetup" },
-              "unset": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SettingKey" }, "description": "Every setting of the person's own that has no value a save would accept now, required or not. It tells an owner whom a further requirement would ask." }
+              "unset": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/SettingKey" }, "description": "Empty for compatibility. Only the person sees their setup messages." }
             },
             "required": ["user", "enabled", "finished", "missing", "unset"],
             "additionalProperties": false
@@ -1723,7 +1988,7 @@
         "origin": { "type": "string", "minLength": 1, "maxLength": 512 },
         "apiUrl": { "type": "string", "minLength": 1, "maxLength": 512 },
         "eventsUrl": { "type": "string", "minLength": 1, "maxLength": 512 },
-        "signInRequired": { "type": "boolean", "description": "API 1.3. Whether people have to sign in before everything else: true while the setup of any required plugin comes first. It names no plugin." }
+        "signInRequired": { "type": "boolean", "description": "True when an identity provider is configured. Omitted without sign-in." }
       },
       "required": ["kind", "version", "origin", "apiUrl", "eventsUrl"],
       "additionalProperties": false

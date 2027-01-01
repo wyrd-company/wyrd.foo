@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:wyrd-company:kiroshi:service-contract:agent:schema:v1",
-  "title": "Kiroshi Agent protocol 1.4",
+  "title": "Kiroshi Agent protocol 1.6",
   "description": "Every message on the connection between a Kiroshi Agent and its Kiroshi Controller. Each message is one JSON object in one WebSocket text frame, and `type` names it. service-contract.yml specifies the order of messages, which this schema cannot express. The root validates any one message. Validation is strict for the protocol version the hello and welcome settled on: each side sends only what that version defines.",
   "anyOf": [{ "$ref": "#/$defs/AgentMessage" }, { "$ref": "#/$defs/ControllerMessage" }],
   "$defs": {
@@ -16,18 +16,150 @@
       "pattern": "^sha512-[A-Za-z0-9+/]{86}==$"
     },
     "HostOperationName": {
-      "description": "A host operation Kiroshi defines. `config.read` arrived with protocol 1.1 and backend contract 1.1, and the `shared.*` operations with protocol 1.3 and backend contract 1.2.",
-      "enum": ["config.read", "state.read", "state.write", "shared.list", "shared.read", "shared.write", "shared.delete", "thread.read", "thread.command", "connection.call", "plugin.invoke"]
+      "description": "A host operation Kiroshi defines. `config.read` arrived with protocol 1.1 and backend contract 1.1, and the `shared.*` operations with protocol 1.3 and backend contract 1.2. `setup.changed` and `account.read` require protocol and backend contract 1.6.",
+      "enum": ["config.read", "state.read", "state.write", "shared.list", "shared.read", "shared.write", "shared.delete", "thread.read", "thread.command", "connection.call", "plugin.invoke", "setup.changed", "account.read"]
     },
     "CallerKind": {
-      "description": "Whose authority an invocation runs with: a signed-in user, a job running with its user's authority, an approved thread session, or a server-side event trigger running with its user's authority (`trigger` arrived with protocol 1.1).",
-      "enum": ["user", "job", "thread-session", "trigger"]
+      "description": "The person, job or trigger behind an operation. A tool call carries its thread separately.",
+      "enum": ["user", "job", "trigger"]
+    },
+    "ToolSettings": {
+      "description": "Protocol 1.6 assigned plugin's effective team settings for listing tools on this server.",
+      "type": "object",
+      "additionalProperties": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/JsonValue" }
+    },
+    "ToolCall": {
+      "description": "Protocol 1.6. Agent to Controller. Requests one tool on the authenticated Agent's server, for the thread that started the command.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "tool_call" },
+        "requestId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "thread": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/T3CodeThreadRef" },
+        "plugin": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PluginVersion" },
+        "tool": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/OperationName" },
+        "input": { "type": "object", "additionalProperties": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/JsonValue" } }
+      },
+      "required": ["type", "requestId", "thread", "plugin", "tool", "input"],
+      "additionalProperties": false
+    },
+    "ToolCancel": {
+      "description": "Protocol 1.6. Agent to Controller. Cancels this connection's outstanding tool call by its request ID.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "tool_cancel" },
+        "requestId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" }
+      },
+      "required": ["type", "requestId"],
+      "additionalProperties": false
+    },
+    "ToolDispatch": {
+      "description": "Protocol 1.6. Controller to Agent. A dispatch of a JavaScript tool export in place of a published operation.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "dispatch" },
+        "invocationId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "agentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Name" },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/T3CodeId" },
+        "revision": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Revision" },
+        "plugin": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PluginVersion" },
+        "tool": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/OperationName" },
+        "input": { "type": "object", "additionalProperties": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/JsonValue" } },
+        "caller": {
+          "type": "object",
+          "properties": { "owner": { "const": "thread" }, "origin": { "const": "agent" } },
+          "required": ["owner", "origin"],
+          "additionalProperties": false
+        },
+        "thread": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/T3CodeThreadRef" },
+        "deadlineAt": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Timestamp" }
+      },
+      "required": ["type", "invocationId", "agentId", "environmentId", "revision", "plugin", "tool", "input", "caller", "thread", "deadlineAt"],
+      "additionalProperties": false
+    },
+    "ToolResult": {
+      "description": "Protocol 1.6. Controller to the requesting Agent on the same connection. Answers one tool_call, including refusal.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "tool_result" },
+        "requestId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "outcome": { "$ref": "#/$defs/Outcome" }
+      },
+      "required": ["type", "requestId", "outcome"],
+      "additionalProperties": false
+    },
+    "SetupChanged": {
+      "description": "Backend 1.6 host request to invalidate the calling plugin's setup answer.",
+      "type": "object",
+      "properties": {
+        "operation": { "const": "setup.changed" },
+        "input": { "type": "object", "additionalProperties": false }
+      },
+      "required": ["operation", "input"],
+      "additionalProperties": false
+    },
+    "AccountRead": {
+      "description": "Backend 1.6 host request for the sign-in of the person who began the call. It names nobody, and is denied without a person.",
+      "type": "object",
+      "properties": {
+        "operation": { "const": "account.read" },
+        "input": { "type": "object", "additionalProperties": false }
+      },
+      "required": ["operation", "input"],
+      "additionalProperties": false
+    },
+    "AccountReadResult": {
+      "description": "`email` is the address that the sign-in provider gives for the person, or null when it gives none or says that it did not verify the one it has.",
+      "type": "object",
+      "properties": { "email": { "type": ["string", "null"], "minLength": 1 } },
+      "required": ["email"],
+      "additionalProperties": false
+    },
+    "InvocationCaller": {
+      "description": "Protocol 1.6 dispatch.caller. The verified thread stays in dispatch.thread. A person ID only accompanies a person's own request or job.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "owner": { "const": "thread" }, "origin": { "enum": ["agent", "trigger"] } },
+          "required": ["owner", "origin"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "owner": { "const": "team" }, "origin": { "const": "job" } },
+          "required": ["owner", "origin"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owner": { "enum": ["thread", "team"] },
+            "origin": { "const": "person" },
+            "userId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" }
+          },
+          "required": ["owner", "origin", "userId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "owner": { "const": "person" },
+            "origin": { "const": "job" },
+            "userId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" }
+          },
+          "required": ["owner", "origin", "userId"],
+          "additionalProperties": false
+        }
+      ]
     },
     "Caller": {
       "type": "object",
       "properties": { "kind": { "$ref": "#/$defs/CallerKind" }, "userId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" } },
       "required": ["kind", "userId"],
       "additionalProperties": false
+    },
+    "DispatchCaller": {
+      "description": "Who a dispatched call is about and what began it: `InvocationCaller` from protocol 1.6, and `Caller`, always a person, before it.",
+      "oneOf": [{ "$ref": "#/$defs/Caller" }, { "$ref": "#/$defs/InvocationCaller" }]
     },
     "Outcome": {
       "description": "A result or an error, as the input to `resume` and in a result.",
@@ -54,7 +186,8 @@
       "type": "object",
       "properties": {
         "state": { "$ref": "#/$defs/ServerState" },
-        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier", "description": "The identity the authenticated connection reported, with `confirmed` and `changed`." }
+        "ownSession": { "type": "boolean", "description": "Since 1.6, whether the connected Agent has its own authenticated session on the approved server." },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/EnvironmentId", "description": "The identity the authenticated connection reported, with `confirmed` and `changed`." }
       },
       "required": ["state"],
       "additionalProperties": false
@@ -68,7 +201,7 @@
       "type": "object",
       "properties": {
         "pairingId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
-        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/AuthSessionId" },
         "steps": { "type": "array", "items": { "$ref": "#/$defs/DeletionStep" } }
       },
       "required": ["pairingId", "sessionId", "steps"],
@@ -85,7 +218,7 @@
       "required": ["name", "version", "integrity"],
       "additionalProperties": false
     },
-    "AssignedPlugin": {
+    "EarlierAssignedPlugin": {
       "description": "One plugin in an Agent's effective assignment. `reachConfirmed` is false for a JavaScript backend while the Agent's reach has grown beyond what an owner confirmed; that plugin starts no worker and reports `exposure_unconfirmed`.",
       "type": "object",
       "properties": {
@@ -96,6 +229,20 @@
         "packages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/PackageRef" } }
       },
       "required": ["pluginId", "version", "runtime", "reachConfirmed", "packages"],
+      "additionalProperties": false
+    },
+    "AssignedPlugin": {
+      "description": "One plugin in an Agent's effective assignment. `reachConfirmed` is false for a JavaScript backend while the Agent's reach has grown beyond what an owner confirmed; that plugin starts no worker and reports `exposure_unconfirmed`.",
+      "type": "object",
+      "properties": {
+        "pluginId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PluginId" },
+        "version": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PackageVersion" },
+        "runtime": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/BackendRuntime" },
+        "reachConfirmed": { "type": "boolean" },
+        "toolSettings": { "$ref": "#/$defs/ToolSettings" },
+        "packages": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/PackageRef" } }
+      },
+      "required": ["pluginId", "version", "runtime", "reachConfirmed", "packages", "toolSettings"],
       "additionalProperties": false
     },
     "PairingGrant": {
@@ -220,7 +367,7 @@
         "type": { "const": "reconcile" },
         "revision": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Revision" },
         "agentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Name" },
-        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/EnvironmentId" },
         "assignment": { "type": "array", "items": { "$ref": "#/$defs/AssignedPlugin" } },
         "pairings": { "type": "array", "items": { "$ref": "#/$defs/PairingGrant" } },
         "endPairings": { "type": "array", "items": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" } },
@@ -314,12 +461,12 @@
         "type": { "const": "dispatch" },
         "invocationId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
         "agentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Name" },
-        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/EnvironmentId" },
         "revision": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Revision" },
         "plugin": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PluginVersion" },
         "operation": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/QualifiedOperationName" },
         "input": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/JsonValue" },
-        "caller": { "$ref": "#/$defs/Caller" },
+        "caller": { "$ref": "#/$defs/DispatchCaller" },
         "thread": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/ThreadRef" },
         "deadlineAt": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Timestamp" },
         "recordId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier", "description": "The job record, for a scheduled invocation." }
@@ -398,18 +545,19 @@
       "additionalProperties": false
     },
     "ThreadPerform": {
-      "description": "Controller: authorizes the Agent holding a pairing to perform one thread host operation (`thread.read` or `thread.command`) for an authorized invocation running outside this Agent.",
+      "description": "Controller: authorizes the Agent to perform one thread host operation (`thread.read` or `thread.command`) for an authorized invocation running outside this Agent, through the pairing it holds for the person who began the call. From protocol 1.6 a request without `pairingId` is for a call without a person, and the Agent uses its own connection to its server.",
       "type": "object",
       "properties": {
         "type": { "const": "thread_perform" },
         "requestId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
         "pairingId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
         "operation": { "enum": ["thread.read", "thread.command"] },
-        "threadId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "threadId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/ThreadId" },
+        "only": { "const": "thread", "description": "Protocol 1.6. For `thread.read`: answer `{ thread }` without the thread's messages, runs and items." },
         "command": { "type": "string", "minLength": 1, "maxLength": 128 },
         "args": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/JsonValue" }
       },
-      "required": ["type", "requestId", "pairingId", "operation", "threadId"],
+      "required": ["type", "requestId", "operation", "threadId"],
       "additionalProperties": false
     },
     "ThreadOutcome": {
@@ -469,7 +617,7 @@
         "type": { "const": "check" },
         "invocationId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier", "description": "Names this check alone, also in the Agent's journal." },
         "agentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Name" },
-        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/EnvironmentId" },
         "revision": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Revision" },
         "plugin": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/PluginVersion" },
         "operation": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/QualifiedOperationName" },
@@ -501,14 +649,14 @@
       "additionalProperties": false
     },
     "ThreadEventMessage": {
-      "description": "Agent: an event it observed through a pairing it holds.",
+      "description": "The Agent observed an event through a pairing it holds, or since 1.6 through its own authenticated session when pairingId is absent.",
       "type": "object",
       "properties": {
         "type": { "const": "event" },
         "pairingId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
         "event": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/ThreadEvent" }
       },
-      "required": ["type", "pairingId", "event"],
+      "required": ["type", "event"],
       "additionalProperties": false
     },
     "Pair": {
@@ -529,8 +677,8 @@
       "properties": {
         "type": { "const": "paired" },
         "pairingId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
-        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
-        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "environmentId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/EnvironmentId" },
+        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/AuthSessionId" },
         "tokenExpiry": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Timestamp" }
       },
       "required": ["type", "pairingId", "environmentId", "sessionId"],
@@ -569,7 +717,7 @@
       "properties": {
         "type": { "const": "session_rejected" },
         "pairingId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
-        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/Identifier" },
+        "sessionId": { "$ref": "urn:wyrd-company:kiroshi:service-contract:api:schema:v1#/$defs/AuthSessionId" },
         "cause": { "enum": ["session_expired", "session_revoked"] }
       },
       "required": ["type", "pairingId", "sessionId", "cause"],
@@ -601,6 +749,8 @@
         { "$ref": "#/$defs/AgentHeartbeat" },
         { "$ref": "#/$defs/AssignmentAck" },
         { "$ref": "#/$defs/PackageRequest" },
+        { "$ref": "#/$defs/ToolCall" },
+        { "$ref": "#/$defs/ToolCancel" },
         { "$ref": "#/$defs/DispatchAccepted" },
         { "$ref": "#/$defs/DispatchRefused" },
         { "$ref": "#/$defs/HostRequest" },
@@ -631,6 +781,8 @@
         { "$ref": "#/$defs/Assignment" },
         { "$ref": "#/$defs/PackageChunk" },
         { "$ref": "#/$defs/Dispatch" },
+        { "$ref": "#/$defs/ToolDispatch" },
+        { "$ref": "#/$defs/ToolResult" },
         { "$ref": "#/$defs/HostPerform" },
         { "$ref": "#/$defs/ThreadPerform" },
         { "$ref": "#/$defs/Resume" },

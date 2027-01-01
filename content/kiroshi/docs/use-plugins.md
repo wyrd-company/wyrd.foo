@@ -1,196 +1,139 @@
 ---
-title: Use and configure plugins
+title: Use plugins in T3 Code
 product: kiroshi
 order: 3
 ---
 
-# Use and configure plugins
+# Use plugins in T3 Code
 
-![Settings → Plugins in Desktop, listing five plugins with the state of each: one needs permission, one is off, two are on and one is offline](assets/settings-plugins.png)
-
-**Settings → Plugins** is where you sign in to Kiroshi, see every plugin and what it needs from you, turn plugins on and off, allow what they want to do and change their settings. It appears in T3 Code Desktop whenever a Kiroshi service with sign-in serves the window. Without a service it is absent, and Settings is the stock one.
+Plugins add things to T3 Code: a row in the thread details, a list in the side panel, a tool for the agents in your thread. Your team's service owner chooses which plugins there are. This page shows how to sign in, where plugins show up and how to change what they do for you.
 
 ## Sign in
 
-Choose **Sign in**, in the line at the bottom of the sidebar or in **Settings → Plugins**. Your browser opens your identity provider. After you sign in there, the browser asks whether to open T3 Code. Agree, and the window you left is signed in, on the same thread and with your unsent message.
+When your team uses an identity provider, Kiroshi asks you to sign in before you see T3 Code.
 
-The first time on a computer, and when the account changes, T3 Code asks whether to continue as that person. Choose **That's not me** when it is somebody else's.
+![Kiroshi's sign-in screen in Desktop with Sign in and Use the standard T3 Code](assets/kiroshi-sign-in.png)
 
-You stay signed in for 30 days, or for as long as your service owner chose, also when you close Desktop. Chats, tools and every other setting work without signing in, unless your team put [a setup before everything else](#when-the-setup-comes-before-everything-else). **Sign out** in **Settings → Plugins** ends the session and removes your plugins from the window.
+![Signing in, the setup of Git Identity with a wrong key and then the right one, and T3 Code](assets/setup-first.gif)
+
+Choose **Sign in**. Your browser opens your identity provider, and afterwards asks whether to open T3 Code. Agree, and the window that you left is signed in.
+
+You stay signed in for 30 days, or for as long as your service owner chose. When a session ends while you work, your turn and terminal keep running and your unsent message waits for you. **Sign out** is in **Settings → Plugins**.
+
+If you sign in with another account than last time on this computer, T3 Code asks whether to continue as that person.
 
 ### When T3 Code does not open
 
-The page in the browser also shows a code of eight characters. Use it when the browser is on another computer, or when nothing happens in T3 Code. On a computer without T3 Code, Safari first says that the address is invalid. Choose **OK**, and the code is on the page.
+The page in the browser also shows a code of eight characters, for a browser on another computer or when nothing happens in T3 Code.
 
-1. In T3 Code, open **Settings → Plugins** and choose **Enter a code** under **Finish signing in in your browser**.
-2. Type the code from the browser and choose **Sign in**.
+1. In T3 Code, under **Finish in your browser**, choose **Signed in, but still waiting here? Enter the code from the browser**.
+2. Type the code and choose **Sign in**.
 
-Type the code only in a T3 Code window where you started signing in yourself. If somebody asks you for it, close the page: whoever has the code can sign in as you.
-
-| T3 Code says | What to do |
-| --- | --- |
-| The sign-in took too long, or has ended | Choose **Sign in** again. A sign-in waits for five minutes, and the code works for two |
-| No sign-in is waiting here | The link belongs to another sign-in. If you are not signed in, choose **Sign in** |
-| The identity provider or the Kiroshi Controller cannot be reached | Try again in a few minutes. T3 Code works in the meantime |
-
-## Find out what a plugin needs
-
-![Opening Standup Notes from the list, where it needs permission, allowing it, and going back to the list, where it is on](assets/settings-plugins.gif)
-
-The recording starts at the list, where Standup Notes says **Needs permission**. Choosing **Review** opens its page, which names what it wants to do. After **Allow**, the page says **You allowed this**. **Plugins** at the top leads back to the list, where the plugin is **On**.
-
-The list shows every installed plugin. Those that wait for something from you come first and have a **Set up** or **Review** button, and the others follow by name. The sentence under a name says what is wrong, or what the plugin does when nothing is. A dot beside **Plugins** in the navigation of Settings says that a plugin waits for you.
-
-| State | Meaning | What to do |
-| --- | --- | --- |
-| Set up needed | Your team requires it, and it lacks details or a permission from you | Choose **Set up**. See [Set up a plugin that your team requires](#set-up-a-plugin-that-your-team-requires) |
-| On | The plugin works for you. The sentence names a server where it does not, because the server is offline or not connected, or a widget or thread field that failed in this window | For a failed widget or field, choose **Try again** on the plugin's page. For a server, its page says what helps |
-| Connecting | It runs only on a T3 Code server that Kiroshi is being connected to now | Nothing. It takes a moment |
-| Not connected | It runs only on a T3 Code server that Kiroshi could not be connected to | See [Plugins that run on your T3 Code servers](#plugins-that-run-on-your-t3-code-servers) |
-| Waiting for approval | It runs only on a T3 Code server that a service owner has not approved yet | Ask a service owner. The server is connected by itself after that |
-| Not loaded | Kiroshi runs the plugin, and its part in T3 Code did not load, so what it adds to this window is missing | Reload T3 Code. When that does not help, tell a service owner what its page says went wrong |
-| Off | You turned it off, or never turned it on | Turn it on on its page |
-| Needs permission | It is on, and waits until you allow what it wants to do | Choose **Review**, then **Allow** or **Turn it off** |
-| Offline | It runs only on servers that cannot be reached | Nothing. It comes back by itself, and its settings still save |
-| Not paired yet | It runs only on T3 Code servers that this window does not have. Service owners see this | Nothing here. Kiroshi is connected when you open T3 Code with one of those servers |
-| Not assigned | It runs neither in Kiroshi itself nor on a T3 Code server that this window has | Ask a service owner, or open T3 Code with the server it runs on |
-| Unavailable | It cannot run for another reason, which the sentence gives | Ask a service owner |
-| Not installed | Your settings name a plugin that nobody has installed | Ask a service owner to add it, or choose **Reset to team defaults** on its page |
-| Paused | Kiroshi does not answer. Everything else in T3 Code works | Choose **Try again**, or wait |
+The code works for two minutes, and only in the window where you started. If somebody asks you for it, close the page: whoever has the code can sign in as you.
 
 ## Set up a plugin that your team requires
 
-![A question about Git Identity over a thread with an unsent message. Its form already has the name and email, takes an SSH public key, and says that the plugin is set up. The message is still there afterwards](assets/required-plugin.gif)
+A plugin that your team requires can need something from you, such as your name. It asks before you see T3 Code, and only for what is missing.
 
-A service owner can require a plugin for everyone and choose what each person fills in. When you have not done so yet, T3 Code asks, as soon as it opens or in the middle of your work. Your thread, a running turn and an unsent message stay as they are.
+![Git Identity asks for a public key next to the SSH public key box. Continue, Not Ben Ortiz? and Use the standard T3 Code are below](assets/kiroshi-required-setup.png)
 
-1. Choose **Set it up**. The plugin's page opens in **Settings → Plugins**. With **Later**, nothing changes, and the line at the bottom of the sidebar keeps offering **Set it up**.
-2. Fill in **Your details**. Your name and email may be there already, **From your sign-in.** Change them when they are not right. A setting marked **(optional)** can stay empty.
-3. Read what the plugin will be able to do, and choose **Allow and finish**. Kiroshi saves your details and then gives the plugin these permissions. The page says that the plugin is set up.
+1. Fill in what it asks for. Check a name or an email that comes from your sign-in.
+2. Choose **Continue**. When something is wrong, it says so at the field, and nothing is saved yet.
 
-![The form that sets up Git Identity, with the name and email from the sign-in, an SSH public key, and an optional list of emails for other owners or hosts](assets/required-plugin.png)
+Then T3 Code opens where you were. When several plugins need something, the next one follows. Kiroshi keeps your details for all your computers. Service owners see whether you have finished, and not what you entered.
 
-When something is missing or not accepted, the plugin is not allowed anything yet. The form goes to the first setting to correct and says what it needs.
+This can also come while you work, when your team begins to require a plugin. Turns and terminals keep running underneath. A thread in a window of its own waits until you have finished in the main window.
 
-Kiroshi keeps your details for you, not for one computer. On another computer, sign in, and the plugin is already set up. You change your details later on the plugin's page.
+### When you cannot go on
 
-T3 Code asks once on each computer, however many windows you have open. It asks again when your team requires something more, and then the form has what you entered before. A plugin that your team requires has no switch. When you choose **Stop allowing** on its page, it stops for you, and T3 Code offers to set it up again.
+**Use the standard T3 Code** opens T3 Code without Kiroshi, so you can always work. When the button does nothing, choose **View → Restore Bundled Frontend** in Desktop's menu, which **Alt** shows on Windows and Linux. To come back, choose **View → Use Custom Frontend…** and enter the address of your team's Kiroshi.
 
-**Settings to repair** in the form lists settings of yours that do not suit your team's, also of another plugin. Change each one or choose **Undo my change**. **Allow and finish** saves them together with your details.
+When a setting that your team controls is wrong, the screen names it. Ask a service owner to correct it. When the screen greets somebody else, choose **That's not me** or **Not** with the name, and sign in as yourself.
 
-### When the setup comes before everything else
+## Find what plugins add
 
-![A form covers a thread with an unsent message. It takes an SSH public key, and after Allow and finish the thread is there again with the message](assets/setup-first.gif)
+### In a thread
 
-A service owner can put a plugin's setup before everything else in T3 Code. A screen then covers the window until you have finished. It can come while you work. Everything beneath goes on: turns and terminals run, unsent messages stay, and an approval, a question or a plugin's choice about a message waits for you.
+Open the thread details. Each plugin's rows stand below T3 Code's own, with a line between them. An arrow at the end of a row says that a press shows more, or opens a menu.
 
-1. When you are not signed in, choose **Sign in**. Your browser opens your identity provider and brings you back.
-2. Fill in **Your details** and choose **Allow and finish**, as [above](#set-up-a-plugin-that-your-team-requires). With several plugins, the next one follows, and the screen says how many are left.
-3. The screen goes away, and you are where you were.
+![A budget below T3 Code's rows and a decision, closed on the left and open on the right to show when it resets](assets/details-widget.png)
 
-A thread in its own window is covered as well and says that the setup is open in the main window. It comes back by itself.
+A list or a tool opens beside the conversation. Open the right panel and choose it under **Open a surface**, or press the letter beside it. With a tab open already, choose **+** first.
 
-![The screen that sets up Git Identity, with the form, whose account is in use, and Restore Bundled Frontend at its lower edge](assets/setup-first.png)
+If the tab says it is waiting for the Kiroshi Controller, you can leave it open. Its contents return automatically when the Controller reconnects.
 
-| When you cannot finish | What to do |
-| --- | --- |
-| Kiroshi does not answer, or your plugins could not be loaded | Choose **Go on without it**. T3 Code works without your plugins, and the screen comes back when Kiroshi answers. What you typed is still there then, unless Kiroshi was started again: Desktop loads the window anew after that |
-| Your identity provider cannot be reached, or something else is in the way | Choose **Restore Bundled Frontend**, in Desktop. T3 Code opens without Kiroshi, on the same thread. To return, choose **View → Use Custom Frontend…** and enter the address of your team's Kiroshi |
-| It is somebody else's account | Choose **Sign out**, then sign in as yourself |
-| You are a service owner and want to change this | Choose **Change who uses it**. Your browser opens the plugin's **People** page |
+![The list of surfaces has Decisions and Bookmarks after T3 Code's own, with the letter K beside Bookmarks](assets/panel-surfaces.png)
 
-## Turn a plugin on or off
+- **Under a message,** point at it to see its actions. A plugin's action shows only where it applies.
+- **In the message box and in a comment on a cited text,** a plugin can have a button that helps you write. What you pick goes in at the cursor and is not sent.
+- **Below the message box** stands what the next turn uses, such as a budget. A notice above it leaves you free to send.
+- **Right-click a thread** or open the menu of a group for a plugin's actions there.
 
-Open a plugin from the list and use the switch at the top of its page. Your team may already have turned it on for you. A plugin that your team requires says **Required by your team** there instead.
+![The comment on a cited text with a Quick prompts button beside its controls](assets/citation-comment.png)
 
-A plugin that is on also needs your permission before it runs. Its page asks for it under **Waiting for you**, with everything the plugin has to be able to do. **Allow** gives it at once, and is yours alone to choose: turning a plugin on or changing its settings never does.
+### What agents can do with them
 
-**What it can do** lists what you allowed. **Stop allowing** takes it back and stops the plugin's running work. While a plugin is off, you find **Allow** there too, so you can allow it before you turn it on. A permission marked **Optional** has a button of its own, and the plugin works without it.
+When a plugin gives agents tools, every coding agent in a thread of that server has them, with nothing to set up. Ask in your own words, such as "Bookmark this page for the thread". What an agent does with such a tool belongs to the thread, and everyone in it sees it. When you turn the plugin off for yourself, agents keep the tool.
 
-**See when you send a message, and hold it back** lets a plugin [ask about a message](#when-a-plugin-asks-about-your-message) before it goes.
+### Use new tools in a thread that is already running
 
-**Run another plugin (example.votes)** lets a plugin use the one in brackets as you do, with everything you allowed that one, and what it does there counts as done by you. **Run any plugin you use** is every plugin you use, also those that you turn on later. What comes this way does not count as done by you, so a service that keeps some actions for people refuses them.
+A running thread keeps the tool list it started with when an owner adds or updates a plugin. If a tool was removed, the agent learns that it is not available on this server. To give the thread the new tools, press **Ctrl+K** (**Cmd+K** on macOS), choose **Restart agent session** and send your next message. The conversation stays. A new thread has the tools at once.
 
-**About** names the version, who published it and every place it runs. A place where it does not run says why.
+### In the sidebar
 
-## Plugins that run on your T3 Code servers
+![T3 Code's sidebar with an icon for the Releases page at the end of the row at the bottom, and the filter menu open with sections for releases and Git identities](assets/sidebar-plugins.png)
 
-Some plugins work beside a T3 Code server, for example because they read files there. When you turn such a plugin on, T3 Code connects Kiroshi to the server for you, in the background. When your team turned it on for everyone, that happens as soon as you sign in. T3 Code connects only servers that the window has and that a plugin of yours runs on.
+A plugin's page has an icon at the bottom of the sidebar, after T3 Code's own. A blue dot on it means that something there needs you. Press the icon again to return to your last thread.
 
-![Turning on Host Monitor and allowing what it wants to do. A moment later it shows in the sidebar how busy the server studio is](assets/plugin-on-your-server.gif)
+![The icons at the bottom of the sidebar. The last one, the rocket of Releases, has a blue dot](assets/sidebar-dot.png)
 
-The recording starts on a thread with a message that is not sent yet. Host Monitor is off in **Settings → Plugins**. After the switch, **About** says **Connecting** for a moment beside the server. After **Allow**, the plugin shows in the sidebar how busy the server is. Nothing asked about the server, and the thread and the message are as they were.
-
-**What Kiroshi can do there.** The connection lets Kiroshi read your projects and threads on that server and act in them, as you do when you send a message. Kiroshi uses that only for a plugin that you allow to read or to act in a thread. It cannot open files or terminals with it, change the server's settings or decide who has access. A coding agent that gets a message through it still does what the message asks. A plugin's own code runs beside the server with what your service owner allowed when adding it.
-
-**Where you see it.** In T3 Code, open **Settings → Sharing & access**. Under **Clients**, Kiroshi stands beside your devices with your name, such as **Kiroshi (Ben Ortiz)**, and the servers it is connected to. Other people who use the same server have a line of their own.
-
-**How to end it.** Choose the line with your name in that list, then **Revoke** beside a server. Your plugins stop there. Kiroshi is not connected to that server again until you turn on a plugin that runs there.
-
-### When a server cannot be connected
-
-The plugin's page says so:
-
-| The page says | What to do |
-| --- | --- |
-| The connection was ended | You, or somebody at the server, ended it. Turn the plugin off and on again when you want it back |
-| Your access does not allow connecting Kiroshi | Your access to that server lacks **Manage access**. Ask the person who runs the server for a pairing link that has it, and add the server to T3 Code again |
-| T3 Code or Kiroshi is offline there | Nothing. The server is connected by itself when it is back |
-| The server waits for approval | Ask a service owner to approve it on the Controller |
-| Kiroshi could not connect | Turn the plugin off and on again to try once more. When that does not help, tell a service owner what the page says went wrong |
-
-T3 Code does not repeat a failed attempt by itself while nothing has changed.
-
-## Find plugins in the sidebar
-
-![T3 Code's sidebar with an icon for the Releases page at the end of the row at the bottom, and the filter menu open with a section for releases](assets/sidebar-plugins.png)
-
-**Pages.** A plugin's page has an icon in the row at the bottom of the sidebar, after T3 Code's own. Press it to open the page, and again to return to your last thread. When there are more pages than fit, the last icon opens a menu with the rest.
-
-**Filter.** A plugin can say something about each thread, such as the release it belongs to. The filter button beside the thread search has a section for it. Untick what you do not want to see. A project filter applies as well. The chip below the search names the filter, and pressing it clears it.
-
-**Group.** Open **Not grouped** in the same menu and choose what to group by. Snoozed and settled threads stay below the groups.
-
-**On each thread.** A thread's row has room for one of these. **Show the release on each thread**, at the end of its section, puts it there in place of another.
+A plugin can also know something about each thread, such as its release. The filter button beside the thread search then has a section for it, such as **All releases**: untick what you do not want to see, or group by it under **Not grouped**. **Show the release on each thread** puts it on the row, which has room for one such value.
 
 ## When a plugin asks about your message
 
-![A message that was not sent. Above it, a plugin says that Codex has had its 40 messages of today, and offers to continue with Claude, a few more messages, or to send it and wait](assets/message-check.png)
+![A message that was not sent. Above it, a plugin says that the budget has 2% left, and offers to send it with Haiku, to send it with Sonnet, or to go back to the message](assets/message-check.png)
 
-A plugin that you allowed to **See when you send a message, and hold it back** can ask what to do before a message goes. Your message then stays in the message box, and the plugin's choices stand above it. Kiroshi does not give the plugin what you wrote. Like every plugin, it runs in T3 Code's window, so allow only plugins that you trust.
+Some plugins look at where a message goes before it leaves, for example because a budget is used up. Your message then stays in the message box, and the choices stand above it. The plugin does not see what you wrote.
 
-- **Choose** when you like. The message waits, also while you are in another thread.
-- **Edit the message, press Escape or close the choices** to go on writing. Nothing is sent.
-- **When a turn has begun meanwhile,** your message goes into the queue behind it.
-- **A message for the turn in progress** goes at once. The choices beside it are about what comes next.
-- **When the plugin does not answer** within two seconds, your message goes.
+Choose when you like. The message waits, also while you are in another thread. To go on writing, edit the message or press Escape. When the plugin does not answer within two seconds, your message goes.
 
-In a thread that was stopped at a limit, a plugin's choices can stand where T3 Code says **Usage limit reached**.
+## Choose what shows, and turn plugins off
+
+Everything about your plugins is in **Settings → Plugins**.
+
+![The plugin list with six plugins and Quick Prompts turned off](assets/settings-plugins.png)
+
+The list says when a plugin needs you or does not work, and why. Open a plugin to turn it on or off. One that your team requires stays on.
+
+To hide a single thing that a plugin adds and keep the rest, use **Where it shows** on its page.
+
+![Where it shows on the page of Bookmarks, with switches for the thread details, the side panel and the button under an answer](assets/plugin-places.png)
+
+For the thread details there is a shorter way: right-click the card and untick the item under **Plugins**. These choices apply on this computer.
+
+![The menu of the thread details, with the plugins under T3 Code's own items](assets/details-menu.png)
+
+**What it uses** says what the plugin can read and do. A service owner agreed to it for the whole team when they added the plugin, and nobody is asked again.
 
 ## Change a setting
 
-![The page of Git Identity, with its switch and Ben's details: a name, a default email, another email for one owner, and an SSH public key](assets/settings-plugin.png)
+![The page of Git Identity, which the team requires, with the name, the email and the key that Ben entered](assets/settings-plugin.png)
 
-Most changes save at once. For a setting only you can set, the plugin may start with your name or email **From your sign-in.** Review or edit those details and choose **Save changes** to keep them.
+Change a setting on the plugin's page. Most are saved at once. Where you type details, choose **Save changes**.
 
-- **Set by your team** marks a setting your team locked. The value appears as text.
-- **Your team's choice** marks a value you can change. When it says **Changed by you**, choose **Undo my change** to return to the team's choice. **Reset to team defaults** returns the whole plugin, its switch included.
-- Some settings take several lines, rows of two entries, or groups of fields. Use **Add an entry** or **Add an item** to extend those lists. Fill in the new item and choose **Save changes** to keep it.
-- When a value is refused, the page keeps it as a draft and shows what to correct beside the setting. Correct it and choose **Save changes**, or choose **Discard draft**.
-- When another window saved first, the page loads the latest values and keeps your change as a draft, so nothing is overwritten.
+- **Set by your team** marks a value that only a service owner can change.
+- **Changed by you** marks one that you changed. **Undo my change** takes your team's value again, and **Reset to team defaults** does so for the whole plugin.
 
-You can change the settings of a plugin that is off, offline or not allowed yet.
+When your team or an update no longer accepts a value of yours, the page says **Some of your settings are not in use** and marks them. Your last valid ones stay active. Correct or undo each one and choose **Save changes**.
 
-## Repair settings that are not in use
+You can change settings while the plugin is off.
 
-Your team's settings or an updated plugin can refuse a value you saved earlier. The page then says **Some of your settings are not in use**, names each plugin and setting, and keeps your last valid settings active. Each marked setting shows the value you saved, and **In use** beside it when another one applies for now. Change or undo each one, then choose **Save changes**. Settings of several plugins save together. When none of your earlier settings were valid, the plugin can be off: repairing a setting leaves it off, so turn it on again to use it.
+## Plugins that run on your T3 Code servers
 
-What your team publishes applies at once, without signing in again. When it conflicts with your own settings, you keep your last valid ones until you repair them.
+Some plugins work beside a T3 Code server, because they read files or run programs there. When you use one, T3 Code connects Kiroshi to that server for you, in the background. This lets Kiroshi read your projects and threads there and act in them, as you do when you send a message. It cannot open files or terminals with it, or change the server.
 
-## Show hidden widgets
+In T3 Code, **Settings → Sharing & access** lists the connection with your name under **Clients**, such as **Kiroshi (Ben Ortiz)**. Choose it and **Revoke** to end it.
 
-**Hide widget** under a plugin's widget hides it on this computer, and the message that follows offers **Undo**. Later, **Hidden widgets** under **Account** in **Settings → Plugins** counts them. Choose **Show all** to bring them back.
+### When a server cannot be connected
 
-## Keep several personal layers
-
-Kiroshi keeps your changes in personal layers. The page changes the last one that already names the plugin. When none does, it uses the layer whose ID is `personal`, whatever its name, and adds that layer with the name Personal if you have none. To add, order or edit layers yourself, use **My layers** under **Advanced** on the Controller's page, `/controller`. When you have more than one, **My layers** under **Account** links to it, and each setting names the layer that changed it.
+The plugin's page names the server and says what helps. T3 Code tries again by itself when the server is back. When the connection was ended or failed, turn the plugin off and on to connect again. When your access does not allow it, ask the person who runs the server for a pairing link with **Manage access**, and add the server to T3 Code again.
