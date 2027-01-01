@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/wyrd-company/broam/blob/main/docs/specifications/configuration.service.schema.v1.json",
   "title": "Broam service configuration",
-  "description": "The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limits, the reserve, workspaces and people are not settings. People change those on the budget page.",
+  "description": "The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limits, the reserve, workspaces and people are not settings. People change those on Broam's pages in T3 Code.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -73,7 +73,7 @@
       }
     },
     "pools": {
-      "description": "Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when the budget page shows it matched to the wrong models.",
+      "description": "Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when Broam's pages show it matched to the wrong models, or as the wrong part of another limit. What an entry leaves out stays as Broam finds it.",
       "type": "array",
       "default": [],
       "items": {
@@ -81,9 +81,9 @@
         "additionalProperties": false,
         "required": [
           "provider",
-          "window",
-          "models"
+          "window"
         ],
+        "minProperties": 3,
         "properties": {
           "provider": {
             "description": "The provider that has the limit.",
@@ -94,7 +94,7 @@
             ]
           },
           "window": {
-            "description": "The limit, as the budget page names its window.",
+            "description": "The limit, as Broam's pages name its window.",
             "type": "string",
             "minLength": 1,
             "examples": [
@@ -109,6 +109,12 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "part": {
+            "description": "How much of the provider's limit for all models this one is, in percent. Broam knows it for Claude's Fable limit alone, which is 50 by [Claude's help page](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan), and the Budgets page shows Fable's figures by it. What is held or let go never depends on it.",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
           }
         }
       }

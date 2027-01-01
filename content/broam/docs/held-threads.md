@@ -11,14 +11,14 @@ A thread is held when its next turn would go past a limit. A turn that runs is n
 
 The budget's row in the thread's details says until when the thread waits, such as **Held until 18:00**. Press it to see why, and what the budget and this thread have used. A thread that does not wait shows there how much of its share the budget has used this week. A thread without a budget has no such row, unless it waits.
 
-![Four times the end of a thread's details. Checkout 2.0 has used 12 of 40%. Pressed, its row shows the provider, this thread, the type of work and Change budget. Search is held until 18:00. Upkeep is held for another run, and its open row has the reason, Continue with Codex and the amounts of an override](assets/budget-row.png)
+![Four times the row of a budget in a thread's details. Checkout has used 34.6 of 30%. Pressed, its row shows the provider, this thread, the type of work and Change budget. Dependency updates is held until Tuesday, and its open row has the reason, Continue with Antigravity and the amounts of an override](assets/budget-row.png)
 
-In the thread list a held thread shows **Limited**. **Held threads** on the **Budget** page lists all of them with the reason and the time. Press one to open it. The reasons are:
+In the thread list a held thread shows **Limited**. On **Budgets**, a budget counts its held threads beside its name, as in **2 held**. Press the name to see each with its reason and its time, and press a thread to open it. The reasons are:
 
 | Reason | What opens it |
 | --- | --- |
-| **Checkout has used its 40% of Claude's week** | The reset, a larger share, or enough lent by other budgets |
-| **Dependency updates has used its 3% of Codex's week** | The reset, or a higher limit for that type of work |
+| **Checkout has used its 40% of Claude's week** | The reset, a larger share, or enough lent by other budgets. A budget that never borrows opens at the reset or with a larger share |
+| **Work without a budget has used its 10% of Codex's week** | The same as for a budget. It is the work that no budget covers |
 | **Claude is down to its reserve, 10%** | The reset, or a smaller reserve |
 | **Claude's 5-hour limit is nearly full, at 96%** | The reset of that shorter limit |
 | **Another automated run holds Docs's one place on Codex's week** | The end of that run. This holds automated work only, never a message of yours |
@@ -60,7 +60,7 @@ Broam moves an automated thread by itself when the workflow that started it name
 
 ## Override the limit
 
-An override lets one thread, and the threads that it starts, go past its budget, a limit by type of work and the reserve. It is kept with your name, and is listed under **Overrides this week**.
+An override lets one thread, and the threads that it starts, go past its budget and the reserve. It is kept with your name, and is listed under **Extra usage** in the open row of its budget.
 
 1. Choose an amount: **1%**, **3%** or **5%** of the provider's week. When the thread has run in the last day, the button says about how long that lasts. For any other amount from 0.1% to 100%, use **Other**, or **Another amount** in the thread's details.
 2. Or choose **No limit**. It ends at the provider's reset, whose day stands on the button.
@@ -85,7 +85,7 @@ Press the budget's row in the thread's details and then **Change budget** to giv
 
 ## Take an override back
 
-Press **Withdraw** beside it under **Overrides this week**, or press the budget's row in the thread's details and then **Withdraw override**. A turn that runs goes on to its end. After that the thread is held like any other.
+Press **Withdraw** beside it under **Extra usage** in the open row of its budget, or press the budget's row in the thread's details and then **Withdraw override**. A turn that runs goes on to its end. After that the thread is held like any other.
 
 ## When it does not go on by itself
 

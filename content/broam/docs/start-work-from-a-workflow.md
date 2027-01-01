@@ -56,7 +56,9 @@ Say what the work is and which models may do it. Save this as `start.json`, with
 ```
 
 - **`request-id`** is yours, and the same each time you ask for this one piece of work. A repeat gives the same start, so nothing begins twice.
-- **`project`** says whose budget the work counts in: the one that covers the project. For more work in a thread that exists, send `thread` with its ID instead. `owner` names another project or epic of Broam's.
+- **`work-type`** says what kind of work it is. When a budget covers that type, the work counts there, in whatever project it is done.
+- **`project`** says whose budget the work counts in when none covers its type: the one that covers the project. For more work in a thread that exists, send `thread` with its ID instead.
+- **`owner`** names a project or epic of Broam's that is to pay, whatever the type. Leave it out for work that should count by its type or its project.
 - **`workflow`** is the same name in every run. Broam then offers the workflow under **Ready work**.
 - **`models`** are in your order, by T3 Code's names. Broam takes the provider where the budget is furthest behind an even pace. Name several providers only when the thread may also move between them later.
 

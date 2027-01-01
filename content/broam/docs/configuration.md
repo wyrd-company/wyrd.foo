@@ -7,7 +7,7 @@ product: broam
 
 # Configuration reference
 
-Broam has two programs with separate YAML configuration files: the Broam service (`broam serve`) and the workspace hook (`broam-hook`). Both are validated strictly against their JSON Schemas before anything starts. Budgets, shares, the reserve, workspaces, and people are runtime data managed from the Budget page in T3 Code rather than configuration settings.
+Broam has two programs with separate YAML configuration files: the Broam service (`broam serve`) and the workspace hook (`broam-hook`). Both are validated strictly against their JSON Schemas before anything starts. Budgets, shares, the reserve, workspaces, and people are runtime data managed on Broam's pages in T3 Code rather than configuration settings.
 
 Downloadable definitions and validated starter examples:
 
@@ -41,14 +41,14 @@ Rules shared by both programs:
 
 ## Broam service (`broam serve`)
 
-The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limits, the reserve, workspaces and people are not settings. People change those on the budget page.
+The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limits, the reserve, workspaces and people are not settings. People change those on Broam's pages in T3 Code.
 
 ### Top-level sections
 
 - `xolotl` (required): The gateway that measures your providers' use and refuses the conversations on hold.
 - `kiroshi` (required): The Kiroshi people sign in to. Broam reads its public key from there and takes changes from no one else.
 - `nats`: Where Broam publishes gate events. Without it, budgets and holds work, workflows that wait for an event are not woken, and ready work is not launched.
-- `pools`: Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when the budget page shows it matched to the wrong models.
+- `pools`: Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when Broam's pages show it matched to the wrong models, or as the wrong part of another limit. What an entry leaves out stays as Broam finds it.
 - `listen-address`: The IP address and port Broam listens on.
 - `state-dir`: The folder that holds Broam's database files.
 - `ca-file`: A PEM file of certificate authorities to trust besides the system's, for Xolotl, Kiroshi, NATS, OpenBao and the T3 Code servers.
@@ -75,10 +75,11 @@ The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limit
 | `nats.credentials.command` | array of string | — | When chosen | `BROAM_NATS_CREDENTIALS_COMMAND` | `--nats-credentials-command` | A command that prints the secret, as a list of its parts. |
 | `nats.credentials.timeout` | duration (`<n>ms` or `<n>s`) | `"10s"` | No | `BROAM_NATS_CREDENTIALS_TIMEOUT` | `--nats-credentials-timeout` | How long `command` may take. |
 | `nats.credentials.value` | string | — | When chosen | `BROAM_NATS_CREDENTIALS_VALUE` | None (file or env only) | The secret itself. For trying Broam out only. |
-| `pools` | array of object | `[]` | No | File only | File only | Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when the budget page shows it matched to the wrong models. |
+| `pools` | array of object | `[]` | No | File only | File only | Corrections only. Broam finds every limit your providers report, and which models draw on it. Name one here when Broam's pages show it matched to the wrong models, or as the wrong part of another limit. What an entry leaves out stays as Broam finds it. |
 | `pools[].provider` | `claude`, `codex`, `antigravity` | — | Per item | File only | File only | The provider that has the limit. |
-| `pools[].window` | string | — | Per item | File only | File only | The limit, as the budget page names its window. |
-| `pools[].models` | array of string | — | Per item | File only | File only | The models that draw on it. `*` matches any text. |
+| `pools[].window` | string | — | Per item | File only | File only | The limit, as Broam's pages name its window. |
+| `pools[].models` | array of string | — | No | File only | File only | The models that draw on it. `*` matches any text. |
+| `pools[].part` | number | — | No | File only | File only | How much of the provider's limit for all models this one is, in percent. Broam knows it for Claude's Fable limit alone, which is 50 by [Claude's help page](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan), and the Budgets page shows Fable's figures by it. What is held or let go never depends on it. |
 | `listen-address` | `host:port` | `"0.0.0.0:8420"` | No | `BROAM_LISTEN_ADDRESS` | `--listen-address` | The IP address and port Broam listens on. |
 | `state-dir` | path | `"/data"` | No | `BROAM_STATE_DIR` | `--state-dir` | The folder that holds Broam's database files. |
 | `ca-file` | path | — | No | `BROAM_CA_FILE` | `--ca-file` | A PEM file of certificate authorities to trust besides the system's, for Xolotl, Kiroshi, NATS, OpenBao and the T3 Code servers. |

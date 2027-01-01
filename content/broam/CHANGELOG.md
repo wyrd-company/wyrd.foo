@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0
+
+### Breaking
+
+- **Copy the state directory before you update, and update the service and the plugin together.** The first start converts Broam's files, and Broam 0.1 refuses them from then on. So start Broam 0.2 on a copy, and keep the state of 0.1 as the way back. Until both are updated, the pages say which of the two is left, and threads are held as before. The plugin needs Kiroshi 0.7.0. [Update from Broam 0.1](https://wyrd.foo/docs/broam/update-from-0-1) has each step, and the way back.
+- **Budgets for types of work replace limits by type of work.** A limit that you have set goes on holding after the update, and stands under **Notifications** until you give the type a budget or drop the limit. No share changes by itself, and no new limit can be set.
+  
+  - **For workflows of your own.** Leave `owner` out of a start to have the work count by its type. An `owner` that has a budget comes first. One that has none counts in the budget that covers the type, and no longer in Unassigned.
+  - **For other programs that call Broam as its pages do.** Each page has a read of its own in place of `overview`, and a change of a promotion takes `pools` in place of `pool`.
+
+### Features
+
+- **A budget can cover types of work.** Give dependency updates 10% of every week, and every dependency update counts there, in whatever project it is done. What a thread was given itself, or has from the thread that started it, still comes first, so an update inside an epic stays the epic's.
+  
+  - **Never borrows** is a new switch of every budget. With it, a budget closes at its share until the reset, whatever the others would lend.
+  - **The form of a budget** has everything in one place: its name, its share, both switches and what it covers. The bar above it follows as you move the slider. For types of work it shows what they used last week.
+  - **In a thread's details,** another type of work says to which budget it moves the thread before you save. A thread that you took out of its budget can go by its type again.
+  - **A thread without a budget** is no longer told that "Unassigned" has used its share. Its reason reads "Work without a budget has used its 10% of Codex's week".
+- **Broam has four pages, and a dot on its icon when something needs you.**
+  
+  - **Budgets** shows the week by provider. Usage is grey, and only trouble has a colour. Open a budget to see its held threads, its loans and its extra usage, and a provider to see its limits, resets and promotion. Before you save a share, you see what it opens or closes on each allowance.
+  - **Notifications** lists what needs a person, each with what to do about it. The dot is there for as long as the list has something, also while the page is closed, and its tooltip says what it is.
+  - **Environments** has a line for each environment, those with a problem first. A switch holds it to budgets, and an open line has its agents, its addresses and **Disconnect**.
+- **Reporting, the fourth page, shows six finished weeks of each provider.** See which share was too small, which was too large and what was left to expire, by budget, type of work or person. Extra usage stands beside the person whose threads used it, and what workflows and scheduled tasks began has a row of its own. Each week stays as it ended, whatever somebody changes later. Weeks from before the update have only what each budget, type of work and person used.
+- **Tell Broam when a provider announces a reset.** **Expect a reset** in a provider's open column takes its time. Until then budgets lend more and ready work starts before it, so that less of the week is lost. Shares and the reserve stay as they are. When the reset does not come, a notification says so.
+- **Each limit inside a provider's week shows as what it is.** Antigravity's two allowances, **Gemini models** and **Claude and GPT models**, have a line each, and **Separate shares** in its open column gives a budget another share of each. Claude's Fable limit shows as a part of Claude's week, which is 50%. `part` in `pools` of the configuration corrects that.
+- **Antigravity's two allowances have the names that people use,** "Gemini models" and "Claude and GPT models", and stand in this order. A reason or an event says "Antigravity's Gemini models". Broam called them "Gemini" and "Antigravity, other models" before. The IDs of the pools are the same.
+
 ## 0.1.4
 
 ### Features

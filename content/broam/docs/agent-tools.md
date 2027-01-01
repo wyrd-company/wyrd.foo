@@ -48,7 +48,7 @@ Asks whether work that you want to hand to another thread may begin. Ask before 
 | `models` | array of object | — | Yes | Every model that may do the work, the one you like best first, as T3 Code names them. Name several providers when you can, so that the work can go to one that has room. They are fixed for this `request_id`. Broam may move the thread between them later, so for a review leave out the provider that did the work. |
 | `models[].provider_instance` | string | — | Yes | The provider instance in T3 Code, such as `codex` or `claudeAgent`. |
 | `models[].model` | string | — | Yes | The model, such as `gpt-6.2-sol`. |
-| `owner` | string | — | No | The project or epic that the work is for, such as `storefront` or `storefront/checkout-epic`. Leave it out for what this thread works for, also when that has no name. `unassigned` is for none. |
+| `owner` | string | — | No | The project or epic that the work is for, such as `storefront` or `storefront/checkout-epic`. Leave it out for what this thread works for. When that is nothing, the work counts in the budget for its kind of work, or in none. `unassigned` is for none, whatever its kind. |
 
 With `{"request_id":"checkout-epic-task-12-attempt-1","work_type":"building","models":[{"provider_instance":"codex","model":"gpt-6.2-sol"},{"provider_instance":"claudeAgent","model":"claude-opus-5-6"}]}` it can answer:
 
@@ -87,7 +87,7 @@ Withdrawn. Nothing is kept for it any more.
 
 ## label_thread
 
-Says which project or epic this thread works for, and which kind of work it does. Say it once, when `show_budget` names another one or none. Threads that this one starts count for the same. Give at least one of the two.
+Says which project or epic this thread works for, and which kind of work it does. Say it once, when `show_budget` names another one, or none although the work is for one. A project or epic comes before a budget for the kind of work. Threads that this one starts count for the same. Give at least one of the two.
 
 | Input | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ Says which project or epic this thread works for, and which kind of work it does
 With `{"owner":"storefront/checkout-epic","work_type":"orchestration"}` it can answer:
 
 ```text
-This thread counts for storefront/checkout-epic, as orchestration, from now on.
+This thread counts for storefront/checkout-epic, as orchestration: from now on, and for all that it used this week where nothing had said it before.
 ```
 
 ## send_estimate
@@ -120,7 +120,7 @@ Sends the work that a whole epic is expected to take, so that people can give it
 With `{"epic":"storefront/checkout-epic","name":"Checkout","tasks":24,"finished_tasks":17,"work":[{"provider":"claude","work_type":"building","usd":300,"finished_usd":210},{"provider":"antigravity","model":"gemini-3.8-flash","work_type":"review","usd":40,"finished_usd":25}]}` it can answer:
 
 ```text
-Kept. The Budget page compares it with the epic's budget. Send all of it again as tasks finish.
+Kept. The Budgets page compares it with the epic's budget. Send all of it again as tasks finish.
 ```
 
 ## finish_epic
@@ -134,5 +134,5 @@ Says that the epic this thread runs is finished. Say it once, when all of the ep
 With `{"epic":"storefront/checkout-epic"}` it can answer:
 
 ```text
-Checkout is finished. Its share of 40%, and 20% on Codex, is back in Storefront, and people see that on the Budget page. 2 other threads of Checkout are still running and 1 waits. They and this thread go on, and count for Storefront now.
+Checkout is finished. Its share of 40%, and 20% on Codex, is back in Storefront, and people see that on the Budgets page. 2 other threads of Checkout are still running and 1 waits. They and this thread go on, and count for Storefront now.
 ```

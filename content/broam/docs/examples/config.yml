@@ -24,6 +24,7 @@ pools:
   - provider: claude
     window: 7d-fable
     models: ["claude-fable-*"]
+    part: 50
 
 listen-address: 0.0.0.0:8420  # default
 state-dir: /data  # default

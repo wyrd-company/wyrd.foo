@@ -1,8 +1,8 @@
 name: Broam
-version: 0.1.4
-docs-version: 0.1.3
+version: 0.2.0
+docs-version: 0.2.0
 tagline: Divide each AI provider's weekly limit between your products, epics and types of work.
-blurb: A self-hosted usage budget service for T3 Code workspaces that measures subscription usage through Xolotl, enforces shares and limits with a lightweight workspace hook, and puts budget controls inside T3 Code through a Kiroshi plugin.
+blurb: A self-hosted usage budget service for T3 Code workspaces that measures subscription usage through Xolotl, holds work to its budget with a lightweight workspace hook, and puts budget controls inside T3 Code through a Kiroshi plugin.
 status: preview
 category: Agent Infrastructure
 kinds:
@@ -17,20 +17,25 @@ kinds:
         command: npx @wyrd-company/broam-hook setup https://broam.example.com
         method: npm
 highlights:
-  - See each provider's weekly usage, reset date, and forecast on one Budget page in T3 Code.
-  - Divide each provider's week across products, epics, and a shared reserve, and cap types of work.
+  - See each provider's weekly usage, reset date, and forecast at a glance in T3 Code.
+  - Divide each provider's week across products, epics, types of work, and a shared reserve.
   - Hold threads at a closed gate before a turn begins and let them continue when the gate reopens or a person grants an override.
+  - See what needs a person, with a dot on the icon and what to do about each.
+  - Look back at six finished weeks to find the shares that were too small or too large.
   - Join a T3 Code workspace with one setup command that configures Claude Code, Codex, and Antigravity hooks without disturbing existing hooks.
 media:
-  - src: assets/budget-page.png
-    caption: The Budget page divides each provider's week and shows where it will end, who borrows and who lends.
-    alt: The Budget page in T3 Code Desktop with the bar of shares, a column each for Claude, Codex and Gemini, and the row of an epic that borrowed 4% of Claude's week from three other budgets.
+  - src: assets/budgets.png
+    caption: Budgets divides each provider's week and shows where it will end, who borrows and what is closed.
+    alt: Broam's Budgets page with the bar of shares, a column each for Claude, Codex and Antigravity, and a row for each budget. An epic has borrowed 4.6% of Claude's week, and the budget for dependency updates is closed on Codex until Tuesday.
+  - src: assets/reporting.png
+    caption: Reporting shows finished weeks, so that the next one can be divided better.
+    alt: Broam's Reporting page with a column chart of four finished weeks for each budget and provider, and what each budget used, borrowed, lent and left to expire in the chosen week.
   - src: assets/message-kept.png
     caption: A message that would have to wait stays in the message box, with the reason and the ways to go on.
     alt: The message box in T3 Code with an unsent message. Above it stand the reason, the time when the budget reopens, another provider, amounts for an override, and Send and wait.
   - src: assets/budget-row.png
     caption: A thread's details say in one line what its budget has used, or until when the thread waits. A press shows why, and the ways on.
-    alt: Four times the end of a thread's details in T3 Code, with the row of a budget that has used 12 of 40%, the same row open, a row that says Held until 18:00, and an open row that says Held for another run.
+    alt: Four times the row of a budget in a thread's details, with one that has used 34.6 of 30%, the same row open, one that says Held until Tue, and that row open with the reason, another provider and the amounts of an override.
 nav:
   - section: Users
     groups:
@@ -42,7 +47,10 @@ nav:
           - divide-the-week
           - held-threads
           - leftover-usage
+          - notifications
           - measure-only
+          - reporting
+          - update-from-0-1
       - group: Explanation
         pages:
           - budget-page
@@ -67,25 +75,43 @@ owner: wyrd-company/broam
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.1.4
-  date: 2027-01-01T08:10:32.000Z
-  url: https://github.com/wyrd-company/broam/releases/tag/0.1.4
+  version: 0.2.0
+  date: 2027-01-01T16:05:35.000Z
+  url: https://github.com/wyrd-company/broam/releases/tag/0.2.0
   notes: |+
-    ## broam 0.1.4
+    ## broam 0.2.0
+
+    ### Breaking
+
+    - **Copy the state directory before you update, and update the service and the plugin together.** The first start converts Broam's files, and Broam 0.1 refuses them from then on. So start Broam 0.2 on a copy, and keep the state of 0.1 as the way back. Until both are updated, the pages say which of the two is left, and threads are held as before. The plugin needs Kiroshi 0.7.0. [Update from Broam 0.1](https://wyrd.foo/docs/broam/update-from-0-1) has each step, and the way back.
+    - **Budgets for types of work replace limits by type of work.** A limit that you have set goes on holding after the update, and stands under **Notifications** until you give the type a budget or drop the limit. No share changes by itself, and no new limit can be set.
+      
+      - **For workflows of your own.** Leave `owner` out of a start to have the work count by its type. An `owner` that has a budget comes first. One that has none counts in the budget that covers the type, and no longer in Unassigned.
+      - **For other programs that call Broam as its pages do.** Each page has a read of its own in place of `overview`, and a change of a promotion takes `pools` in place of `pool`.
 
     ### Features
 
-    - **The plugin for T3 Code needs Kiroshi 0.7.0.** Update Kiroshi's Controller first. Until you do, stay on the plugin of 0.1.3: it works with the service and the hook of 0.1.4, which do not change. Nobody has to allow the plugin anything any more: whoever adds it agrees for everyone.
+    - **A budget can cover types of work.** Give dependency updates 10% of every week, and every dependency update counts there, in whatever project it is done. What a thread was given itself, or has from the thread that started it, still comes first, so an update inside an epic stays the epic's.
       
-      **A thread's budget is one row in its details,** like T3 Code's own. It says what the budget has used of its share, or until when the thread waits. A press shows why, and the ways on. A thread without a budget has no row and nothing in the thread list, where it said **Unassigned** before.
+      - **Never borrows** is a new switch of every budget. With it, a budget closes at its share until the reset, whatever the others would lend.
+      - **The form of a budget** has everything in one place: its name, its share, both switches and what it covers. The bar above it follows as you move the slider. For types of work it shows what they used last week.
+      - **In a thread's details,** another type of work says to which budget it moves the thread before you save. A thread that you took out of its budget can go by its type again.
+      - **A thread without a budget** is no longer told that "Unassigned" has used its share. Its reason reads "Work without a budget has used its 10% of Codex's week".
+    - **Broam has four pages, and a dot on its icon when something needs you.**
       
-      **Set budget** is in a thread's menu in the sidebar.
+      - **Budgets** shows the week by provider. Usage is grey, and only trouble has a colour. Open a budget to see its held threads, its loans and its extra usage, and a provider to see its limits, resets and promotion. Before you save a share, you see what it opens or closes on each allowance.
+      - **Notifications** lists what needs a person, each with what to do about it. The dot is there for as long as the list has something, also while the page is closed, and its tooltip says what it is.
+      - **Environments** has a line for each environment, those with a problem first. A switch holds it to budgets, and an open line has its agents, its addresses and **Disconnect**.
+    - **Reporting, the fourth page, shows six finished weeks of each provider.** See which share was too small, which was too large and what was left to expire, by budget, type of work or person. Extra usage stands beside the person whose threads used it, and what workflows and scheduled tasks began has a row of its own. Each week stays as it ended, whatever somebody changes later. Weeks from before the update have only what each budget, type of work and person used.
+    - **Tell Broam when a provider announces a reset.** **Expect a reset** in a provider's open column takes its time. Until then budgets lend more and ready work starts before it, so that less of the week is lost. Shares and the reserve stay as they are. When the reset does not come, a notification says so.
+    - **Each limit inside a provider's week shows as what it is.** Antigravity's two allowances, **Gemini models** and **Claude and GPT models**, have a line each, and **Separate shares** in its open column gives a budget another share of each. Claude's Fable limit shows as a part of Claude's week, which is 50%. `part` in `pools` of the configuration corrects that.
+    - **Antigravity's two allowances have the names that people use,** "Gemini models" and "Claude and GPT models", and stand in this order. A reason or an event says "Antigravity's Gemini models". Broam called them "Gemini" and "Antigravity, other models" before. The IDs of the pools are the same.
+
+    ## broam-docs 0.2.0
+
+    ### Breaking
+
+    - **The guides describe Broam 0.2.** [Update from Broam 0.1](https://wyrd.foo/docs/broam/update-from-0-1) is new, and so are the guides to notifications and to looking back at finished weeks. The page that explained the one page of 0.1 explains **Budgets** now, and the guide to measuring an environment covers all that you do with environments. Both keep their addresses. Every picture of Broam's pages is new.
       
-      **The thread list keeps its budgets while Broam starts again.** Before, the column was gone until you turned it on again.
-
-    ## broam-docs 0.1.3
-
-    ### Fixes
-
-    - **The guides show Broam in Kiroshi 0.7.0.** The setup guide says how to add the plugin and sign in there, and that nobody has to allow anything afterwards. The guide to held threads explains the budget's row in a thread's details, with a new picture of it, and how to change what a thread counts for. The guide to dividing the week says how a thread without a budget gets one. The pictures that showed the earlier plugin are new.
+      **The HTTP API definition describes the four pages.** It lists the reads for each page in place of `overview`, and shows how to change a promotion across a provider's weekly allowances.
 
