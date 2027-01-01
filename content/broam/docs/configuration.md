@@ -67,7 +67,7 @@ The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limit
 | `xolotl.key.timeout` | duration (`<n>ms` or `<n>s`) | `"10s"` | No | `BROAM_XOLOTL_KEY_TIMEOUT` | `--xolotl-key-timeout` | How long `command` may take. |
 | `xolotl.key.value` | string | — | When chosen | `BROAM_XOLOTL_KEY_VALUE` | None (file or env only) | The secret itself. For trying Broam out only. |
 | `kiroshi.url` | HTTPS URL (or localhost HTTP) | — | Yes | `BROAM_KIROSHI_URL` | `--kiroshi-url` | The address of the Kiroshi Controller, as people open it. It has to be HTTPS, because Broam reads Kiroshi's key from there. HTTP works only for an address on the same machine. |
-| `nats.url` | `nats://` or `tls://` URL | — | No | `BROAM_NATS_URL` | `--nats-url` | The NATS server, with JetStream on. Broam creates its stream, `BROAM`. |
+| `nats.url` | `nats://` or `tls://` URL | — | No | `BROAM_NATS_URL` | `--nats-url` | The NATS server, with JetStream on. Broam publishes to the stream `BROAM`, and creates it when there is none. |
 | `nats.credentials.vault.mount` | string | `"secret"` | No | `BROAM_NATS_CREDENTIALS_VAULT_MOUNT` | `--nats-credentials-vault-mount` | The mount of the store. |
 | `nats.credentials.vault.path` | string | — | When chosen | `BROAM_NATS_CREDENTIALS_VAULT_PATH` | `--nats-credentials-vault-path` | The path of the secret in the store. |
 | `nats.credentials.vault.key` | string | — | When chosen | `BROAM_NATS_CREDENTIALS_VAULT_KEY` | `--nats-credentials-vault-key` | The key in the secret that holds the value. |
@@ -93,6 +93,33 @@ The settings of `broam serve`, read from `/etc/broam/config.yml`. Budgets, limit
 | `vault.auth.secret-id.command` | array of string | — | When chosen | `BROAM_VAULT_AUTH_SECRET_ID_COMMAND` | `--vault-auth-secret-id-command` | A command that prints the secret, as a list of its parts. |
 | `vault.auth.secret-id.timeout` | duration (`<n>ms` or `<n>s`) | `"10s"` | No | `BROAM_VAULT_AUTH_SECRET_ID_TIMEOUT` | `--vault-auth-secret-id-timeout` | How long `command` may take. |
 | `vault.auth.secret-id.value` | string | — | When chosen | `BROAM_VAULT_AUTH_SECRET_ID_VALUE` | None (file or env only) | The secret itself. For trying Broam out only. |
+
+### NATS rights and the stream
+
+A NATS user that is for Broam alone needs these rights and no others:
+
+| Right | Subject | What for |
+| --- | --- | --- |
+| Publish | `broam.>` | The events. |
+| Publish | `$JS.API.INFO` | To see that JetStream is on. |
+| Publish | `$JS.API.STREAM.INFO.BROAM` | To see that the stream is there. |
+| Publish | `$JS.API.STREAM.CREATE.BROAM` | To create the stream. Not needed when you make the stream yourself. |
+| Subscribe | `_INBOX.>` | The server's answers. |
+
+With [nsc](https://docs.nats.io/using-nats/nats-tools/nsc), for example, this makes the user and writes the `.creds` file that `nats.credentials` reads:
+
+```sh
+nsc add user broam \
+  --allow-pub 'broam.>,$JS.API.INFO,$JS.API.STREAM.INFO.BROAM,$JS.API.STREAM.CREATE.BROAM' \
+  --allow-sub '_INBOX.>'
+nsc generate creds --name broam > broam.creds
+```
+
+Broam creates the stream `BROAM` only when there is none, and never changes one that is there. So you can make it yourself before Broam starts, with limits of your own. It has to have that name and take the subjects `broam.>`. This one keeps events for 30 days:
+
+```sh
+nats stream add BROAM --subjects 'broam.>' --max-age 30d --defaults
+```
 
 ## Workspace hook (`broam-hook`)
 

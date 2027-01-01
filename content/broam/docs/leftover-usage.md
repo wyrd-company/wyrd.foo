@@ -50,12 +50,23 @@ When a provider raises its limit for some days, Broam notices from its readings,
 
 The column then says **2× until 19 January**. Press that to change it or to **Remove** it. The date changes the forecast only when the promotion ends before the provider's next reset. No share changes.
 
-A provider marked **New** has no **Add promotion** until its next week.
-
 ## Claim a reset in time
 
-Some providers grant a reset that starts only when you claim it, usually before a date. **Resets to claim** lists each one with its expiry.
+Some providers grant a reset that starts only when you claim it, usually before a date. **Resets to claim** lists them by what they refill, with their expiry, such as **2 Fable resets** and **Expires 19 March**. **Limit unknown** means that Broam can't say what a reset refills. With a Xolotl before 0.9.6 that is so for every reset.
 
-At the top of the page Broam says when claiming is due: **Claim a Claude reset by Wed 02:56.** That is when the provider's week is forecast to be down to its reserve, or in the last day before the reset expires. When it says **now**, the week is down to its reserve already.
+At the top of the page Broam says when to claim one:
 
-Claim it with the provider itself. Broam never does that, because a claim cannot be taken back. Afterwards the provider's week begins anew, and every budget counts from zero on it.
+| Text | Why |
+| --- | --- |
+| **Claim a Fable reset now.** Claude Fable is down to its reserve. | A limit that the reset refills has nothing left but its reserve. An earlier claim would have thrown away what was still left. |
+| **Claim a Claude reset by Mon 00:00.** It expires then. | The reset is gone within a day. |
+
+A forecast alone never asks for a claim. A reset with **Limit unknown** is due only before it expires, because claiming it may not help a week that runs out. Look at the provider's own page to see what it is for.
+
+Claim it with the provider itself. Broam never does that, because a claim cannot be taken back. What follows depends on what the reset refills:
+
+| Reset | After the claim |
+| --- | --- |
+| The whole week, such as **Claude reset** | The provider's week begins anew, and every budget counts from zero on it. |
+| One model's limit, such as **Fable reset** | Fable's own week begins anew. Claude also gives back what Fable used of its whole week. Broam takes that for a new week, so all budgets start from zero on Claude. |
+| A shorter limit, such as **Claude 5-hour reset** | That limit is free again. No budget changes. |

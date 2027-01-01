@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.3
+
+### Fixes
+
+- **Ready work is offered again when the environment that took it is gone.** When a workflow stopped after its start was admitted and before the thread began, no other environment could ever begin that work. Now another one gets the work of a project or an epic when the first has not asked for a day. This needs the first to be held to budgets, and an agent's delegates and workflows stay where they are. If the first comes back later and starts its thread after all, Broam refuses that thread, so the work is not done twice. You change nothing in your workflows.
+- **You can record a promotion in a provider's first week.** A provider that is marked **New** has **Add promotion** beside that now. If 0.1.1 already marked a provider as new by mistake, because Broam had read it before your first budget, it keeps that mark until its next week. You can add its promotion at once all the same.
+- **An automated thread that waits for another automated run says so.** The Budget page listed it as held, but its details showed nothing. They give the reason now, say **Held until that run ends**, and an override lets it go on sooner. Above the message box it has no choices, because a message of yours goes at once.
+- **The forecast waits until Broam has measured enough.** On the first day of a week Broam forecasts from the week before. It did so even when it had measured only a few hours of that week. After one busy evening the page could say that the new week runs out, and after a quiet one ready work could start. Now a week counts only when at least six days of it were measured. A week that a reset cut short is passed over for the one before it. On a new installation the page says **Not enough data** until a day was measured.
+- **Broam has its own icon in T3 Code.** The sidebar, and **Budget** in the filter menu of the thread list, show a gem in a ring of seven segments, one for each day of the week, in place of the pie chart.
+- **A short limit is named by its real length.** Codex could show a "0-hour limit". A limit shorter than an hour is now named in minutes, and one without a length is left out.
+- **A reset to claim says what it is for, and is offered only when it helps.** The Budget page told people to claim a Claude reset for Claude's week when the reset was for Fable alone, and it did so days ahead, from a forecast. Now it lists "2 Fable resets", and asks for a claim only when a limit that the reset refills is down to its reserve, or within a day of its expiry. This needs Xolotl 0.9.6. With an older one the page says "Limit unknown", and asks for a claim only before the reset expires. The event `broam.reset.due` follows the same rule, and has the new fields `name` and `refills`.
+- **An update of the hook leaves open threads alone.** Each update changed Broam's entry in T3 Code's list of tools. T3 Code then refused every message to a Claude thread that had work in the background, and Broam's tools failed in open Codex and Antigravity threads. The entry now stays the same.
+  
+  - **Once more, with this update.** It replaces the entry a last time, and threads that are open then need your help:
+    - **Claude threads with work in the background** take no messages until that work has ended. `setup` names them. Let the work end, then send the message again.
+    - **Codex and Antigravity threads** go on, but Broam's tools fail in them. To get the tools back, open the thread when its agent has finished, press `Ctrl+K` (`⌘K` on a Mac), choose **Restart agent session**, and send your next message. The conversation is kept.
+  
+    See [Threads that are open when you join](https://wyrd.foo/docs/broam/setup#threads-that-are-open-when-you-join).
+  - **For scripts.** `setup` and `remove` end with exit code 3 when T3 Code did not take the tools or let go of them, so that a script can run them again. `--key-file '*=<path>'` gives one key to every agent. A copy of `dist/cli.mjs` can run `remove` after the package is gone.
+  - **Leaving.** `remove` takes out the `ca-file` that `setup` wrote. One written by 0.1.0 or 0.1.1 stays, and does nothing.
+
+## 0.1.2
+
+This version was not published. Everything that was meant for it is in 0.1.3.
+
 ## 0.1.1
 
 ### Fixes

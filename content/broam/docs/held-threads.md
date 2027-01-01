@@ -42,6 +42,8 @@ When Broam does not answer within two seconds, the message is sent. If the budge
 
 A thread that is held already shows the same choices when you open it. **Wait** folds them away, and **Options** brings them back. Without the permission you find them in the card **Budget** in the thread's details.
 
+A thread that only waits for another automated run shows no choices above the message box, because a message of yours goes at once. Its details say **Held until that run ends**, and an override there lets it go on sooner.
+
 Messages from a phone, from T3 Code's own web page or from its command line do not pass this check. They are held in the thread and go on in the same way.
 
 ## Continue with another provider

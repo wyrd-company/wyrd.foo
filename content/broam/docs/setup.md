@@ -94,7 +94,7 @@ Create `compose.yml` from [compose.yml](examples/compose.yml):
 ```yaml
 services:
   broam:
-    image: ghcr.io/wyrd-company/broam:0.1.0
+    image: ghcr.io/wyrd-company/broam:0.1.3
     restart: unless-stopped
     ports:
       - "8420:8420"
@@ -118,21 +118,21 @@ Start Broam and check its logs:
 
 ```sh
 docker compose up -d
-docker compose logs broam
+docker compose logs --no-log-prefix broam
 ```
 
-You should see Broam start listening and confirm Kiroshi, Xolotl, and your provider limits:
+After a few seconds you should see Broam start listening and confirm Kiroshi, Xolotl, and your provider limits:
 
 ```text
-broam 0.1.0
+broam 0.1.3
 - Workspaces  none has joined. In each one, run:
               npx @wyrd-company/broam-hook setup <Broam's address>
 - Events      off, because nats is not set
 Ready on 0.0.0.0:8420. Nothing waits until someone sets a share or a limit.
 ✓ Kiroshi     https://kiroshi.example.com
 ✓ Xolotl      https://xolotl.example.com, with the key budget/broam
-✓ Limits      Claude: week 0%
-              Codex: week 0%
+✓ Limits      Claude: 5-hour limit 3%, week 0%
+              Codex: 5-hour limit 3%, week 0%
 ```
 
 Check that the health endpoint responds from the host (or through your reverse proxy):
@@ -154,18 +154,18 @@ Note that `/healthz` reports that Broam's HTTP server is running; check `docker 
 Broam's **Budget** page runs inside **T3 Code Desktop** through your Kiroshi Controller, using the `@wyrd-company/kiroshi-plugin-broam` plugin package published from Broam's repository (under `packages/kiroshi-plugin-broam`).
 
 1. Open your Kiroshi Controller web interface at `https://<kiroshi-host>/controller` and go to **Plugins**.
-2. Choose **Add plugin**, select `@wyrd-company/kiroshi-plugin-broam` (from npm or a GitHub organization you added; note that a plugin installed from one source cannot later be updated from a different source), choose **View**, pick where it runs and who uses it, and press **Add**.
+2. Choose **Add plugin**, find **Broam** in the list (from npm or a GitHub organization you added; note that a plugin installed from one source cannot later be updated from a different source), choose **View**, pick where it runs and who uses it, and press **Add Broam**. This also allows the plugin for you.
 3. On the **Broam** plugin page, open **Settings** → **Connections** → **Broam**, enter Broam's address in **Address** (for example `https://broam.example.com`), and press **Save connection**. You should see **Saved. Broam can call it now.**
 
 ![Kiroshi Controller showing the Broam plugin Settings tab with Broam's address saved under Connections](assets/plugin-connection.png)
 
 4. Open **T3 Code Desktop**. On the welcome screen, choose **Skip for now** to continue without a T3 Code account. On the agent setup page, choose **Start** if a local agent is ready or **Start without an agent** if none is ready.
 5. If you still need to connect Desktop to Kiroshi, choose **View → Use Custom Frontend…** (tap **Alt** on Linux or Windows to show the menu). Enter your Kiroshi Controller's root URL (`https://kiroshi.example.com`) and choose **Trust and Use**. On the first connection to an address outside loopback, or if a saved Controller's signing key changed, Desktop opens a second dialog. Compare its fingerprint with the Controller's fingerprint and choose **Trust and Use** again if they match. See [Start Kiroshi and open it in T3 Code Desktop](https://wyrd.foo/docs/kiroshi/getting-started).
-6. Choose **Sign in** at the bottom of the sidebar or in **Settings → Plugins**. If Desktop stays on **Finish signing in in your browser**, choose **Show options**, then **Enter a code** in **Settings → Plugins**. Enter the code shown on the browser's **Go back to T3 Code** page and confirm the account when Desktop asks. See [Use and configure plugins](https://wyrd.foo/docs/kiroshi/use-plugins).
+6. Choose **Sign in** at the bottom of the sidebar or in **Settings → Plugins**, sign in in the browser, and choose **Continue** when Desktop asks whether to go on as your account. If Desktop stays on **Finish signing in in your browser**, choose **Show options**, then **Enter a code** in **Settings → Plugins**, and enter the code shown on the browser's **Go back to T3 Code** page. See [Use and configure plugins](https://wyrd.foo/docs/kiroshi/use-plugins).
 7. Connect your workspace's T3 Code server in **Settings → Environments → Add environment** if it is not already connected.
-8. Open **Settings → Plugins**, choose **Broam** and press **Allow** if it asks for permission. Then press the second **Allow** too, beside **See when you send a message, and hold it back**. It is marked **Optional**, but without it a message that has to wait leaves the message box and is held only then, and nothing says that the check is missing. Each person allows this for themselves.
+8. Open **Settings → Plugins** and press **Settings** beside **Broam**. Whoever added the plugin finds **You allowed this** there. Everybody else presses **Allow** first. Then press **Allow** beside **See when you send a message, and hold it back** too. It is marked **Optional**, but without it a message that has to wait leaves the message box and is held only then, and nothing says that the check is missing. Each person allows this for themselves.
 
-When it works, a **Budget** icon appears at the bottom of T3 Code Desktop's sidebar. Open **Budget**: you should see your provider limits from Xolotl and an **Environments** section with the setup command to run in each workspace.
+When it works, a **Budget** icon appears at the bottom of T3 Code Desktop's sidebar. Open **Budget**: you should see your provider limits from Xolotl and, below them, **No environment has joined** with the setup command to run in each workspace.
 
 ## 4. Join a workspace
 
@@ -175,7 +175,7 @@ Inside a workspace where T3 Code is running, run the setup command with Broam's 
 npx @wyrd-company/broam-hook setup https://broam.example.com
 ```
 
-Replace `https://broam.example.com` with your Broam address. If Broam uses a private certificate authority that Node.js does not already trust, pass `--ca-file <path-to-ca.pem>` (or set `NODE_EXTRA_CA_CERTS`). Pass `--user` if you do not have administrator rights or want to install only in your own home folders. If `setup` cannot tell which Xolotl key an instance uses, pass `--key-file <instance>=<path>` pointing to a mode-`0600` or `0400` file holding that instance's key (or enter it at the hidden prompt in a terminal).
+Replace `https://broam.example.com` with your Broam address. The first time, `npx` asks `Ok to proceed? (y)` before it installs the package: press Enter. If Broam uses a private certificate authority that Node.js does not already trust, pass `--ca-file <path-to-ca.pem>` (or set `NODE_EXTRA_CA_CERTS`). Pass `--user` if you do not have administrator rights or want to install only in your own home folders. If `setup` cannot tell which Xolotl key an instance uses, pass `--key-file <instance>=<path>` pointing to a mode-`0600` or `0400` file holding that instance's key (or enter it at the hidden prompt in a terminal).
 
 What `setup` does:
 
@@ -190,14 +190,16 @@ What `setup` does:
 5. Runs a live trial question through the exact hook command it wrote and prints the round-trip time.
 6. Adds [Broam's tools for coding agents](agent-tools.md) to T3 Code, where you find them as `broam` under **Settings → Tools**. If they are switched off there, `setup` leaves them off. The workspace joins and its budgets hold with or without them.
 
-Running `setup` a second time is safe and keeps all of the workspace's budget settings and existing hook entries intact. Each rejoin issues a fresh workspace token in `~/.config/broam/hook.yml` and a new T3 Code session (active as soon as the trial question uses the new token); if you do not want to wait for the older `client: Broam` session in `t3 auth session list` to expire, you can revoke the older one with `t3 auth session revoke <session-id>`.
+Running `setup` a second time is safe and keeps all of the workspace's budget settings and existing hook entries intact. It leaves the entry in T3 Code's list as it is, so open threads go on undisturbed. Each rejoin issues a fresh workspace token in `~/.config/broam/hook.yml` and a new T3 Code session (active as soon as the trial question uses the new token); if you do not want to wait for the older `client: Broam` session in `t3 auth session list` to expire, you can revoke the older one with `t3 auth session revoke <session-id>`.
 
 Expected output:
 
 ```text
-✓ Broam 0.1.0 at https://broam.example.com
+✓ Broam 0.1.3 at https://broam.example.com
 ✓ T3 Code 0.1.18, server "my-workspace"
-✓ Xolotl key of Claude Code and Codex: devcontainer/my-workspace
+✓ Claude Code uses the Xolotl key devcontainer/my-workspace
+✓ Codex uses the Xolotl key devcontainer/my-workspace
+✓ Antigravity uses the Xolotl key devcontainer/my-workspace
 ✓ Broam reaches this server at http://192.0.2.10:3773
 ✓ Claude Code        hook installed for the whole machine
 ✓ Codex              hook installed for the whole machine
@@ -208,6 +210,31 @@ Expected output:
 my-workspace has joined. The budget page shows each agent as "holds threads" once its hook has asked, at its next turn.
 There are no budgets yet, so nothing waits now.
 ```
+
+### Threads that are open when you join
+
+T3 Code takes the new tools into open threads, and that has a price once, when you join or update from `0.1.0` or `0.1.1`. Later updates of the hook leave open threads alone.
+
+- **Claude threads with work in the background,** such as a command that runs on or a subagent, take no messages until that work has ended. T3 Code answers "Claude has background or scheduled work that this model or setting change would cancel." `setup` names these threads. It can't name one that is in the middle of a turn. Let the work end, then send the message again: T3 Code doesn't send a refused message by itself. That goes for messages from other threads too. **Stop** also frees the thread, but it ends the work, and with it the tasks that the thread has delegated.
+- **Codex and Antigravity threads** go on, but Broam's tools fail in one that had them already, until its agent session starts again. `setup` doesn't name these threads. To get the tools back, open the thread when its agent has finished, press `Ctrl+K` (`⌘K` on a Mac), choose **Restart agent session**, and send your next message. The conversation is kept. A Codex thread also has the tools again after a few minutes at rest, and every thread has them after T3 Code is started again.
+
+If you can choose the moment, run `setup` when no Claude thread has work in the background. `remove` changes the list as well, so the same goes for it.
+
+### Set up many workspaces with a script
+
+`setup` asks nothing when it doesn't run in a terminal. For a script:
+
+- **One key for every agent:** `--key-file '*=<path>'` gives the key to every provider instance that Broam counts, so the script doesn't have to know which there are. Add `--key-file <instance>=<path>` for one that has a key of its own.
+- **The exit code** says what to do next:
+
+  | Exit code | `setup` | `remove` |
+  | --- | --- | --- |
+  | `0` | The workspace joined. | Everything of Broam's is out, apart from what the output names as kept. |
+  | `1` | It could not finish. The output says why. | It could not finish. The output says why. |
+  | `2` | The command is wrong. Nothing was changed. | The command is wrong. Nothing was changed. |
+  | `3` | The workspace joined and its budgets hold, but T3 Code did not take the tools. Do what the output says and run it again. | All but the tools is out, because T3 Code did not let go of them. Run it again. |
+
+- **Removing without the package:** `dist/cli.mjs` in the package runs by itself. Keep a copy of it, for example beside the settings in a home folder that outlives the machine, and run `node cli.mjs remove` with it when the package is gone. Replace the copy when you update the hook, because an earlier version doesn't recognize what a later one wrote.
 
 ### Approve the Broam hooks in Codex
 
@@ -238,15 +265,20 @@ Now let us confirm end-to-end that Broam holds a thread when its budget runs out
 
 1. In a thread belonging to the project you just budgeted, send one short message so the thread is active.
 2. On the **Budget** page, click that project's budget bar under **Shares**, lower its share below what it has already used (for example `0`), and press **Save**.
-3. Send another message in that thread. The hook asks Broam before the turn starts; Broam holds the conversation in Xolotl, which refuses the turn with the budget reason.
-4. In the sidebar, the thread shows a **Limited** badge, and on the **Budget** page it appears under **Held threads**. Open the thread and open the right-hand thread details panel (toggle it in the top-right bar if it is closed) to see the **Budget** card showing **Held until ...**, why it is waiting, and the **Override** buttons.
+3. Send another message in that thread. It isn't sent: it stays in the message box. Above it stand the reason, such as **storefront has no share of Claude's week**, the time when the budget reopens, and the ways to go on.
 
-![T3 Code Desktop showing a held storefront thread and its right-hand Budget thread details panel with the hold reason and Override buttons](assets/held-thread.png)
+![T3 Code Desktop with a message that was not sent in a storefront thread. Above the message box stand the reason, the time when the budget reopens, the amounts 1%, 3%, 5%, Other and No limit, and Send and wait](assets/message-waits.png)
 
-5. In the thread's **Budget** details card, press an **Override** amount (for example `5%`, or choose **Another amount** or **No limit until ...**) to let this thread continue past the closed gate—or raise the project's share back on the **Budget** page and press **Save**.
+4. Press **Send and wait**. The message goes into the thread, and Broam holds the thread: Xolotl refuses the turn, and the answer names the same reason. In the sidebar the thread shows a **Limited** badge, and on the **Budget** page it appears under **Held threads**. The thread's details (toggle them in the top-right bar if they are closed) say **Held until ...** and why, and the override buttons stay above the message box.
 
-   If you are unsure how much to grant, press **Ask what it needs** in the thread's **Budget** details card first. Broam asks the agent for a short estimate and tells it to leave the work paused. If it begins the work anyway, Broam stops it before long. If it gets a usable answer, the card shows a range as a percentage of the weekly limit and a short note (otherwise it says the agent could not estimate). Asking spends a small turn that the **Reserve** pays for, and the thread stays held afterward until you grant an override, move it to another provider, or its budget reopens.
+![T3 Code Desktop showing a held storefront thread, with Held until and the reason in the thread's details on the right, and the override buttons above the message box](assets/held-thread.png)
+
+5. Above the message box, press an amount (for example **5%**, or choose **Other** or **No limit**) to let this thread continue past the closed gate—or raise the project's share back on the **Budget** page and press **Save**.
+
+   If you are unsure how much to grant, press **Ask what it needs** first. On a new installation it appears only after your agents have used about 5% of the provider's week, because Broam learns from that what a request costs. Broam asks the agent for a short estimate and tells it to leave the work paused. If it begins the work anyway, Broam stops it before long. If it gets a usable answer, you see a range as a percentage of the weekly limit and a short note (otherwise it says **No estimate**). Asking spends a small turn that the **Reserve** pays for, and the thread stays held afterward until you grant an override, move it to another provider, or its budget reopens.
 6. Watch the thread continue on its own: Broam lifts the hold and dispatches the continuation automatically, so do not send the message again. (Only if a held thread shows **Needs a person**—meaning automatic continuation could not run—send a message yourself to resume it.)
+
+If you did not give the permission to hold messages back in section 3, the message in step 3 is sent at once and the thread is held there. The override buttons are in the thread's details then, and not above the message box.
 
 You now have Broam measuring usage, enforcing budgets across your workspace's coding agents, and letting operators override individual threads when needed. [What the Budget page shows](budget-page.md) explains its figures, and [Divide the week](divide-the-week.md) and [Continue a held thread](held-threads.md) cover daily use. For all configuration options, environment variables, OpenBao authentication modes, and CLI flags, see the [Configuration reference](configuration.md).
 
@@ -269,6 +301,7 @@ Look up the message printed by Broam, `broam-hook`, or the Budget page below:
 | `No running T3 Code server was found here. Start it with t3 serve --lan or t3 up and run this again.` | No live T3 Code server was discovered in the workspace. Start T3 Code with `t3 serve --lan` or `t3 up` (or pass `--t3-base-dir <dir>` if you use a custom `T3CODE_HOME`) and run `setup` again. |
 | `Broam cannot reach this T3 Code server. It tried ...` | Broam could not connect back to the workspace's T3 Code server. Start T3 Code with `t3 serve --lan` so it listens beyond loopback, or pass `--t3-code-url <address>` with an address reachable from the Broam container. |
 | `<agent>: found no gateway in ...` | `setup` found no Xolotl gateway configuration in the instance's environment or global config files (project-level settings are not read). Supply the key with `--key-file <instance>=<path>` (or at the hidden prompt), or configure the agent for Xolotl first and re-run `setup`. |
+| `Claude has background or scheduled work that this model or setting change would cancel.` (T3 Code, in a Claude thread) | T3 Code's list of tools changed while Claude had work in the background, as when `setup` added Broam's tools. See [Threads that are open when you join](#threads-that-are-open-when-you-join). |
 | `Cannot install machine-wide: ... Run again with --user to install in each provider's home folder instead.` | A system destination such as `/usr/local` or `/etc` is not owned by the administrator (`uid 0`) or is writable by other users, so `broam-hook setup` refuses to write machine-wide hooks there. Re-run with `--user` (and approve `broam-hook` in Codex via `/hooks` if you use Codex). |
 | `The Xolotl key <client-id> already belongs to the server "<name>". If that one is gone, remove it on the budget page and run this again.` | Another joined workspace already owns that Xolotl client key. Either issue a separate Xolotl key for this workspace, or press **Remove** beside the old workspace on the **Budget** page and re-run `setup`. |
 | `<N> turns since <time> without asking` (on the Budget page under **Environments**) | A coding agent ran turns without calling `broam-hook`. Re-run `npx @wyrd-company/broam-hook setup <Broam's address>` in that workspace. For Codex, run `/hooks` and approve any Broam hooks that still need review. For Antigravity, make sure the `Broam` hook group is enabled in its `config/hooks.json`. |
@@ -329,9 +362,11 @@ docker compose up -d broam
 
 ## Updating Broam
 
+The image, the hook in each workspace and the Kiroshi plugin belong to one release. Update all three to the same version.
+
 Broam keeps an exclusive lock on its SQLite database in `/data` and refuses to start a second container on the same state folder (`state-dir: another Broam uses /data.`).
 
-1. In `compose.yml`, update the `image:` tag to the release you want to move to (for example, change `ghcr.io/wyrd-company/broam:0.1.0` to `ghcr.io/wyrd-company/broam:0.2.0`), keeping the same Compose project directory and `broam-data` volume so your database stays intact.
+1. In `compose.yml`, change the version at the end of `image:` to the release you want to move to, keeping the same Compose project directory and `broam-data` volume so your database stays intact.
 2. Pull the new image, stop the running container, and then start the new one:
 
    ```sh
@@ -340,7 +375,9 @@ Broam keeps an exclusive lock on its SQLite database in `/data` and refuses to s
    docker compose up -d broam
    ```
 
-3. Verify the new version in `docker compose logs broam` and check `curl -fsS http://127.0.0.1:8420/healthz`. Workspaces keep working automatically; if you also want the latest workspace hook bundle, re-run `npx @wyrd-company/broam-hook setup <Broam's address>` in each workspace.
+3. Verify the new version in `docker compose logs broam` and check `curl -fsS http://127.0.0.1:8420/healthz`. Workspaces keep working meanwhile.
+4. In each workspace, run `npx @wyrd-company/broam-hook@<version> setup <Broam's address>` with the version of the image. The first update from `0.1.0` or `0.1.1` reaches into open threads once: read [Threads that are open when you join](#threads-that-are-open-when-you-join) before it. If an update changes Broam's tools for agents, it can take up to four hours until new threads have the change.
+5. In your Kiroshi Controller's web interface, open **Plugins**, choose **Update to** with the version beside **Broam**, and choose it again on the page that says what is new.
 
 ## Taking a workspace out and removing Broam
 
@@ -352,7 +389,7 @@ Broam keeps an exclusive lock on its SQLite database in `/data` and refuses to s
    npx @wyrd-company/broam-hook remove
    ```
 
-   `remove` takes out only the exact files and entries that `setup` wrote. Any other hooks in your files stay untouched, and any file you edited by hand is kept and named in the output.
+   `remove` takes out only the exact files and entries that `setup` wrote. Any other hooks in your files stay untouched, and any file you edited by hand is kept and named in the output. A `ca-file` in `hook.yml` goes when `setup` wrote it, and stays when you did. If `remove` ends with exit code `3`, T3 Code did not let go of the tools: run it again.
 
 2. Open the **Budget** page in T3 Code Desktop, find the workspace under **Environments**, and press **Remove**. Broam stops following the workspace and deletes its bearer key.
 3. End Broam's old session in T3 Code. When you remove a workspace, Broam discards its own credential for it, but T3 Code continues accepting that credential until the session is revoked there or expires. Inside the workspace, list active sessions and revoke each entry whose `client:` line starts with `Broam`:

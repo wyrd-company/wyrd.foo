@@ -59,7 +59,7 @@
       ],
       "properties": {
         "url": {
-          "description": "The NATS server, with JetStream on. Broam creates its stream, `BROAM`.",
+          "description": "The NATS server, with JetStream on. Broam publishes to the stream `BROAM`, and creates it when there is none.",
           "type": "string",
           "pattern": "^(nats|tls)://[^\\s/?#@]+$",
           "examples": [
@@ -67,7 +67,7 @@
           ]
         },
         "credentials": {
-          "description": "The contents of a NATS `.creds` file that may publish to `broam.>` and create the stream. Leave it out for a server that asks for none.",
+          "description": "The contents of a NATS `.creds` file, for a user with the rights that Broam needs. Leave it out for a server that asks for none.",
           "$ref": "#/$defs/Secret"
         }
       }

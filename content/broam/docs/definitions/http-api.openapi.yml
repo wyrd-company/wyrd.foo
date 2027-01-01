@@ -236,7 +236,8 @@ paths:
 
         - Only a workspace that has the work asks. For a workflow, that is the one that the event names.
         - Broam first checks the request against the item: the owner when the request names one, the workflow and its workspace when the item is a workflow, and that a named model is of a provider that the item may use when a person named those. One that does not pass gets the error `launch-mismatch`. A request that is refused, for this or anything else, takes nothing, so the launch stays free for the workspace that has the work.
-        - The first start that is admitted has the launch until a run of it has begun, its workspace withdraws it or its workspace is removed. After ten minutes only the usage that is set aside for it is free again. As long as it has the launch, another request ID of the same workspace gets the answer of that start, and any other workspace gets the error `launch-taken` and stops. A start that waits has nothing yet.
+        - The first start that is admitted has the launch until a run of it has begun, its workspace withdraws it, its workspace is removed, or another workspace gets it as the next point says. After ten minutes only the usage that is set aside for it is free again. As long as it has the launch, another request ID of the same workspace gets the answer of that start, and any other workspace gets the error `launch-taken` and stops. A start that waits has nothing yet.
+        - When its workspace has not asked for that start for a day, the next workspace that is admitted for the launch gets it. The first then gets `launch-taken`, and when it sends the old command all the same, Broam refuses the turn that this begins, for good. When the work is offered again after that, the first can ask with the same request ID, and gets a start with other IDs. A launch goes to no other workspace when Broam could not do that: when budgets do not hold the first one, or when its start is `delegated`.
         - Take the launch ID as the first request ID too, so that an event that comes twice asks for the same start.
         - While it waits, wait like for any other, or stop asking. The next release is announced with the same launch ID.
 
@@ -3123,8 +3124,8 @@ components:
           workflows:
             - {workspace: {id: 3e1f0a52-7c4b-4d19-8a26-5b9d0c7e4f11, name: build-box}, workflow: accessibility-pass, owner: storefront}
           resets:
-            - {provider: {id: codex, name: Codex}, count: 1, expires-at: '2027-03-19T00:00:00Z', claim-by: null, because: null, pool: null}
-            - {provider: {id: claude, name: Claude}, count: 1, expires-at: '2027-03-12T00:00:00Z', claim-by: '2027-03-09T16:00:00Z', because: runs-out, pool: claude/7d}
+            - {provider: {id: codex, name: Codex}, name: Codex reset, refills: [codex/5h, codex/7d], count: 1, expires-at: '2027-03-19T00:00:00Z', claim-by: null, because: null, pool: null}
+            - {provider: {id: claude, name: Claude}, name: Fable reset, refills: [claude/7d-fable], count: 2, expires-at: '2027-03-12T00:00:00Z', claim-by: '2027-03-07T10:00:00Z', because: runs-out, pool: claude/7d-fable}
           overrides:
             - id: override-31
               thread: {workspace: 3e1f0a52-7c4b-4d19-8a26-5b9d0c7e4f11, thread: thread-4c02}
@@ -4120,6 +4121,8 @@ components:
         else: {properties: {claim-by: {type: 'null'}, pool: {type: 'null'}}}
       required:
         - provider
+        - name
+        - refills
         - count
         - expires-at
         - claim-by
@@ -4128,22 +4131,34 @@ components:
       properties:
         provider:
           $ref: '#/components/schemas/ProviderRef'
+        name:
+          type: string
+          minLength: 1
+          description: What a page calls one of them by what it refills, such as "Fable reset", or "Claude reset" for the whole week. It has the provider's name alone when Broam does not know.
+        refills:
+          description: The pools that one refills. `null` when Broam does not know, as with a Xolotl before 0.9.6 or a kind that Xolotl does not know. Do not take that for a reset of the whole week.
+          anyOf:
+            - type: array
+              minItems: 1
+              items:
+                $ref: '#/components/schemas/PoolId'
+            - type: 'null'
         count:
           type: integer
           minimum: 1
-          description: How many resets expire at that time.
+          description: How many resets refill the same and expire at that time.
         expires-at:
           description: '`null` when they do not expire.'
           anyOf:
             - $ref: '#/components/schemas/Time'
             - type: 'null'
         claim-by:
-          description: When to claim one, once Broam knows. `null` before.
+          description: Until when to claim one, as long as it is due. With `runs-out`, that is now. `null` while it is not due.
           anyOf:
             - $ref: '#/components/schemas/Time'
             - type: 'null'
         because:
-          description: 'Why then: `runs-out`, the pool will be down to its reserve, or `expires`, the reset itself will be gone. `null` together with `claim-by`.'
+          description: 'Why it is due: `runs-out`, a weekly pool that it refills is down to its reserve, or `expires`, the reset itself will be gone within a day. `null` together with `claim-by`. One of which Broam does not know what it refills is due only before it expires.'
           enum:
             - runs-out
             - expires
@@ -4428,6 +4443,9 @@ components:
     Blocked:
       type: object
       description: What blocks a thread's next turn, and the ways on.
+      if: {properties: {reasons: {contains: {properties: {kind: {const: narrowed}}}}}}
+      then: {properties: {reopens: {type: 'null'}}}
+      else: {properties: {reopens: {type: object}}}
       required:
         - reasons
         - reopens
@@ -4440,11 +4458,14 @@ components:
         reasons:
           type: array
           minItems: 1
-          description: Every reason. A `provider-limit` among them is the provider's own, which only waiting or another provider gets past.
+          description: Every reason. A `provider-limit` among them is the provider's own, which only waiting or another provider gets past. A `narrowed` among them holds a thread whose last run automation began, and never a person's message, so `turn.check` does not give it.
           items:
             $ref: '#/components/schemas/Blocker'
         reopens:
-          $ref: '#/components/schemas/Reopening'
+          description: When nothing blocks it any more. `null` when that has no known time, because it waits, whatever else blocks it, for the run that holds a narrowed budget's one place.
+          anyOf:
+            - $ref: '#/components/schemas/Reopening'
+            - type: 'null'
         another-provider:
           description: The provider where the thread can go on without taking from the reserve, or `null`. A draft is sent with this model. A thread that is held goes on with `thread.move`. One that is blocked and has no draft has nothing to go on with there.
           anyOf:
@@ -4456,7 +4477,7 @@ components:
             - $ref: '#/components/schemas/OverrideOffer'
             - type: 'null'
         ask:
-          description: What `need.ask` would cost. `null` when it cannot be asked, because the thread is new or no percentage is known yet, when an override cannot help, and once it was asked. A question for a draft counts once the turn of its message begins.
+          description: What `need.ask` would cost. `null` when it cannot be asked, because the thread is new or no percentage is known yet, when an override cannot help, when only the run that holds a narrowed budget's one place blocks it, and once it was asked. A question for a draft counts once the turn of its message begins.
           anyOf:
             - $ref: '#/components/schemas/AskOffer'
             - type: 'null'

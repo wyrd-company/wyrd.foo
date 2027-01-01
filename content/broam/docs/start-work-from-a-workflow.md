@@ -122,14 +122,14 @@ Ready work is the exception: without an admission it never begins.
 
 ## Listen to events
 
-Broam publishes to NATS JetStream, in the stream `BROAM`. It creates the stream when there is none, for the subjects `broam.>`. The subject of a message is the event's `type`, and its data is the event as JSON. Sign in to NATS with credentials of your own that may read the stream. Broam's token is not for NATS.
+Broam publishes to NATS JetStream, in the stream `BROAM`. It creates the stream when there is none, for the subjects `broam.>`. You can also [make it yourself](configuration.md#nats-rights-and-the-stream), with limits of your own. The subject of a message is the event's `type`, and its data is the event as JSON. Sign in to NATS with credentials of your own that may read the stream. Broam's token is not for NATS.
 
 | Subject | It says |
 | --- | --- |
 | `broam.gate.opened`, `broam.gate.narrowed`, `broam.gate.closed` | The gate of a budget changed on one provider. |
 | `broam.gate.removed` | A budget is gone, or its epic is finished. |
 | `broam.ready.released` | Work that a person marked as ready may begin. |
-| `broam.reset.due` | A provider holds a reset that is worth claiming. Tell people. |
+| `broam.reset.due` | A provider holds a reset that is worth claiming. `name` says what it is for. Tell people. |
 
 Every environment hears every event. For a workflow that is to run as ready work, add a consumer of its own to the stream once, and take events from it:
 
@@ -160,7 +160,7 @@ One of each:
 ```
 
 ```json
-{"id":"reset:claude:1804809600:expires","type":"broam.reset.due","at":"2027-03-11T00:00:00Z","provider":{"id":"claude","name":"Claude"},"because":"expires","claim-by":"2027-03-12T00:00:00Z","expires-at":"2027-03-12T00:00:00Z","pool":null}
+{"id":"reset:claude:1804809600:7d-fable:expires","type":"broam.reset.due","at":"2027-03-11T00:00:00Z","provider":{"id":"claude","name":"Claude"},"name":"Fable reset","refills":["claude/7d-fable"],"because":"expires","claim-by":"2027-03-12T00:00:00Z","expires-at":"2027-03-12T00:00:00Z","pool":null}
 ```
 
 `broam.gate.opened` and `broam.gate.narrowed` look like the first one, with their own `state`.
@@ -183,4 +183,15 @@ One of each:
    - `waiting`: wait like for any other start, or stop. Broam offers the work again.
    - No answer: Broam may have admitted it all the same. Ask again with the same request until there is an answer, and then begin it or give it up.
 
-An admitted start keeps the work for itself until its thread has begun. So give up what you do not begin, or nobody else can. When T3 Code refuses the IDs, give the start up first, and then ask with the same `launch-id` and a new `request-id`, such as the launch ID with `-2` at its end.
+An admitted start keeps the work for itself until its thread has begun. So give up what you do not begin, or others have to wait for it. When T3 Code refuses the IDs, give the start up first, and then ask with the same `launch-id` and a new `request-id`, such as the launch ID with `-2` at its end.
+
+### When a workflow disappears
+
+A workflow can stop after its start was admitted and before the thread begins, for example because its environment is rebuilt. Broam announces the work again an hour after it was released, and you need to do nothing:
+
+- **In the same environment** the workflow asks with the event's `launch-id` as before. It gets the same start with the same IDs, so the thread begins once even when the first command did arrive.
+- **In another environment** the answer is `launch-taken` until the first one has not asked for a day. Then the other one is admitted and has the work. This is only for the work of a project or an epic, because a workflow belongs to its environment.
+
+When the first environment comes back after that and starts its thread, Broam refuses the thread's first turn with **This ready work went to the workspace garden**. Codex shows only that a limit was hit. Nothing goes on with that thread, **Continue** included, and you can archive it. A new message there is a turn like any other. When no other environment has got the work yet, the late thread does it, and the others get `launch-over`.
+
+Broam can refuse such a thread only where its budgets hold the environment. The work of one that is only measured, or that an agent asked for to delegate it, stays with it until it gives the start up or a person removes the environment.

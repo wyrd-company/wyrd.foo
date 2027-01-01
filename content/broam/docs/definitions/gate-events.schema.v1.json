@@ -311,6 +311,8 @@
         "type",
         "at",
         "provider",
+        "name",
+        "refills",
         "because",
         "claim-by",
         "expires-at",
@@ -329,15 +331,35 @@
         "provider": {
           "$ref": "#/$defs/ProviderRef"
         },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What to call it by what it refills, such as \"Fable reset\", or \"Claude reset\" for the whole week. It has the provider's name alone when Broam does not know."
+        },
+        "refills": {
+          "description": "The pools that it refills, or `null` when Broam does not know. Do not take that for a reset of the whole week.",
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/PoolId"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "because": {
           "enum": [
             "runs-out",
             "expires"
           ],
-          "description": "`runs-out`: `pool` is forecast to be down to its reserve before its reset. `expires`: the held reset is gone within a day."
+          "description": "`runs-out`: `pool` is down to its reserve. `expires`: the held reset is gone within a day."
         },
         "claim-by": {
-          "description": "When the pool runs out or the held reset expires.",
+          "description": "When the held reset expires, with `expires`. With `runs-out` it has passed when the event comes, because a claim is worth most from now on.",
           "$ref": "#/$defs/Time"
         },
         "expires-at": {
@@ -352,7 +374,7 @@
           ]
         },
         "pool": {
-          "description": "With `runs-out`, the pool that it would refill. `null` otherwise.",
+          "description": "With `runs-out`, the weekly pool that is down to its reserve and that it would refill. `null` otherwise.",
           "anyOf": [
             {
               "$ref": "#/$defs/PoolId"
@@ -372,10 +394,14 @@
             "id": "claude",
             "name": "Claude"
           },
+          "name": "Fable reset",
+          "refills": [
+            "claude/7d-fable"
+          ],
           "because": "runs-out",
-          "claim-by": "2027-03-09T16:00:00Z",
+          "claim-by": "2027-03-08T18:00:00Z",
           "expires-at": "2027-03-12T00:00:00Z",
-          "pool": "claude/7d"
+          "pool": "claude/7d-fable"
         }
       ]
     },
