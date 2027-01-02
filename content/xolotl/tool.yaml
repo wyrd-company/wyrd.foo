@@ -1,6 +1,6 @@
 name: xolotl
-version: 0.9.6
-docs-version: 0.1.11
+version: 0.9.7
+docs-version: 0.1.12
 tagline: One proxy for your LLM subscriptions, AI gateways and MCP servers.
 blurb: A self-hosted Rust proxy that gives coding agents one URL and one client key for Codex, Claude, Grok and OpenCode Go subscriptions, gateway providers and MCP servers, with every real credential kept in OpenBao.
 status: preview
@@ -80,19 +80,19 @@ owner: wyrd-company/xolotl
 licence: Apache-2.0
 docs-path: docs/user
 release:
-  version: 0.9.6
-  date: 2027-01-01T00:08:09.000Z
-  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.6
+  version: 0.9.7
+  date: 2027-01-02T11:35:00.000Z
+  url: https://github.com/wyrd-company/xolotl/releases/tag/0.9.7
   notes: |+
-    ## xolotl 0.9.6
-
-    ### Features
-
-    - Each entry of `held_resets` in `GET /admin/usage/accounts` now has `refills`, the windows the reset refills by the names that `windows` uses, and `gives_back_weekly`, whether it gives back a part of the week. Both are `null` for a kind of reset that xolotl doesn't know. The account details in the web UI and `xolotl accounts list` show what each reset refills. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
-
-    ## xolotl-docs 0.1.11
+    ## xolotl 0.9.7
 
     ### Fixes
 
-    - Each entry of `held_resets` in `GET /admin/usage/accounts` now has `refills`, the windows the reset refills by the names that `windows` uses, and `gives_back_weekly`, whether it gives back a part of the week. Both are `null` for a kind of reset that xolotl doesn't know. The account details in the web UI and `xolotl accounts list` show what each reset refills. See [Connect a budget service](https://wyrd.foo/docs/xolotl/budget-service).
+    - Exported forward-proxy exchanges now fill `cost` and `context_window` from model metadata, matching the usage log. `cost` stays null when capture is incomplete or the model or a token category has no known rate. The export table already has both columns, and rows exported earlier keep them null.
+
+    ## xolotl-docs 0.1.12
+
+    ### Fixes
+
+    - Exported forward-proxy exchanges now fill `cost` and `context_window` from model metadata, matching the usage log. `cost` stays null when capture is incomplete or the model or a token category has no known rate. The export table already has both columns, and rows exported earlier keep them null.
 
